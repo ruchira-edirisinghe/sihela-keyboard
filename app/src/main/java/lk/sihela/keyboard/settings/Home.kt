@@ -93,6 +93,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
             KeyboardPreview(
                 style, prefs.heightScale.coerceAtMost(1f), showOtp = true,
                 numberRow = prefs.numberRow, showHints = prefs.showHints,
+                wijesekara = prefs.sinhalaLayout == "wijesekara",
             )
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

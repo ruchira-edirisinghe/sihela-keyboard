@@ -44,7 +44,7 @@ import lk.sihela.keyboard.ime.Layouts
 /**
  * The real keyboard views, drawn with [style], so every customisation shows exactly as it
  * will on the keyboard. [heightScale] matches the keyboard height setting, and
- * [numberRow] / [showHints] match the typing settings.
+ * [numberRow] / [showHints] / [wijesekara] match the typing settings.
  */
 @Composable
 fun KeyboardPreview(
@@ -54,6 +54,7 @@ fun KeyboardPreview(
     showOtp: Boolean = true,
     numberRow: Boolean = false,
     showHints: Boolean = true,
+    wijesekara: Boolean = false,
 ) {
     val rowDp = KeyboardView.ROW_HEIGHT_DP * heightScale
     val rows = if (numberRow) 4 + Layouts.NUMBER_ROW_HEIGHT else 4f
@@ -70,13 +71,13 @@ fun KeyboardPreview(
             val header = HeaderBar(ctx)
             val content = FrameLayout(ctx)
             val kv = KeyboardView(ctx)
-            kv.layout = Layouts.alpha(numberRow)
+            kv.layout = if (wijesekara) Layouts.wijesekara(numberRow) else Layouts.alpha(numberRow)
             kv.showHints = showHints
             kv.sinhala = true
             content.addView(kv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             root.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, header.heightPx))
             root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            root.tag = Triple(header, kv, booleanArrayOf(numberRow))
+            root.tag = Triple(header, kv, booleanArrayOf(numberRow, wijesekara))
             root
         },
         update = { root ->
@@ -96,9 +97,10 @@ fun KeyboardPreview(
                 )
             )
             header.setLeading(if (showOtp) listOf(HeaderBar.Chip("482913 · SMS", Icon.KEY, true, "Sample code", {}, shortText = "482913")) else emptyList())
-            if (shownNumberRow[0] != numberRow) {
+            if (shownNumberRow[0] != numberRow || shownNumberRow[1] != wijesekara) {
                 shownNumberRow[0] = numberRow
-                kv.layout = Layouts.alpha(numberRow)
+                shownNumberRow[1] = wijesekara
+                kv.layout = if (wijesekara) Layouts.wijesekara(numberRow) else Layouts.alpha(numberRow)
             }
             kv.showHints = showHints
             kv.style = style

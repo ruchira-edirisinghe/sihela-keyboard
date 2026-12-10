@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import lk.sihela.keyboard.Prefs
 import lk.sihela.keyboard.ime.Haptics
 import lk.sihela.keyboard.ime.Icon
@@ -153,7 +154,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         "Themes and ", "keys",
         onBack = onBack,
         sticky = {
-            KeyboardPreview(style, height, showOtp = true, numberRow = prefs.numberRow, showHints = prefs.showHints)
+            KeyboardPreview(style, height, showOtp = true, numberRow = prefs.numberRow, showHints = prefs.showHints, wijesekara = prefs.sinhalaLayout == "wijesekara")
             Spacer(Modifier.height(10.dp))
             Segmented(listOf(false to "Light keyboard", true to "Dark keyboard"), editDark) { editDark = it }
         },
@@ -346,7 +347,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         var longPress by remember { mutableStateOf(prefs.longPressMs.toFloat()) }
         var sensitivity by remember { mutableStateOf(prefs.swipeSensitivity) }
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            SliderRow("Long-press delay", longPress, 200f..800f, steps = 11, label = { "${(it / 50).toInt() * 50} ms" },
+            SliderRow("Long-press delay", longPress, 200f..800f, steps = 11, label = { "${it.roundToInt()} ms" },
                 onChange = { longPress = it }, onDone = { prefs.longPressMs = (it / 50).toInt() * 50 })
             SliderRow(
                 "Swipe sensitivity", sensitivity, 0.5f..1.5f,
