@@ -309,6 +309,20 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             ToggleRow("Sound on key press", initial = prefs.sound) { prefs.sound = it }
         }
 
+        SectionLabel("Timing")
+        var longPress by remember { mutableStateOf(prefs.longPressMs.toFloat()) }
+        var sensitivity by remember { mutableStateOf(prefs.swipeSensitivity) }
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            SliderRow("Long-press delay", longPress, 200f..800f, steps = 11, label = { "${(it / 50).toInt() * 50} ms" },
+                onChange = { longPress = it }, onDone = { prefs.longPressMs = (it / 50).toInt() * 50 })
+            SliderRow(
+                "Swipe sensitivity", sensitivity, 0.5f..1.5f,
+                label = { when { it < 0.85f -> "Low"; it > 1.15f -> "High"; else -> "Normal" } + " · ${(it * 100).toInt()}%" },
+                onChange = { sensitivity = it }, onDone = { prefs.swipeSensitivity = it },
+            )
+            Soft("Long-press delay is how long you hold a key for its extra letters. Higher sensitivity starts swipe typing, sliding the space bar and sliding from delete with a shorter slide.", size = 12)
+        }
+
         if (confirmReset) {
             ConfirmDialog(
                 "Reset the look?",

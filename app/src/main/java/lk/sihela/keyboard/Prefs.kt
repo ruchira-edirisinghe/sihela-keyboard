@@ -92,6 +92,14 @@ class Prefs(context: Context) {
     var sound: Boolean
         get() = sp.getBoolean("sound", false)
         set(v) = sp.edit { putBoolean("sound", v) }
+    /** How long a key is held before its long-press options open, in ms. */
+    var longPressMs: Int
+        get() = sp.getInt("long_press_ms", 420).coerceIn(200, 800)
+        set(v) = sp.edit { putInt("long_press_ms", v.coerceIn(200, 800)) }
+    /** How far a finger slides before it counts as a swipe: 1 is normal, higher reacts sooner. */
+    var swipeSensitivity: Float
+        get() = sp.getFloat("swipe_sensitivity", 1f).coerceIn(0.5f, 1.5f)
+        set(v) = sp.edit { putFloat("swipe_sensitivity", v.coerceIn(0.5f, 1.5f)) }
     var keyPreview: Boolean
         get() = sp.getBoolean("preview", true)
         set(v) = sp.edit { putBoolean("preview", v) }

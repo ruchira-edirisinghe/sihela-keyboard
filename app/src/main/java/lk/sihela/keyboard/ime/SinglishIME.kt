@@ -471,6 +471,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (!restarting) showKeys()
         keyboard.showHints = prefs.showHints
         keyboard.deleteSwipe = prefs.deleteSwipe
+        keyboard.longPressMs = prefs.longPressMs.toLong()
+        keyboard.swipeSensitivity = prefs.swipeSensitivity
         wijesekaraPref = prefs.sinhalaLayout == "wijesekara"
         buildSwipeWords()
         lastSwipe = null

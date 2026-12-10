@@ -73,6 +73,10 @@ class KeyboardView(context: Context) : View(context) {
     var deleteSwipe = true
     /** Slide across the letters to type a word. */
     var swipeTyping = false
+    /** How long a key is held before its long-press options open (delete repeats a little sooner). */
+    var longPressMs = 420L
+    /** Higher: a shorter slide starts a swipe (typing, delete, cursor). */
+    var swipeSensitivity = 1f
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
     /** Text follows the phone's font size, but only up to 115%: the keys themselves don't grow. */
@@ -677,7 +681,7 @@ class KeyboardView(context: Context) : View(context) {
         val key = p.box?.key ?: return
         if (key.code == Code.SPACE) {
             val step = dp(11f)
-            if (!p.dragging && abs(x - p.downX) > dp(14f)) {
+            if (!p.dragging && abs(x - p.downX) > dp(14f) / swipeSensitivity) {
                 p.dragging = true
                 p.dragAnchorX = x
                 if (longPressPointer === p) cancelTimers()
@@ -698,7 +702,7 @@ class KeyboardView(context: Context) : View(context) {
             p.ys += y
             if (!p.gesture) {
                 val cell = p.box?.cell?.width() ?: dp(36f)
-                if (hypot(x - p.downX, y - p.downY) > cell * 0.7f) {
+                if (hypot(x - p.downX, y - p.downY) > cell * 0.7f / swipeSensitivity) {
                     p.gesture = true
                     if (longPressPointer === p) cancelTimers()
                     releaseFx(p.box)
@@ -709,7 +713,7 @@ class KeyboardView(context: Context) : View(context) {
             if (p.gesture) { redraw(); return }
         }
         if (key.code == Code.DELETE && deleteSwipe) {
-            val start = dp(22f)
+            val start = dp(22f) / swipeSensitivity
             if (!p.dragging && p.downX - x > start) {
                 p.dragging = true
                 if (longPressPointer === p) cancelTimers()
@@ -717,7 +721,7 @@ class KeyboardView(context: Context) : View(context) {
             }
             if (p.dragging) {
                 // One more word for every ~3/4 of a key the finger slides.
-                val words = ((p.downX - x - start) / dp(26f) + 1).toInt().coerceAtLeast(0)
+                val words = ((p.downX - x - start) / (dp(26f) / swipeSensitivity) + 1).toInt().coerceAtLeast(0)
                 if (words != p.swipeWords) {
                     p.swipeWords = words
                     listener?.onDeleteSwipe(words)
@@ -747,7 +751,7 @@ class KeyboardView(context: Context) : View(context) {
         longPressPointer = p
         // Popups wait a little longer than a slow tap, so a deliberate press on the top row
         // types its letter rather than opening the digit.
-        handler.postDelayed(longPressRunnable, if (key.code == Code.DELETE) 380L else 420L)
+        handler.postDelayed(longPressRunnable, if (key.code == Code.DELETE) (longPressMs - 40L).coerceAtLeast(200L) else longPressMs)
     }
 
     private fun onLongPress(p: Pointer) {
