@@ -67,7 +67,7 @@ class KeyboardRenderTest {
         }
         shot("03-midnight-english", KeyboardStyle(KeyboardTheme.MIDNIGHT)) { h, _, kv ->
             h.setTools(tools); h.setLeading(listOf(otpChip))
-            kv.layout = Layouts.alpha(false); kv.sinhala = false; kv.langLabel = "EN"; kv.spaceLabel = "English"
+            kv.layout = Layouts.alpha(false); kv.sinhala = false; kv.langLabel = "EN"; kv.spaceLabel = "English"; h.setLanguage(false)
             kv.enterIcon = Icon.SEND
         }
         shot("04-neon", KeyboardStyle(KeyboardTheme.NEON)) { h, _, kv ->

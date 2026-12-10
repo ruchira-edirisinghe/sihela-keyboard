@@ -68,6 +68,7 @@ fun KeyboardPreview(style: KeyboardStyle, heightScale: Float, modifier: Modifier
             val density = root.resources.displayMetrics.density
             root.setPadding(0, 0, 0, (style.bottomPaddingDp * density).toInt())
             header.theme = style.theme
+            header.setLanguage(true)
             header.setTools(
                 listOf(
                     HeaderBar.Tool(Icon.EMOJI, "Emoji") {},

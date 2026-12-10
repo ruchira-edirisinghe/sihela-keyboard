@@ -137,6 +137,13 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         header = HeaderBar(this)
         header.onSuggestion = { _, word -> pickSuggestion(word) }
         header.onHide = { requestHideSelf(0) }
+        header.onLanguage = {
+            if (openPanel != null) showKeys()
+            toggleLanguage()
+        }
+        header.onLanguageLongPress = {
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+        }
         content = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
         keyboard = KeyboardView(this)
         keyboard.listener = this
@@ -348,6 +355,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         keyboard.langLabel = if (sinhala) "සිං" else "EN"
         keyboard.spaceLabel = if (sinhala) "සිංහල" else "English"
         keyboard.invalidate()
+        if (::header.isInitialized) header.setLanguage(sinhala)
     }
 
     // ---------------------------------------------------------------- keys

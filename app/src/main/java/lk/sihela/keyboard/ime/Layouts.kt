@@ -55,8 +55,7 @@ object Layouts {
         listOf(
             Key(code, label, width = 1.5f),
             Key(','.code, longPressCode = Code.EMOJI),
-            Key(Code.LANG, "", longPressCode = Code.LANG),
-            Key(Code.SPACE, "", width = 4f),
+            Key(Code.SPACE, "", width = 5f),
             Key('.'.code, popup = listOf("?", "!", "'", "\"", ":", ";", "-", "@", "#", "/", "…")),
             Key(Code.ENTER, width = 1.5f),
         )

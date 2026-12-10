@@ -14,8 +14,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * The strip above the keys. Shows either the toolbar (emoji, clipboard, settings ...) or the
- * word suggestions, with optional "leading" chips in front (OTP code, recent clip).
+ * The strip above the keys. The සිං | EN language switch always sits on the left; after it come
+ * optional "leading" chips (OTP code, recent clip) and then either the toolbar (emoji,
+ * clipboard, settings ...) or the word suggestions.
  */
 @SuppressLint("ViewConstructor")
 class HeaderBar(context: Context) : LinearLayout(context) {
@@ -37,6 +38,10 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     var onSuggestion: ((index: Int, word: String) -> Unit)? = null
     var onHide: (() -> Unit)? = null
+    /** Tap on the language switch. */
+    var onLanguage: (() -> Unit)? = null
+    /** Long press on the language switch (opens Android's keyboard picker). */
+    var onLanguageLongPress: (() -> Unit)? = null
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
@@ -50,6 +55,13 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         gravity = Gravity.CENTER_VERTICAL
     }
     private val hideButton = ImageView(context)
+    private val langSwitch = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    private val langSi = langSegment("සිං")
+    private val langEn = langSegment("EN")
+    private var sinhala = true
 
     private var tools: List<Tool> = emptyList()
     private var leading: List<Chip> = emptyList()
@@ -61,6 +73,12 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         scroll.addView(row, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+        langSwitch.addView(langSi, LayoutParams(dp(42f), LayoutParams.MATCH_PARENT))
+        langSwitch.addView(langEn, LayoutParams(dp(42f), LayoutParams.MATCH_PARENT))
+        langSwitch.setPadding(dp(3f), dp(3f), dp(3f), dp(3f))
+        langSwitch.setOnClickListener { onLanguage?.invoke() }
+        langSwitch.setOnLongClickListener { onLanguageLongPress?.invoke(); onLanguageLongPress != null }
+        addView(langSwitch, LayoutParams(LayoutParams.WRAP_CONTENT, dp(34f)).apply { marginStart = dp(8f); marginEnd = dp(2f) })
         addView(scroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         hideButton.setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
         hideButton.contentDescription = "Hide keyboard"
@@ -81,10 +99,45 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     fun showToolbar() { if (words.isNotEmpty()) { words = emptyList(); rebuild() } }
 
+    /** Shows which language the keyboard types. */
+    fun setLanguage(sinhala: Boolean) {
+        this.sinhala = sinhala
+        styleLanguageSwitch()
+    }
+
+    private fun langSegment(label: String) = TextView(context).apply {
+        text = label
+        gravity = Gravity.CENTER
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        setTypeface(typeface, Typeface.BOLD)
+        maxLines = 1
+        isClickable = false
+        isDuplicateParentStateEnabled = true
+    }
+
+    private fun styleLanguageSwitch() {
+        langSwitch.background = GradientDrawable().apply {
+            cornerRadius = dp(17f).toFloat()
+            setColor(theme.chip)
+        }
+        for ((view, on) in listOf(langSi to sinhala, langEn to !sinhala)) {
+            view.background = if (on) GradientDrawable().apply {
+                cornerRadius = dp(14f).toFloat()
+                colors = intArrayOf(theme.accent, theme.accentEnd)
+                orientation = GradientDrawable.Orientation.LEFT_RIGHT
+            } else null
+            view.setTextColor(if (on) theme.onAccent else theme.labelHint)
+        }
+        langSwitch.contentDescription =
+            (if (sinhala) "Typing Sinhala. Double-tap for English." else "Typing English. Double-tap for Sinhala.") +
+                " Press and hold to switch keyboards."
+    }
+
     private fun applyTheme() {
         // Transparent: the keyboard root draws the shared background behind header and keys.
         background = null
         hideButton.setImageDrawable(IconDrawable(Icon.HIDE, theme.label))
+        styleLanguageSwitch()
         rebuild()
     }
 
