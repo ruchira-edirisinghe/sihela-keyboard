@@ -9,6 +9,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +66,7 @@ import lk.sihela.keyboard.settings.ui.SectionLabel
 import lk.sihela.keyboard.settings.ui.Segmented
 import lk.sihela.keyboard.settings.ui.SliderRow
 import lk.sihela.keyboard.settings.ui.SmallPill
+import lk.sihela.keyboard.ime.KeySounds
 import lk.sihela.keyboard.settings.ui.Soft
 import lk.sihela.keyboard.settings.ui.ThemeTile
 import lk.sihela.keyboard.settings.ui.Title
@@ -306,7 +309,32 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(6.dp))
             }
-            ToggleRow("Sound on key press", initial = prefs.sound) { prefs.sound = it }
+            var soundOn by remember { mutableStateOf(prefs.sound) }
+            ToggleRow("Sound on key press", initial = prefs.sound) { prefs.sound = it; soundOn = it }
+            if (soundOn) {
+                var pack by remember { mutableStateOf(prefs.soundPack) }
+                var volume by remember { mutableStateOf(prefs.soundVolume) }
+                val sounds = remember(pack) { KeySounds(ctx, pack) }
+                DisposableEffect(sounds) { onDispose { sounds.release() } }
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    KeySounds.PACKS.forEach { (id, name) ->
+                        SmallPill(name, filled = id == pack) {
+                            pack = id
+                            prefs.soundPack = id
+                        }
+                    }
+                }
+                LaunchedEffect(sounds) {
+                    // Let the new pack load, then play a sample.
+                    kotlinx.coroutines.delay(250)
+                    sounds.play(KeySounds.Kind.KEY, 'a'.code, volume)
+                }
+                SliderRow("Volume", volume, 0.05f..1f, label = { "${(it * 100).toInt()}%" },
+                    onChange = { volume = it }, onDone = { prefs.soundVolume = it; sounds.play(KeySounds.Kind.KEY, 'a'.code, it) })
+            }
         }
 
         SectionLabel("Timing")

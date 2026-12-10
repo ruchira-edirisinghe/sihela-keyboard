@@ -205,6 +205,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         // them down only after it.
         super.onDestroy()
         writing?.close()
+        keySounds?.release()
         mainHandler.removeCallbacksAndMessages(null)
         saveLearned()
         background.shutdown()
@@ -625,18 +626,17 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     override fun onPress(key: Key) {
         if (prefs.vibrate) haptics.key(prefs.vibrationStrength)
         if (prefs.sound) {
-            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            am.playSoundEffect(
-                when (key.code) {
-                    Code.DELETE -> AudioManager.FX_KEYPRESS_DELETE
-                    Code.ENTER -> AudioManager.FX_KEYPRESS_RETURN
-                    Code.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
-                    else -> AudioManager.FX_KEYPRESS_STANDARD
-                },
-                -1f,
-            )
+            val pack = prefs.soundPack
+            val s = keySounds?.takeIf { it.pack == pack } ?: run {
+                keySounds?.release()
+                KeySounds(this, pack).also { keySounds = it }
+            }
+            val big = key.code == Code.SPACE || key.code == Code.ENTER || key.code == Code.DELETE
+            s.play(if (big) KeySounds.Kind.BIG else KeySounds.Kind.KEY, key.code, prefs.soundVolume)
         }
     }
+
+    private var keySounds: KeySounds? = null
 
     private val haptics by lazy { Haptics(this) }
 

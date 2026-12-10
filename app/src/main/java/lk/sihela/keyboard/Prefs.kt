@@ -92,6 +92,13 @@ class Prefs(context: Context) {
     var sound: Boolean
         get() = sp.getBoolean("sound", false)
         set(v) = sp.edit { putBoolean("sound", v) }
+    /** Key sound pack (see KeySounds.PACKS). */
+    var soundPack: String
+        get() = sp.getString("sound_pack", "system") ?: "system"
+        set(v) = sp.edit { putString("sound_pack", v) }
+    var soundVolume: Float
+        get() = sp.getFloat("sound_volume", 0.6f).coerceIn(0.05f, 1f)
+        set(v) = sp.edit { putFloat("sound_volume", v.coerceIn(0.05f, 1f)) }
     /** How long a key is held before its long-press options open, in ms. */
     var longPressMs: Int
         get() = sp.getInt("long_press_ms", 420).coerceIn(200, 800)
