@@ -131,16 +131,37 @@ hint in the corner of each key always fits.
 
 ## Install
 
-1. Download the APK (`sihela-v1.2.0.apk`) from the [latest release](../../releases/latest).
-2. Open it on your phone and allow installing from your browser or file manager when Android asks.
-   On Samsung, turn off **Auto Blocker** first (Settings → Security and privacy).
-3. Open **සිhela**, go through the intro, then tap **Continue setup** and follow the four steps:
-   turn the keyboard on, choose it, allow SMS, and allow notification access.
+> [!IMPORTANT]
+> **"App blocked to protect your device"?** In some countries (Sri Lanka among them) Google Play Protect blocks
+> apps installed from a browser, messaging app or file manager when they ask for SMS or notification access.
+> සිhela needs both for OTP codes, so it is blocked there. Install it from a computer with ADB instead (below):
+> Play Protect doesn't block ADB installs.
 
-> [!NOTE]
-> An APK opened from a file is treated as "restricted", so Android may block the SMS permission and notification
-> access. Open **App info → ⋮ → Allow restricted settings**, then try again. Installing with
-> `adb install sihela-v1.2.0.apk` avoids this.
+### From a computer (recommended)
+
+1. On the phone, turn on **Developer options** (Settings → About phone → Software information → tap
+   **Build number** seven times), then turn on **USB debugging** in Developer options.
+   On Samsung, turn off **Auto Blocker** first (Settings → Security and privacy → Auto Blocker).
+2. Download the APK (`sihela-v1.2.0.apk`) from the [latest release](../../releases/latest) to the computer,
+   and install [Android platform tools](https://developer.android.com/tools/releases/platform-tools) for `adb`.
+3. Connect the phone with a USB cable, allow USB debugging when the phone asks, and run:
+
+   ```sh
+   adb install -r sihela-v1.2.0.apk
+   ```
+
+   ADB installs are also not treated as "restricted", so SMS and notification access can be allowed straight away.
+
+### On the phone only
+
+Download the APK from the [latest release](../../releases/latest) and open it. If Play Protect blocks it, use the
+computer method above. Where it isn't blocked, Android treats the app as "restricted": if it refuses SMS or
+notification access, open **App info → ⋮ → Allow restricted settings** and try again.
+
+### After installing
+
+Open **සිhela**, go through the intro, then follow the steps on the home screen: turn the keyboard on, choose it,
+and optionally allow SMS and notification access for OTP codes.
 
 ### Updates
 
@@ -150,6 +171,7 @@ with the release and opens Android's install screen. The first time, Android ask
 සිhela. Switch automatic checks off, or check by hand, under **Updates and about**.
 
 Version 1.0.0 has no update check, so if you have it, install the latest version from the release page once.
+If Play Protect ever blocks an in-app update, install the new APK with `adb install -r` as above; your settings are kept.
 
 ## OTP codes on Android 15 and newer
 
