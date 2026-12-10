@@ -125,10 +125,20 @@ class Prefs(context: Context) {
         get() = sp.getFloat("bottom_padding", 0f)
         set(v) = sp.edit { putFloat("bottom_padding", v) }
 
+    /** Key colour, 0 = the theme's own. */
+    var keyColor: Int
+        get() = sp.getInt("key_color", 0)
+        set(v) = sp.edit { putInt("key_color", v) }
+    /** Key width inside its slot, 0.8 – 1.1. */
+    var keyWidth: Float
+        get() = sp.getFloat("key_width", 1f)
+        set(v) = sp.edit { putFloat("key_width", v) }
+
     fun resetLook() = sp.edit {
         listOf(
             "theme_light", "theme_dark", "accent", "key_radius", "key_gap", "label_scale", "key_borders",
             "key_shadows", "bold_labels", "photo_bg", "photo_dim", "key_opacity", "one_handed", "bottom_padding", "height",
+            "key_color", "key_width",
         ).forEach { remove(it) }
     }
 

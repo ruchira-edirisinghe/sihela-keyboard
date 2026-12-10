@@ -52,8 +52,36 @@ data class KeyboardTheme(
         return copy(accent = color, accentEnd = color, onAccent = if (lum > 0.62) 0xFF15151A.toInt() else 0xFFFFFFFF.toInt())
     }
 
+    /**
+     * The keys in the user's own colour (0 = the theme's). Special keys are a shade darker,
+     * and labels switch between dark and light so they stay readable on any colour.
+     */
+    fun withKeyColor(color: Int): KeyboardTheme {
+        if (color == 0) return this
+        val k = color or 0xFF000000.toInt()
+        val light = lum(k) > 0.55
+        val text = if (light) c(0xFF17171C) else c(0xFFF5F5F8)
+        return copy(
+            key = k,
+            keyFunction = mix(k, c(0xFF000000), if (light) 0.13f else 0.28f),
+            keyPressed = mix(k, text, 0.22f),
+            label = text,
+            labelHint = mix(text, k, 0.42f),
+            popup = k,
+        )
+    }
+
     companion object {
         private fun c(hex: Long) = hex.toInt()
+
+        private fun lum(color: Int): Double =
+            (0.299 * ((color shr 16) and 0xFF) + 0.587 * ((color shr 8) and 0xFF) + 0.114 * (color and 0xFF)) / 255
+
+        /** [a] moved [t] of the way toward [b], fully opaque. */
+        fun mix(a: Int, b: Int, t: Float): Int {
+            fun ch(shift: Int) = ((((a shr shift) and 0xFF) * (1 - t)) + (((b shr shift) and 0xFF) * t)).toInt().coerceIn(0, 255)
+            return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+        }
 
         /** The Dribbble-style light look: pale lavender glass with pastel glows and a black action key. */
         val FROST = KeyboardTheme(
@@ -188,6 +216,12 @@ data class KeyboardTheme(
             0, c(0xFF141418), c(0xFF7C5CFF), c(0xFF3D6BFF), c(0xFF0F8A8A), c(0xFF2E9E5B),
             c(0xFFFFC531), c(0xFFFF7A45), c(0xFFE0457B), c(0xFFFFFFFF),
         )
+
+        /** Key colour swatches offered in the customiser (0 = use the theme's own). */
+        val KEY_COLORS = listOf(
+            0, c(0xFFFFFFFF), c(0xFFE4E6EB), c(0xFFCFC4F5), c(0xFFF7C6D9), c(0xFFFFD45C), c(0xFFFF8A50),
+            c(0xFFD64545), c(0xFF2E9E5B), c(0xFF0F8A8A), c(0xFF3D6BFF), c(0xFF1F2A55), c(0xFF2B2D33), c(0xFF141416),
+        )
     }
 }
 
@@ -205,6 +239,10 @@ class KeyboardStyle(
     /** 0 = off, 1 = keys on the left, 2 = keys on the right. */
     val oneHanded: Int = 0,
     val bottomPaddingDp: Float = 0f,
+    /** The user's key colour, 0 = the theme's. */
+    val keyColor: Int = 0,
+    /** Key width inside its slot, 0.8 – 1.1 × the default (the slot itself is fixed by the screen). */
+    val keyWidthScale: Float = 1f,
 ) {
     companion object {
         /**
@@ -244,6 +282,8 @@ class KeyboardStyle(
                 photoDim = prefs.photoDim,
                 oneHanded = prefs.oneHanded,
                 bottomPaddingDp = prefs.bottomPadding,
+                keyColor = prefs.keyColor,
+                keyWidthScale = prefs.keyWidth,
             )
         }
 

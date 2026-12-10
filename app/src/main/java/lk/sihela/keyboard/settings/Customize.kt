@@ -95,6 +95,8 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
     var gap by remember(generation) { mutableFloatStateOf(prefs.keyGap) }
     var labelSize by remember(generation) { mutableFloatStateOf(prefs.labelScale) }
     var height by remember(generation) { mutableFloatStateOf(prefs.heightScale) }
+    var keyWidth by remember(generation) { mutableFloatStateOf(prefs.keyWidth) }
+    var keyColor by remember(generation) { mutableIntStateOf(prefs.keyColor) }
     var bottom by remember(generation) { mutableFloatStateOf(prefs.bottomPadding) }
     var shadows by remember(generation) { mutableStateOf(prefs.keyShadows) }
     var bold by remember(generation) { mutableStateOf(prefs.boldLabels) }
@@ -119,6 +121,8 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         photoDim = dim,
         oneHanded = oneHanded,
         bottomPaddingDp = bottom,
+        keyColor = keyColor,
+        keyWidthScale = keyWidth,
     )
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -193,6 +197,31 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             }
         }
 
+        // ------------------------------------------------------------ key colour
+        SectionLabel("Key colour")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            Soft("Fills the keys. Special keys get a darker shade and the letters stay readable. Applies to both keyboards.", size = 13)
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                KeyboardTheme.KEY_COLORS.forEach { k ->
+                    KeySwatch(k, baseTheme, k == keyColor) { keyColor = k; prefs.keyColor = k }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------ key size
+        SectionLabel("Key size")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            SliderRow("Key height", height, 0.8f..1.3f, label = { "${(it * 100).toInt()}%" },
+                onChange = { height = it }, onDone = { prefs.heightScale = height })
+            SliderRow("Key width", keyWidth, 0.8f..1.1f, label = { "${(it * 100).toInt()}%" },
+                onChange = { keyWidth = it }, onDone = { prefs.keyWidth = keyWidth })
+            Soft("100% is the size of the Samsung keyboard.", size = 12)
+        }
+
         // ------------------------------------------------------------ emoji
         SectionLabel("Emoji style")
         EmojiStyleSection(prefs)
@@ -204,8 +233,6 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
                 onChange = { gap = it }, onDone = { prefs.keyGap = gap })
             SliderRow("Letter size", labelSize, 0.8f..1.3f, label = { "${(it * 100).toInt()}%" },
                 onChange = { labelSize = it }, onDone = { prefs.labelScale = labelSize })
-            SliderRow("Keyboard height", height, 0.8f..1.3f, label = { "${(it * 100).toInt()}%" },
-                onChange = { height = it }, onDone = { prefs.heightScale = height })
             SliderRow("Space under the keys", bottom, 0f..40f, label = { "${it.toInt()} dp" },
                 onChange = { bottom = it }, onDone = { prefs.bottomPadding = bottom })
             Rule()
@@ -305,6 +332,48 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
                     Soft("Themes, keys, photo settings and height go back to the defaults.", size = 12)
                 }
             }
+        }
+    }
+}
+
+/** Spoken names for the key colour swatches (TalkBack). */
+private fun keyColorName(color: Int): String = when (color.toLong() and 0xFFFFFFFFL) {
+    0L -> "Theme's own colour"
+    0xFFFFFFFFL -> "White"
+    0xFFE4E6EBL -> "Light grey"
+    0xFFCFC4F5L -> "Lavender"
+    0xFFF7C6D9L -> "Pink"
+    0xFFFFD45CL -> "Yellow"
+    0xFFFF8A50L -> "Orange"
+    0xFFD64545L -> "Red"
+    0xFF2E9E5BL -> "Green"
+    0xFF0F8A8AL -> "Teal"
+    0xFF3D6BFFL -> "Blue"
+    0xFF1F2A55L -> "Navy"
+    0xFF2B2D33L -> "Charcoal"
+    0xFF141416L -> "Black"
+    else -> "Colour"
+}
+
+/** A key colour swatch: a rounded square like a key. 0 shows the theme's own key colour with a small dot. */
+@Composable
+private fun KeySwatch(color: Int, theme: KeyboardTheme, selected: Boolean, onClick: () -> Unit) {
+    val c = LocalSihela.current
+    val fill = if (color == 0) theme.key else color
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        Modifier.size(48.dp).clip(shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = keyColorName(color) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(42.dp).clip(shape)
+                .border(BorderStroke(if (selected) 2.5.dp else 1.dp, if (selected) c.cta else c.rim), shape)
+                .padding(if (selected) 5.dp else 3.dp).clip(RoundedCornerShape(7.dp)).background(Color(fill)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (color == 0) Box(Modifier.size(8.dp).clip(CircleShape).background(Color(theme.label)))
         }
     }
 }

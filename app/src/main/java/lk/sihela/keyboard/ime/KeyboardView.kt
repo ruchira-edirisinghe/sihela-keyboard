@@ -44,8 +44,10 @@ class KeyboardView(context: Context) : View(context) {
 
     var listener: Listener? = null
     var style: KeyboardStyle = KeyboardStyle(KeyboardTheme.FROST)
-        set(v) { field = v; applyMetrics(); computeRects(); invalidate() }
-    val theme: KeyboardTheme get() = style.theme
+        set(v) { field = v; keyTheme = v.theme.withKeyColor(v.keyColor); applyMetrics(); computeRects(); invalidate() }
+    /** The theme with the user's key colour, used for everything drawn on the keys. */
+    private var keyTheme: KeyboardTheme = KeyboardTheme.FROST
+    val theme: KeyboardTheme get() = keyTheme
     var layout: KeyboardLayout = Layouts.alpha(false)
         set(v) { field = v; cancelAll(); computeRects(); invalidate() }
     var shift: ShiftState = ShiftState.OFF
@@ -256,7 +258,9 @@ class KeyboardView(context: Context) : View(context) {
                 val w = key.width * unitW
                 if (key.code != Code.SPACER) {
                     val cell = RectF(x, top, x + w, top + rowH)
-                    val face = RectF(x + gapH / 2, top + gapV / 2, x + w - gapH / 2, top + rowH - gapV / 2)
+                    // Key width: every key gives up (or gains) the same amount on each side.
+                    val inset = (gapH / 2 + (unitW - gapH) * (1f - style.keyWidthScale) / 2).coerceIn(dp(0.5f), w / 2 - dp(4f))
+                    val face = RectF(x + inset, top + gapV / 2, x + w - inset, top + rowH - gapV / 2)
                     boxes += KeyBox(key, cell, face)
                 }
                 x += w
