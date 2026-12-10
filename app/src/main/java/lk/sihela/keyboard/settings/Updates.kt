@@ -165,6 +165,12 @@ fun UpdatesScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
         Glass(Modifier.fillMaxWidth(), padding = 10.dp) {
             NavRow(Icon.BOOK, "All releases", "Every version with its notes, on GitHub") { openUrl(Updater.RELEASES_PAGE) }
             NavRow(Icon.TEXT, "Source code", "github.com/${Updater.REPO}") { openUrl("https://github.com/${Updater.REPO}") }
+            NavRow(Icon.BOOK, "Free and open source", "GNU GPL v3.0 licence, terms and third-party notices") {
+                openUrl("https://github.com/${Updater.REPO}/blob/master/LICENSE")
+            }
+            NavRow(Icon.KEY, "Privacy policy", "What stays on the phone, and the few things that don't") {
+                openUrl("https://github.com/${Updater.REPO}/blob/master/PRIVACY.md")
+            }
             NavRow(Icon.GLOBE, "Made by Ruchira Edirisinghe", "ruchiraedirisinghe.vercel.app") { openUrl(PORTFOLIO) }
         }
     }
