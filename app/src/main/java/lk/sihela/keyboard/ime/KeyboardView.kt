@@ -691,7 +691,7 @@ class KeyboardView(context: Context) : View(context) {
 
     companion object {
         /** Height of one normal row, key plus the gap around it. */
-        const val ROW_HEIGHT_DP = 52f
+        const val ROW_HEIGHT_DP = 58f
         const val PAD_TOP_DP = 6f
         const val PAD_BOTTOM_DP = 6f
         private const val GAP_H_DP = 5.5f
