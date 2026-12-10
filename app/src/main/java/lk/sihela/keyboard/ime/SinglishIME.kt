@@ -50,7 +50,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private lateinit var prefs: Prefs
-    private var theme = KeyboardTheme.LIGHT
+    private var style = KeyboardStyle(KeyboardTheme.FROST)
+    private val theme: KeyboardTheme get() = style.theme
 
     private lateinit var root: LinearLayout
     private lateinit var header: HeaderBar
@@ -127,7 +128,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     override fun onEvaluateFullscreenMode(): Boolean = false
 
     override fun onCreateInputView(): View {
-        theme = KeyboardTheme.resolve(this, prefs)
+        style = KeyboardStyle.load(this, prefs)
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             clipChildren = false
@@ -145,7 +146,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         root.setOnApplyWindowInsetsListener { v, insets ->
             val bottom = if (Build.VERSION.SDK_INT >= 30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom
             else @Suppress("DEPRECATION") insets.systemWindowInsetBottom
-            v.setPadding(0, 0, 0, bottom)
+            navInset = bottom
+            v.setPadding(0, 0, 0, bottom + extraBottomPx())
             insets
         }
         header.setTools(toolbarTools())
@@ -158,11 +160,16 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         return keyboard.heightFor(rows, rowHeightDp)
     }
 
+    private var navInset = 0
+
+    private fun extraBottomPx(): Int = (style.bottomPaddingDp * resources.displayMetrics.density).toInt()
+
     private fun applyTheme() {
-        theme = KeyboardTheme.resolve(this, prefs)
-        root.setBackgroundColor(theme.background)
+        style = KeyboardStyle.load(this, prefs)
+        root.background = KeyboardBackground(style)
+        root.setPadding(0, 0, 0, navInset + extraBottomPx())
         header.theme = theme
-        keyboard.theme = theme
+        keyboard.style = style
         emojiPanel?.applyTheme(theme)
         clipboardPanel?.applyTheme(theme)
     }
@@ -171,6 +178,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun toolbarTools(): List<HeaderBar.Tool> = listOf(
         HeaderBar.Tool(Icon.EMOJI, "Emoji") { togglePanel(Icon.EMOJI) },
         HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) },
+        HeaderBar.Tool(Icon.PALETTE, "Themes and customisation") { openSettings("customize") },
         HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
     )
 
@@ -223,9 +231,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         header.setActiveTool(null)
     }
 
-    private fun openSettings() {
+    private fun openSettings(screen: String? = null) {
         val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (screen != null) intent.putExtra("screen", screen)
+        requestHideSelf(0)
         startActivity(intent)
     }
 
@@ -392,6 +402,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onPopupText(text: String) = commitText(text)
+
+    override fun onOneHanded(action: Int) {
+        prefs.oneHanded = if (action == 1) (if (prefs.oneHanded == 1) 2 else 1) else 0
+        applyTheme()
+    }
 
     override fun onLongPressAction(code: Int) {
         when (code) {

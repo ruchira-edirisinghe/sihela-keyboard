@@ -53,6 +53,65 @@ class Prefs(context: Context) {
         get() = sp.getString("theme", "system") ?: "system"
         set(v) = sp.edit { putString("theme", v) }
 
+    // Customisation
+    var lightThemeId: String
+        get() = sp.getString("theme_light", "frost") ?: "frost"
+        set(v) = sp.edit { putString("theme_light", v) }
+    var darkThemeId: String
+        get() = sp.getString("theme_dark", "midnight") ?: "midnight"
+        set(v) = sp.edit { putString("theme_dark", v) }
+    /** 0 = the theme's own accent. */
+    var accentColor: Int
+        get() = sp.getInt("accent", 0)
+        set(v) = sp.edit { putInt("accent", v) }
+    /** Key corner radius in dp, 0 – 22. */
+    var keyRadius: Float
+        get() = sp.getFloat("key_radius", 10f)
+        set(v) = sp.edit { putFloat("key_radius", v) }
+    /** Space between keys, 0.4 – 1.8 × the default. */
+    var keyGap: Float
+        get() = sp.getFloat("key_gap", 1f)
+        set(v) = sp.edit { putFloat("key_gap", v) }
+    /** Key label size, 0.8 – 1.3 × the default. */
+    var labelScale: Float
+        get() = sp.getFloat("label_scale", 1f)
+        set(v) = sp.edit { putFloat("label_scale", v) }
+    var keyBorders: Boolean
+        get() = sp.getBoolean("key_borders", true)
+        set(v) = sp.edit { putBoolean("key_borders", v) }
+    var keyShadows: Boolean
+        get() = sp.getBoolean("key_shadows", true)
+        set(v) = sp.edit { putBoolean("key_shadows", v) }
+    var boldLabels: Boolean
+        get() = sp.getBoolean("bold_labels", false)
+        set(v) = sp.edit { putBoolean("bold_labels", v) }
+    var photoBackground: Boolean
+        get() = sp.getBoolean("photo_bg", false)
+        set(v) = sp.edit { putBoolean("photo_bg", v) }
+    /** Dim layer over the photo, 0 – 0.8. */
+    var photoDim: Float
+        get() = sp.getFloat("photo_dim", 0.35f)
+        set(v) = sp.edit { putFloat("photo_dim", v) }
+    /** Key opacity over a photo, 0.2 – 1. */
+    var keyOpacity: Float
+        get() = sp.getFloat("key_opacity", 0.7f)
+        set(v) = sp.edit { putFloat("key_opacity", v) }
+    /** 0 = off, 1 = left, 2 = right. */
+    var oneHanded: Int
+        get() = sp.getInt("one_handed", 0)
+        set(v) = sp.edit { putInt("one_handed", v) }
+    /** Extra space under the keys in dp, 0 – 40. */
+    var bottomPadding: Float
+        get() = sp.getFloat("bottom_padding", 0f)
+        set(v) = sp.edit { putFloat("bottom_padding", v) }
+
+    fun resetLook() = sp.edit {
+        listOf(
+            "theme_light", "theme_dark", "accent", "key_radius", "key_gap", "label_scale", "key_borders",
+            "key_shadows", "bold_labels", "photo_bg", "photo_dim", "key_opacity", "one_handed", "bottom_padding", "height",
+        ).forEach { remove(it) }
+    }
+
     // Clipboard
     var clipboardHistory: Boolean
         get() = sp.getBoolean("clip_history", true)

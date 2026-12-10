@@ -30,11 +30,12 @@ class KeyboardRenderTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val out = File("build/keyboard-shots").apply { mkdirs() }
 
-    private fun shot(name: String, theme: KeyboardTheme, configure: (HeaderBar, FrameLayout, KeyboardView) -> Unit) {
-        val root = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(theme.background) }
+    private fun shot(name: String, style: KeyboardStyle, configure: (HeaderBar, FrameLayout, KeyboardView) -> Unit) {
+        val theme = style.theme
+        val root = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; background = KeyboardBackground(style) }
         val header = HeaderBar(ctx).apply { this.theme = theme }
         val content = FrameLayout(ctx)
-        val kv = KeyboardView(ctx).apply { this.theme = theme }
+        val kv = KeyboardView(ctx).apply { this.style = style }
         content.addView(kv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, header.heightPx))
         root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, kv.heightFor(4, 54f)))
@@ -50,36 +51,46 @@ class KeyboardRenderTest {
     private val tools = listOf(
         HeaderBar.Tool(Icon.EMOJI, "Emoji") {},
         HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") {},
+        HeaderBar.Tool(Icon.PALETTE, "Themes") {},
         HeaderBar.Tool(Icon.SETTINGS, "Settings") {},
     )
     private val otpChip = HeaderBar.Chip("482913 · WhatsApp", Icon.KEY, true, "", {}, {})
 
     @Test fun render() {
-        shot("1-sinhala-light-otp", KeyboardTheme.LIGHT) { h, _, kv ->
+        shot("01-frost-sinhala-otp", KeyboardStyle(KeyboardTheme.FROST)) { h, _, kv ->
             h.setTools(tools); h.setLeading(listOf(otpChip))
             kv.layout = Layouts.alpha(false); kv.sinhala = true
         }
-        shot("2-sinhala-suggestions-shift", KeyboardTheme.LIGHT) { h, _, kv ->
+        shot("02-frost-suggestions", KeyboardStyle(KeyboardTheme.FROST)) { h, _, kv ->
             h.showSuggestions(listOf("කොහොමඩ", "කොහොමද", "කොහොම", "කොහෙද"))
             kv.layout = Layouts.alpha(false); kv.sinhala = true; kv.shift = ShiftState.ON
         }
-        shot("3-english-dark", KeyboardTheme.DARK) { h, _, kv ->
-            h.setTools(tools)
-            h.setLeading(listOf(HeaderBar.Chip("https://example.com/a-long-link", Icon.CLIPBOARD, false, "", {})))
+        shot("03-midnight-english", KeyboardStyle(KeyboardTheme.MIDNIGHT)) { h, _, kv ->
+            h.setTools(tools); h.setLeading(listOf(otpChip))
             kv.layout = Layouts.alpha(false); kv.sinhala = false; kv.langLabel = "EN"; kv.spaceLabel = "English"
             kv.enterIcon = Icon.SEND
         }
-        shot("4-symbols", KeyboardTheme.LIGHT) { h, _, kv -> h.setTools(tools); kv.layout = Layouts.symbols() }
-        shot("5-symbols2-dark", KeyboardTheme.DARK) { h, _, kv -> h.setTools(tools); kv.layout = Layouts.symbols2() }
-        shot("6-number-otp", KeyboardTheme.LIGHT) { h, _, kv ->
+        shot("04-neon", KeyboardStyle(KeyboardTheme.NEON)) { h, _, kv ->
+            h.setTools(tools); kv.layout = Layouts.alpha(false); kv.sinhala = true
+        }
+        shot("05-sunset-pill-keys", KeyboardStyle(KeyboardTheme.SUNSET, radiusDp = 22f, gapScale = 1.4f, labelScale = 1.1f, boldLabels = true)) { h, _, kv ->
+            h.setTools(tools); kv.layout = Layouts.alpha(false); kv.sinhala = true
+        }
+        shot("06-ocean-one-handed", KeyboardStyle(KeyboardTheme.OCEAN, oneHanded = 1)) { h, _, kv ->
+            h.setTools(tools); kv.layout = Layouts.alpha(false); kv.sinhala = true
+        }
+        shot("07-rose-square-noborder", KeyboardStyle(KeyboardTheme.ROSE, radiusDp = 3f, borders = false)) { h, _, kv ->
+            h.setTools(tools); kv.layout = Layouts.symbols()
+        }
+        shot("08-amoled-number", KeyboardStyle(KeyboardTheme.AMOLED)) { h, _, kv ->
             h.setTools(tools); h.setLeading(listOf(otpChip)); kv.layout = Layouts.number(); kv.enterLabel = "Done"
         }
-        shot("7-emoji", KeyboardTheme.LIGHT) { h, content, kv ->
+        shot("09-frost-emoji", KeyboardStyle(KeyboardTheme.FROST)) { h, content, kv ->
             h.setTools(tools); h.setActiveTool(Icon.EMOJI)
             kv.visibility = View.INVISIBLE
-            content.addView(EmojiPanel(ctx, Prefs(ctx)).apply { applyTheme(KeyboardTheme.LIGHT) })
+            content.addView(EmojiPanel(ctx, Prefs(ctx)).apply { applyTheme(KeyboardTheme.FROST) })
         }
-        shot("8-clipboard-dark", KeyboardTheme.DARK) { h, content, kv ->
+        shot("10-midnight-clipboard", KeyboardStyle(KeyboardTheme.MIDNIGHT)) { h, content, kv ->
             h.setTools(tools); h.setActiveTool(Icon.CLIPBOARD)
             val history = Shared.clipboard(ctx)
             history.add("Meeting at 4.30 at the office")
@@ -87,7 +98,7 @@ class KeyboardRenderTest {
             history.add("ඔයා කොහෙද ඉන්නේ?")
             history.all().last().let { history.setPinned(it.id, true) }
             kv.visibility = View.INVISIBLE
-            content.addView(ClipboardPanel(ctx, history, Prefs(ctx)).apply { applyTheme(KeyboardTheme.DARK) })
+            content.addView(ClipboardPanel(ctx, history, Prefs(ctx)).apply { applyTheme(KeyboardTheme.MIDNIGHT) })
         }
     }
 }

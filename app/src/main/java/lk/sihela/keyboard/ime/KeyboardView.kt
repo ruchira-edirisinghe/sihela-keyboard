@@ -32,11 +32,14 @@ class KeyboardView(context: Context) : View(context) {
         fun onLongPressAction(code: Int)
         fun onCursorMove(steps: Int)
         fun onPress(key: Key)
+        /** One-handed side strip: 1 = move keys to the other side, 2 = back to full width. */
+        fun onOneHanded(action: Int) {}
     }
 
     var listener: Listener? = null
-    var theme: KeyboardTheme = KeyboardTheme.LIGHT
-        set(v) { field = v; invalidate() }
+    var style: KeyboardStyle = KeyboardStyle(KeyboardTheme.FROST)
+        set(v) { field = v; applyMetrics(); computeRects(); invalidate() }
+    val theme: KeyboardTheme get() = style.theme
     var layout: KeyboardLayout = Layouts.alpha(false)
         set(v) { field = v; cancelAll(); computeRects(); invalidate() }
     var shift: ShiftState = ShiftState.OFF
@@ -57,9 +60,23 @@ class KeyboardView(context: Context) : View(context) {
     private val padH = dp(3f)
     private val padTop = dp(6f)
     private val padBottom = dp(4f)
-    private val gapH = dp(2.6f)
-    private val gapV = dp(4.5f)
-    private val radius = dp(7f)
+    private var gapH = dp(2.6f)
+    private var gapV = dp(4.5f)
+    private var radius = dp(10f)
+    /** One-handed mode: the strip beside the keys with "switch side" and "full width" buttons. */
+    private val sideRect = RectF()
+    private val sideSwap = RectF()
+    private val sideExpand = RectF()
+    private var enterShader: android.graphics.Shader? = null
+    private var enterShaderKey: Long = 0
+
+    private fun applyMetrics() {
+        gapH = dp(2.6f * style.gapScale)
+        gapV = dp(4.5f * style.gapScale)
+        radius = dp(style.radiusDp)
+    }
+
+    init { applyMetrics() }
 
     private class KeyBox(val key: Key, val cell: RectF, val face: RectF)
     private val boxes = ArrayList<KeyBox>()
@@ -67,6 +84,7 @@ class KeyboardView(context: Context) : View(context) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1f) }
     private val tmp = RectF()
 
     // ---- touch state ----
@@ -106,10 +124,20 @@ class KeyboardView(context: Context) : View(context) {
         if (width == 0 || height == 0) return
         val rows = layout.rows
         val rowH = (height - padTop - padBottom) / rows.size
-        val unitW = (width - 2 * padH) / layout.units
+        val side = if (style.oneHanded != 0) width * 0.15f else 0f
+        val keysLeft = if (style.oneHanded == 2) side else 0f
+        val unitW = (width - side - 2 * padH) / layout.units
+        sideRect.setEmpty()
+        if (side > 0f) {
+            if (style.oneHanded == 1) sideRect.set(width - side, padTop, width.toFloat(), height - padBottom)
+            else sideRect.set(0f, padTop, side, height - padBottom)
+            val mid = sideRect.centerY()
+            sideSwap.set(sideRect.left, sideRect.top, sideRect.right, mid)
+            sideExpand.set(sideRect.left, mid, sideRect.right, sideRect.bottom)
+        }
         rows.forEachIndexed { r, row ->
             val rowUnits = row.keys.sumOf { it.width.toDouble() }.toFloat()
-            var x = padH + (layout.units - rowUnits) * unitW / 2
+            var x = keysLeft + padH + (layout.units - rowUnits) * unitW / 2
             val top = padTop + r * rowH
             for (key in row.keys) {
                 val w = key.width * unitW
@@ -134,7 +162,8 @@ class KeyboardView(context: Context) : View(context) {
     // ---- drawing ----
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(theme.background)
+        // The background (gradient, glows or photo) is drawn by the keyboard's root view.
+        if (!sideRect.isEmpty) drawSideStrip(canvas)
         val pressed = pointers.values.mapNotNull { if (it.dragging) null else it.box }.toSet()
         for (b in boxes) drawKey(canvas, b, b in pressed)
         val active = pointers.values.lastOrNull()
@@ -145,22 +174,62 @@ class KeyboardView(context: Context) : View(context) {
         }
     }
 
+    private fun drawSideStrip(canvas: Canvas) {
+        val size = minOf(sideRect.width() * 0.62f, dp(40f))
+        for ((r, icon) in listOf(sideSwap to (if (style.oneHanded == 1) Icon.FORWARD else Icon.BACK), sideExpand to Icon.EXPAND)) {
+            tmp.set(r.centerX() - size / 2, r.centerY() - size / 2, r.centerX() + size / 2, r.centerY() + size / 2)
+            fill.shader = null
+            fill.color = withAlpha(theme.keyFunction, style.keyOpacity)
+            canvas.drawOval(tmp, fill)
+            val ib = RectF(tmp).apply { inset(size * 0.22f, size * 0.22f) }
+            Icons.draw(canvas, icon, ib, theme.label, iconPaint)
+        }
+    }
+
+    private fun withAlpha(color: Int, factor: Float): Int {
+        if (factor >= 0.999f) return color
+        val a = (((color ushr 24) and 0xFF) * factor).toInt().coerceIn(0, 255)
+        return (color and 0x00FFFFFF) or (a shl 24)
+    }
+
+    private fun enterShaderFor(face: RectF): android.graphics.Shader? {
+        if (theme.accent == theme.accentEnd) return null
+        val key = (face.left.toLong() shl 32) or (face.right.toLong() shl 16) or theme.accent.toLong().and(0xFFFF)
+        if (enterShader == null || enterShaderKey != key) {
+            enterShader = android.graphics.LinearGradient(
+                face.left, face.top, face.right, face.bottom, theme.accent, theme.accentEnd, android.graphics.Shader.TileMode.CLAMP,
+            )
+            enterShaderKey = key
+        }
+        return enterShader
+    }
+
     private fun drawKey(canvas: Canvas, b: KeyBox, pressed: Boolean) {
         val key = b.key
         val isEnter = key.code == Code.ENTER
         val base = when {
             isEnter -> theme.accent
-            key.isFunction -> theme.keyFunction
-            key.code == '.'.code || key.code == ','.code -> if (layout.kind == LayoutKind.ALPHA) theme.keyFunction else theme.key
-            else -> theme.key
+            key.isFunction -> withAlpha(theme.keyFunction, style.keyOpacity)
+            key.code == '.'.code || key.code == ','.code ->
+                withAlpha(if (layout.kind == LayoutKind.ALPHA) theme.keyFunction else theme.key, style.keyOpacity)
+            else -> withAlpha(theme.key, style.keyOpacity)
         }
-        if (!theme.dark) {
+        if (style.shadows && theme.shadow != 0) {
+            fill.shader = null
             fill.color = theme.shadow
-            tmp.set(b.face); tmp.offset(0f, dp(1f))
+            tmp.set(b.face); tmp.offset(0f, dp(1.2f))
             canvas.drawRoundRect(tmp, radius, radius, fill)
         }
         fill.color = if (pressed) (if (isEnter) darken(theme.accent) else theme.keyPressed) else base
+        fill.shader = if (isEnter && !pressed) enterShaderFor(b.face) else null
         canvas.drawRoundRect(b.face, radius, radius, fill)
+        fill.shader = null
+        if (style.borders && !isEnter) {
+            stroke.color = if (theme.keyBorder != 0) theme.keyBorder else theme.divider
+            val h = stroke.strokeWidth / 2
+            tmp.set(b.face.left + h, b.face.top + h, b.face.right - h, b.face.bottom - h)
+            canvas.drawRoundRect(tmp, radius, radius, stroke)
+        }
 
         val fg = if (isEnter) theme.onAccent else theme.label
         val iconBox = RectF(b.face).apply { inset((width() - dp(24f)) / 2, (height() - dp(24f)) / 2) }
@@ -173,12 +242,12 @@ class KeyboardView(context: Context) : View(context) {
             Code.DELETE -> Icons.draw(canvas, Icon.BACKSPACE, iconBox, fg, iconPaint)
             Code.ENTER -> {
                 val label = enterLabel
-                if (label != null) drawLabel(canvas, label, b.face, sp(15f), fg, bold = true)
+                if (label != null) drawLabel(canvas, label, b.face, sp(15f) * style.labelScale, fg, bold = true)
                 else Icons.draw(canvas, enterIcon, iconBox, fg, iconPaint)
             }
-            Code.SPACE -> drawLabel(canvas, if (layout.kind == LayoutKind.PHONE) "␣" else spaceLabel, b.face, sp(13f), theme.labelHint)
-            Code.LANG -> drawLabel(canvas, langLabel, b.face, sp(if (langLabel.length > 2) 15f else 16f), fg, bold = true)
-            Code.SYMBOLS, Code.ALPHA, Code.SYMBOLS2 -> drawLabel(canvas, key.label, b.face, sp(15f), fg, bold = true)
+            Code.SPACE -> drawLabel(canvas, if (layout.kind == LayoutKind.PHONE) "␣" else spaceLabel, b.face, sp(13f) * style.labelScale, theme.labelHint)
+            Code.LANG -> drawLabel(canvas, langLabel, b.face, sp(if (langLabel.length > 2) 15f else 16f) * style.labelScale, fg, bold = true)
+            Code.SYMBOLS, Code.ALPHA, Code.SYMBOLS2 -> drawLabel(canvas, key.label, b.face, sp(15f) * style.labelScale, fg, bold = true)
             else -> {
                 val isLetter = key.code in 'a'.code..'z'.code
                 val label = if (isLetter && shift != ShiftState.OFF) key.label.uppercase() else key.label
@@ -188,10 +257,10 @@ class KeyboardView(context: Context) : View(context) {
                     isLetter -> sp(23f)
                     else -> sp(21f)
                 }
-                drawLabel(canvas, label, b.face, size, fg)
+                drawLabel(canvas, label, b.face, size * style.labelScale, fg, bold = style.boldLabels)
                 val hint = hintFor(key, isLetter)
                 if (hint != null) {
-                    text.textSize = sp(11f)
+                    text.textSize = sp(11f) * style.labelScale.coerceAtMost(1.15f)
                     text.color = theme.labelHint
                     text.typeface = Typeface.DEFAULT
                     canvas.drawText(hint, b.face.right - dp(8f), b.face.top + dp(13f), text)
@@ -229,7 +298,7 @@ class KeyboardView(context: Context) : View(context) {
         if (tmp.right > width) tmp.offset(width - tmp.right, 0f)
         fill.color = theme.shadow
         canvas.drawRoundRect(tmp.left, tmp.top + dp(1.5f), tmp.right, tmp.bottom + dp(1.5f), radius, radius, fill)
-        fill.color = theme.key
+        fill.color = theme.popup
         canvas.drawRoundRect(tmp, radius, radius, fill)
         val key = b.key
         val isLetter = key.code in 'a'.code..'z'.code
@@ -241,7 +310,7 @@ class KeyboardView(context: Context) : View(context) {
         val r = p.popupRect
         fill.color = theme.shadow
         canvas.drawRoundRect(r.left, r.top + dp(2f), r.right, r.bottom + dp(2f), radius, radius, fill)
-        fill.color = theme.key
+        fill.color = theme.popup
         canvas.drawRoundRect(r, radius, radius, fill)
         val cellW = r.width() / options.size
         options.forEachIndexed { i, opt ->
@@ -279,6 +348,10 @@ class KeyboardView(context: Context) : View(context) {
                     }
                 }
                 cancelTimers()
+                if (!sideRect.isEmpty && sideRect.contains(e.getX(i), e.getY(i))) {
+                    listener?.onOneHanded(if (sideSwap.contains(e.getX(i), e.getY(i))) 1 else 2)
+                    return true
+                }
                 val p = Pointer(e.getPointerId(i), boxAt(e.getX(i), e.getY(i)), e.getX(i), e.getY(i))
                 pointers[p.id] = p
                 p.box?.let {

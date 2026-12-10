@@ -33,7 +33,7 @@ class ClipboardPanel(
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
-    private var theme = KeyboardTheme.LIGHT
+    private var theme = KeyboardTheme.FROST
     private val list = LinearLayout(context).apply { orientation = VERTICAL }
     private val scroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false }
     private val topBar = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -49,7 +49,7 @@ class ClipboardPanel(
 
     fun applyTheme(t: KeyboardTheme) {
         theme = t
-        setBackgroundColor(t.background)
+        background = null
         refresh()
     }
 

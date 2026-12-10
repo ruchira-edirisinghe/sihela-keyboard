@@ -74,7 +74,7 @@ class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(cont
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
-    private var theme = KeyboardTheme.LIGHT
+    private var theme = KeyboardTheme.FROST
     private val groups = EmojiData.groups(context)
     private var tab = 0 // 0 = recent, 1.. = groups
     private val tabs = LinearLayout(context).apply { orientation = HORIZONTAL }
@@ -149,9 +149,9 @@ class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(cont
 
     fun applyTheme(t: KeyboardTheme) {
         theme = t
-        setBackgroundColor(t.background)
+        background = null
         emptyLabel.setTextColor(t.labelHint)
-        variantStrip.background = GradientDrawable().apply { setColor(t.key); cornerRadius = dp(12f).toFloat() }
+        variantStrip.background = GradientDrawable().apply { setColor(t.popup); cornerRadius = dp(12f).toFloat() }
         buildTabs()
         buildBottom()
     }

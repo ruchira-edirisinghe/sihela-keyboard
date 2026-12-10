@@ -8,7 +8,7 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 
-enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK }
+enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE }
 
 /** Draws simple line icons on a 24×24 grid, scaled into any rect. No image assets needed. */
 object Icons {
@@ -96,6 +96,36 @@ object Icons {
                 path.reset()
                 path.moveTo(14.5f, 6f); path.lineTo(8.5f, 12f); path.lineTo(14.5f, 18f)
                 canvas.drawPath(path, paint)
+            }
+            Icon.FORWARD -> {
+                path.reset()
+                path.moveTo(9.5f, 6f); path.lineTo(15.5f, 12f); path.lineTo(9.5f, 18f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.EXPAND -> {
+                path.reset()
+                path.moveTo(4f, 9f); path.lineTo(4f, 4f); path.lineTo(9f, 4f)
+                path.moveTo(15f, 4f); path.lineTo(20f, 4f); path.lineTo(20f, 9f)
+                path.moveTo(20f, 15f); path.lineTo(20f, 20f); path.lineTo(15f, 20f)
+                path.moveTo(9f, 20f); path.lineTo(4f, 20f); path.lineTo(4f, 15f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.PALETTE -> {
+                path.reset()
+                path.moveTo(12f, 3.5f)
+                path.cubicTo(6.5f, 3.5f, 3.5f, 7.5f, 3.5f, 12f)
+                path.cubicTo(3.5f, 16.8f, 7.2f, 20.5f, 11.5f, 20.5f)
+                path.cubicTo(13f, 20.5f, 13.2f, 19f, 12.4f, 18f)
+                path.cubicTo(11.5f, 16.8f, 12.3f, 15.5f, 13.8f, 15.5f)
+                path.lineTo(16f, 15.5f)
+                path.cubicTo(18.8f, 15.5f, 20.5f, 13.6f, 20.5f, 11f)
+                path.cubicTo(20.5f, 6.8f, 16.8f, 3.5f, 12f, 3.5f)
+                path.close()
+                canvas.drawPath(path, paint)
+                paint.style = Paint.Style.FILL
+                canvas.drawCircle(8f, 11.5f, 1.3f, paint)
+                canvas.drawCircle(10.5f, 7.8f, 1.3f, paint)
+                canvas.drawCircle(15f, 8.3f, 1.3f, paint)
             }
             Icon.PIN, Icon.PIN_ON -> {
                 if (icon == Icon.PIN_ON) paint.style = Paint.Style.FILL_AND_STROKE

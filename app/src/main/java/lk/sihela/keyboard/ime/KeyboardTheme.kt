@@ -2,60 +2,306 @@ package lk.sihela.keyboard.ime
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.RadialGradient
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.drawable.Drawable
 import lk.sihela.keyboard.Prefs
+import java.io.File
 
-/** Colours for the keyboard, in the style of the Samsung keyboard. */
+/** A soft coloured light behind the keys: centre as a fraction of the keyboard size. */
+class Glow(val x: Float, val y: Float, val radius: Float, val color: Int)
+
+/**
+ * Colours for one keyboard theme. Keys are usually translucent so the glowing background
+ * shows through them (the frosted-glass look); [popup] is the opaque colour for previews.
+ */
 data class KeyboardTheme(
+    val id: String,
+    val name: String,
     val dark: Boolean,
-    val background: Int,
+    val bgTop: Int,
+    val bgBottom: Int,
+    val glows: List<Glow>,
     val key: Int,
     val keyFunction: Int,
     val keyPressed: Int,
+    val keyBorder: Int,
     val label: Int,
     val labelHint: Int,
     val accent: Int,
+    val accentEnd: Int,
     val onAccent: Int,
     val chip: Int,
+    val popup: Int,
     val divider: Int,
     val shadow: Int,
 ) {
+    /** Solid colour close to the background, for places that need one. */
+    val background: Int get() = bgTop
+
+    fun withAccent(color: Int): KeyboardTheme {
+        val lum = (0.299 * ((color shr 16) and 0xFF) + 0.587 * ((color shr 8) and 0xFF) + 0.114 * (color and 0xFF)) / 255
+        return copy(accent = color, accentEnd = color, onAccent = if (lum > 0.62) 0xFF15151A.toInt() else 0xFFFFFFFF.toInt())
+    }
+
     companion object {
-        val LIGHT = KeyboardTheme(
-            dark = false,
-            background = 0xFFE9EBEF.toInt(),
-            key = 0xFFFFFFFF.toInt(),
-            keyFunction = 0xFFD5D8DE.toInt(),
-            keyPressed = 0xFFBFC4CC.toInt(),
-            label = 0xFF1B1C1F.toInt(),
-            labelHint = 0xFF7A7F88.toInt(),
-            accent = 0xFF2A6AF5.toInt(),
-            onAccent = 0xFFFFFFFF.toInt(),
-            chip = 0xFFFFFFFF.toInt(),
-            divider = 0x22000000,
-            shadow = 0x33000000,
-        )
-        val DARK = KeyboardTheme(
-            dark = true,
-            background = 0xFF141416.toInt(),
-            key = 0xFF3A3A3E.toInt(),
-            keyFunction = 0xFF29292D.toInt(),
-            keyPressed = 0xFF55555B.toInt(),
-            label = 0xFFF2F2F5.toInt(),
-            labelHint = 0xFF9A9AA2.toInt(),
-            accent = 0xFF4C8DFF.toInt(),
-            onAccent = 0xFFFFFFFF.toInt(),
-            chip = 0xFF2C2C30.toInt(),
-            divider = 0x33FFFFFF,
-            shadow = 0x66000000,
+        private fun c(hex: Long) = hex.toInt()
+
+        /** The Dribbble-style light look: pale lavender glass with pastel glows and a black action key. */
+        val FROST = KeyboardTheme(
+            id = "frost", name = "Frost", dark = false,
+            bgTop = c(0xFFEEEBF7), bgBottom = c(0xFFEAEEF7),
+            glows = listOf(
+                Glow(0.08f, 0.0f, 0.75f, c(0xB0C7B3F2)),
+                Glow(0.95f, 0.15f, 0.7f, c(0xA0B7CDF6)),
+                Glow(0.55f, 1.15f, 0.8f, c(0x90F2C2DE)),
+            ),
+            key = c(0xB8FFFFFF), keyFunction = c(0x70FFFFFF), keyPressed = c(0xFFDCD6F0), keyBorder = c(0xE6FFFFFF),
+            label = c(0xFF1A1A22), labelHint = c(0xFF8C889C),
+            accent = c(0xFF141418), accentEnd = c(0xFF2A2A33), onAccent = c(0xFFFFFFFF),
+            chip = c(0xC8FFFFFF), popup = c(0xFFFFFFFF), divider = c(0x1F000000), shadow = c(0x14301A60),
         )
 
-        fun resolve(context: Context, prefs: Prefs): KeyboardTheme = when (prefs.theme) {
-            "light" -> LIGHT
-            "dark" -> DARK
-            else -> {
-                val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-                if (night == Configuration.UI_MODE_NIGHT_YES) DARK else LIGHT
+        /** The same glass look at night: near-black with dimmed violet, blue and pink light. */
+        val MIDNIGHT = KeyboardTheme(
+            id = "midnight", name = "Midnight", dark = true,
+            bgTop = c(0xFF13121B), bgBottom = c(0xFF0B0B10),
+            glows = listOf(
+                Glow(0.08f, 0.0f, 0.75f, c(0x735B3FD0)),
+                Glow(0.95f, 0.15f, 0.7f, c(0x592D5BD6)),
+                Glow(0.55f, 1.15f, 0.8f, c(0x4DB0408A)),
+            ),
+            key = c(0x24FFFFFF), keyFunction = c(0x12FFFFFF), keyPressed = c(0x4DFFFFFF), keyBorder = c(0x1FFFFFFF),
+            label = c(0xFFF4F3FA), labelHint = c(0xFF9D99B2),
+            accent = c(0xFFFFFFFF), accentEnd = c(0xFFE6E3F5), onAccent = c(0xFF121216),
+            chip = c(0x24FFFFFF), popup = c(0xFF2A2833), divider = c(0x26FFFFFF), shadow = c(0x40000000),
+        )
+
+        /** The logo's colours: navy glass, blue and violet glow, yellow action key. */
+        val NEON = KeyboardTheme(
+            id = "neon", name = "සිhela Neon", dark = true,
+            bgTop = c(0xFF0E1342), bgBottom = c(0xFF070A24),
+            glows = listOf(
+                Glow(0.05f, 0.0f, 0.8f, c(0x732E6BFF)),
+                Glow(0.98f, 0.25f, 0.75f, c(0x669B3DFF)),
+                Glow(0.5f, 1.2f, 0.7f, c(0x403A2AA8)),
+            ),
+            key = c(0xCC1E2468), keyFunction = c(0xB3141A4F), keyPressed = c(0xFF34408F), keyBorder = c(0x804F6BFF),
+            label = c(0xFFFFFFFF), labelHint = c(0xFFA9B6FF),
+            accent = c(0xFFFFC531), accentEnd = c(0xFFFF9F1C), onAccent = c(0xFF1C1300),
+            chip = c(0xCC1E2468), popup = c(0xFF232B78), divider = c(0x33FFFFFF), shadow = c(0x66000000),
+        )
+
+        val OCEAN = KeyboardTheme(
+            id = "ocean", name = "Ocean", dark = false,
+            bgTop = c(0xFFE8F4F6), bgBottom = c(0xFFE6EEF8),
+            glows = listOf(
+                Glow(0.1f, 0.0f, 0.75f, c(0xA08FE3E0)),
+                Glow(0.95f, 0.2f, 0.7f, c(0x909CC8FA)),
+                Glow(0.5f, 1.15f, 0.8f, c(0x80B6F0D2)),
+            ),
+            key = c(0xB8FFFFFF), keyFunction = c(0x70FFFFFF), keyPressed = c(0xFFCFE8EC), keyBorder = c(0xE6FFFFFF),
+            label = c(0xFF10252B), labelHint = c(0xFF6E8A91),
+            accent = c(0xFF0F8A8A), accentEnd = c(0xFF2F6BD8), onAccent = c(0xFFFFFFFF),
+            chip = c(0xC8FFFFFF), popup = c(0xFFFFFFFF), divider = c(0x1F000000), shadow = c(0x140A3A40),
+        )
+
+        val ROSE = KeyboardTheme(
+            id = "rose", name = "Rose", dark = false,
+            bgTop = c(0xFFF8EDF1), bgBottom = c(0xFFF4ECF5),
+            glows = listOf(
+                Glow(0.1f, 0.0f, 0.75f, c(0xA0F5B5CB)),
+                Glow(0.95f, 0.15f, 0.7f, c(0x90E2C0F5)),
+                Glow(0.5f, 1.15f, 0.8f, c(0x80FFD6B8)),
+            ),
+            key = c(0xBDFFFFFF), keyFunction = c(0x70FFFFFF), keyPressed = c(0xFFF2D7E2), keyBorder = c(0xE6FFFFFF),
+            label = c(0xFF2A1520), labelHint = c(0xFF9A7A88),
+            accent = c(0xFFE0457B), accentEnd = c(0xFFB04FE0), onAccent = c(0xFFFFFFFF),
+            chip = c(0xC8FFFFFF), popup = c(0xFFFFFFFF), divider = c(0x1F000000), shadow = c(0x14501030),
+        )
+
+        val SUNSET = KeyboardTheme(
+            id = "sunset", name = "Sunset", dark = true,
+            bgTop = c(0xFF1C1218), bgBottom = c(0xFF100B10),
+            glows = listOf(
+                Glow(0.05f, 0.0f, 0.8f, c(0x73FF6A3D)),
+                Glow(0.98f, 0.2f, 0.75f, c(0x66E0457B)),
+                Glow(0.5f, 1.2f, 0.7f, c(0x40FFB238)),
+            ),
+            key = c(0x26FFFFFF), keyFunction = c(0x14FFFFFF), keyPressed = c(0x4DFFFFFF), keyBorder = c(0x1FFFFFFF),
+            label = c(0xFFFFF4EE), labelHint = c(0xFFC7A79A),
+            accent = c(0xFFFF7A45), accentEnd = c(0xFFE0457B), onAccent = c(0xFFFFFFFF),
+            chip = c(0x26FFFFFF), popup = c(0xFF3A2630), divider = c(0x26FFFFFF), shadow = c(0x40000000),
+        )
+
+        val AMOLED = KeyboardTheme(
+            id = "amoled", name = "Pure black", dark = true,
+            bgTop = c(0xFF000000), bgBottom = c(0xFF000000), glows = emptyList(),
+            key = c(0xFF161618), keyFunction = c(0xFF0E0E10), keyPressed = c(0xFF2C2C30), keyBorder = c(0xFF232327),
+            label = c(0xFFF2F2F5), labelHint = c(0xFF8A8A92),
+            accent = c(0xFF7C5CFF), accentEnd = c(0xFF3D6BFF), onAccent = c(0xFFFFFFFF),
+            chip = c(0xFF161618), popup = c(0xFF242428), divider = c(0x26FFFFFF), shadow = 0,
+        )
+
+        val CLASSIC_LIGHT = KeyboardTheme(
+            id = "classic_light", name = "Classic light", dark = false,
+            bgTop = c(0xFFE9EBEF), bgBottom = c(0xFFE9EBEF), glows = emptyList(),
+            key = c(0xFFFFFFFF), keyFunction = c(0xFFD5D8DE), keyPressed = c(0xFFBFC4CC), keyBorder = 0,
+            label = c(0xFF1B1C1F), labelHint = c(0xFF7A7F88),
+            accent = c(0xFF2A6AF5), accentEnd = c(0xFF2A6AF5), onAccent = c(0xFFFFFFFF),
+            chip = c(0xFFFFFFFF), popup = c(0xFFFFFFFF), divider = c(0x22000000), shadow = c(0x33000000),
+        )
+
+        val CLASSIC_DARK = KeyboardTheme(
+            id = "classic_dark", name = "Classic dark", dark = true,
+            bgTop = c(0xFF141416), bgBottom = c(0xFF141416), glows = emptyList(),
+            key = c(0xFF3A3A3E), keyFunction = c(0xFF29292D), keyPressed = c(0xFF55555B), keyBorder = 0,
+            label = c(0xFFF2F2F5), labelHint = c(0xFF9A9AA2),
+            accent = c(0xFF4C8DFF), accentEnd = c(0xFF4C8DFF), onAccent = c(0xFFFFFFFF),
+            chip = c(0xFF2C2C30), popup = c(0xFF46464B), divider = c(0x33FFFFFF), shadow = c(0x66000000),
+        )
+
+        val ALL = listOf(FROST, MIDNIGHT, NEON, OCEAN, ROSE, SUNSET, AMOLED, CLASSIC_LIGHT, CLASSIC_DARK)
+
+        fun byId(id: String?, fallback: KeyboardTheme): KeyboardTheme = ALL.firstOrNull { it.id == id } ?: fallback
+
+        /** Accent swatches offered in the customiser (0 = use the theme's own). */
+        val ACCENTS = listOf(
+            0, c(0xFF141418), c(0xFF7C5CFF), c(0xFF3D6BFF), c(0xFF0F8A8A), c(0xFF2E9E5B),
+            c(0xFFFFC531), c(0xFFFF7A45), c(0xFFE0457B), c(0xFFFFFFFF),
+        )
+    }
+}
+
+/** A theme plus the user's customisations: everything the keyboard needs to draw itself. */
+class KeyboardStyle(
+    val theme: KeyboardTheme,
+    val radiusDp: Float = 10f,
+    val gapScale: Float = 1f,
+    val labelScale: Float = 1f,
+    val borders: Boolean = true,
+    val shadows: Boolean = true,
+    val boldLabels: Boolean = false,
+    /** Multiplies key opacity; lower it to let a photo show through. */
+    val keyOpacity: Float = 1f,
+    val photo: Bitmap? = null,
+    val photoDim: Float = 0.35f,
+    /** 0 = off, 1 = keys on the left, 2 = keys on the right. */
+    val oneHanded: Int = 0,
+    val bottomPaddingDp: Float = 0f,
+) {
+    companion object {
+        const val PHOTO_FILE = "keyboard_photo.jpg"
+
+        private var photoCache: Pair<Long, Bitmap>? = null
+
+        fun isNight(context: Context): Boolean =
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+        /** The theme for the current light/dark state, from the user's choices. */
+        fun themeFor(context: Context, prefs: Prefs): KeyboardTheme {
+            val dark = when (prefs.theme) {
+                "light" -> false
+                "dark" -> true
+                else -> isNight(context)
             }
+            val base = if (dark) KeyboardTheme.byId(prefs.darkThemeId, KeyboardTheme.MIDNIGHT)
+            else KeyboardTheme.byId(prefs.lightThemeId, KeyboardTheme.FROST)
+            return if (prefs.accentColor != 0) base.withAccent(prefs.accentColor) else base
+        }
+
+        fun load(context: Context, prefs: Prefs, themeOverride: KeyboardTheme? = null): KeyboardStyle {
+            val photo = if (prefs.photoBackground) loadPhoto(context) else null
+            return KeyboardStyle(
+                theme = themeOverride ?: themeFor(context, prefs),
+                radiusDp = prefs.keyRadius,
+                gapScale = prefs.keyGap,
+                labelScale = prefs.labelScale,
+                borders = prefs.keyBorders,
+                shadows = prefs.keyShadows,
+                boldLabels = prefs.boldLabels,
+                keyOpacity = if (photo != null) prefs.keyOpacity else 1f,
+                photo = photo,
+                photoDim = prefs.photoDim,
+                oneHanded = prefs.oneHanded,
+                bottomPaddingDp = prefs.bottomPadding,
+            )
+        }
+
+        @Synchronized
+        fun loadPhoto(context: Context): Bitmap? {
+            val f = File(context.filesDir, PHOTO_FILE)
+            if (!f.exists()) return null
+            photoCache?.let { (stamp, bmp) -> if (stamp == f.lastModified()) return bmp }
+            val bmp = runCatching { BitmapFactory.decodeFile(f.path) }.getOrNull() ?: return null
+            photoCache = f.lastModified() to bmp
+            return bmp
+        }
+
+        /** Copies a picked image, scaled down to at most [maxSide] px, into app storage. */
+        fun savePhoto(context: Context, source: java.io.InputStream, maxSide: Int = 1440): Boolean {
+            val bytes = source.readBytes()
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?: return false
+            File(context.filesDir, PHOTO_FILE).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+            return true
         }
     }
+}
+
+/** Paints the keyboard background: the theme's gradient and glows, or the user's photo with a dim layer. */
+class KeyboardBackground(private val style: KeyboardStyle) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val src = Rect()
+    private val dst = RectF()
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        if (b.isEmpty) return
+        val t = style.theme
+        val photo = style.photo
+        if (photo != null) {
+            // centre-crop
+            val scale = maxOf(b.width().toFloat() / photo.width, b.height().toFloat() / photo.height)
+            val w = (b.width() / scale).toInt()
+            val h = (b.height() / scale).toInt()
+            src.set((photo.width - w) / 2, (photo.height - h) / 2, (photo.width + w) / 2, (photo.height + h) / 2)
+            dst.set(b)
+            paint.shader = null
+            canvas.drawBitmap(photo, src, dst, paint)
+            paint.color = if (t.dark) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+            paint.alpha = (style.photoDim * 255).toInt().coerceIn(0, 255)
+            canvas.drawRect(b, paint)
+            paint.alpha = 255
+            return
+        }
+        paint.shader = LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(), t.bgTop, t.bgBottom, Shader.TileMode.CLAMP)
+        canvas.drawRect(b, paint)
+        for (g in t.glows) {
+            val cx = b.left + g.x * b.width()
+            val cy = b.top + g.y * b.height()
+            val r = g.radius * b.width()
+            paint.shader = RadialGradient(cx, cy, r, g.color, g.color and 0x00FFFFFF, Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx, cy, r, paint)
+        }
+        paint.shader = null
+    }
+
+    override fun setAlpha(alpha: Int) = Unit
+    override fun setColorFilter(colorFilter: ColorFilter?) = Unit
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = PixelFormat.OPAQUE
 }

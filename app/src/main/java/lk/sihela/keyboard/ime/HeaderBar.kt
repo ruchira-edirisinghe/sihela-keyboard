@@ -32,7 +32,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         val onClose: (() -> Unit)? = null,
     )
 
-    var theme: KeyboardTheme = KeyboardTheme.LIGHT
+    var theme: KeyboardTheme = KeyboardTheme.FROST
         set(v) { field = v; applyTheme() }
 
     var onSuggestion: ((index: Int, word: String) -> Unit)? = null
@@ -82,7 +82,8 @@ class HeaderBar(context: Context) : LinearLayout(context) {
     fun showToolbar() { if (words.isNotEmpty()) { words = emptyList(); rebuild() } }
 
     private fun applyTheme() {
-        setBackgroundColor(theme.background)
+        // Transparent: the keyboard root draws the shared background behind header and keys.
+        background = null
         hideButton.setImageDrawable(IconDrawable(Icon.HIDE, theme.label))
         rebuild()
     }
