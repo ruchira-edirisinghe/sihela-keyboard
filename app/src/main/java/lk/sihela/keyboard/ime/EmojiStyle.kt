@@ -92,8 +92,24 @@ object EmojiStyle {
     fun saveCustom(ctx: Context, input: InputStream): String? {
         val tmp = File(ctx.filesDir, "$CUSTOM_FILE.tmp")
         try {
-            input.use { src -> tmp.outputStream().use { src.copyTo(it) } }
+            var tooBig = false
+            input.use { src ->
+                tmp.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = src.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > MAX_FONT_BYTES) { tooBig = true; break }
+                        out.write(buf, 0, n)
+                    }
+                }
+            }
+            if (tooBig) return "That file is too big for an emoji font (over 40 MB)."
             if (tmp.length() < 1024) return "That file is too small to be an emoji font."
+            // Only hand real font files to the font loader, which runs in the keyboard.
+            if (!looksLikeFont(tmp)) return "That file isn't a font. Choose a .ttf or .otf emoji font."
             val tf = runCatching { Typeface.createFromFile(tmp) }.getOrNull()
                 ?: return "Android couldn't open that file as a font."
             if (!rendersColor(tf, ownGlyphCheck = true)) {
@@ -111,6 +127,18 @@ object EmojiStyle {
     }
 
     private fun customFile(ctx: Context) = File(ctx.filesDir, CUSTOM_FILE)
+
+    private const val MAX_FONT_BYTES = 40L * 1024 * 1024
+
+    /** TrueType, OpenType or a font collection, by the first four bytes. */
+    private fun looksLikeFont(f: File): Boolean {
+        val head = ByteArray(4)
+        val n = f.inputStream().use { it.read(head) }
+        if (n < 4) return false
+        val tag = String(head, Charsets.ISO_8859_1)
+        return tag == "OTTO" || tag == "true" || tag == "ttcf" ||
+            (head[0] == 0.toByte() && head[1] == 1.toByte() && head[2] == 0.toByte() && head[3] == 0.toByte())
+    }
 
     /**
      * Draws a smiley with [tf] and checks it is coloured. A font with only black outlines or

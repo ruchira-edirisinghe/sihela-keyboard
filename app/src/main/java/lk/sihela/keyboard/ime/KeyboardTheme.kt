@@ -263,9 +263,21 @@ class KeyboardStyle(
 
         /** Copies a picked image, scaled down to at most [maxSide] px, into app storage. */
         fun savePhoto(context: Context, source: java.io.InputStream, maxSide: Int = 1440): Boolean {
-            val bytes = source.readBytes()
+            // Read at most 30 MB: a photo bigger than that isn't worth holding in memory.
+            val bytes = source.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    if (out.size() > 30 * 1024 * 1024) return false
+                }
+                out.toByteArray()
+            }
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
             var sample = 1
             while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
             val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
