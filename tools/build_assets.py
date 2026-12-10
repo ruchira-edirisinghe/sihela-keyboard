@@ -31,7 +31,12 @@ ZWJ = "‍"
 
 
 def normalise_conjuncts(word):
-    """Use the same yansaya/rakaransaya form the keyboard produces (HAL + ZWJ + ය/ර)."""
+    """Use the same yansaya/rakaransaya form the keyboard produces (HAL + ZWJ + ය/ර).
+
+    Stray joiners are dropped first: older text writes ප‍්‍රධාන or ලක්‍ෂණ, which look like
+    ප්‍රධාන and ලක්ෂණ but are different strings, so they'd show as duplicate suggestions.
+    """
+    word = word.replace(ZWJ, "")
     out = []
     for i, ch in enumerate(word):
         out.append(ch)
