@@ -1,5 +1,6 @@
 package lk.sihela.keyboard.ime
 
+import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
@@ -24,6 +25,9 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import lk.sihela.keyboard.Prefs
 import lk.sihela.keyboard.Shared
+import lk.sihela.keyboard.ai.AiTask
+import lk.sihela.keyboard.ai.MlKitWritingEngine
+import lk.sihela.keyboard.ai.WritingEngine
 import lk.sihela.keyboard.clip.ClipboardHistory
 import lk.sihela.keyboard.clip.ClipboardPanel
 import lk.sihela.keyboard.dict.Suggester
@@ -61,6 +65,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private lateinit var keyboard: KeyboardView
     private var emojiPanel: EmojiPanel? = null
     private var clipboardPanel: ClipboardPanel? = null
+    private var aiPanel: AiPanel? = null
+    /** Started the first time the writing tools are used. */
+    private var writing: WritingEngine? = null
     /** The view shown in [content] instead of the keys (emoji, clipboard), or null for the keys. */
     private var openPanel: View? = null
 
@@ -132,6 +139,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         // super.onDestroy() can still call onFinishInputView, which uses the executors: shut
         // them down only after it.
         super.onDestroy()
+        writing?.close()
         mainHandler.removeCallbacksAndMessages(null)
         if (!background.isShutdown) background.execute { userSi.save(); userEn.save() }
         background.shutdown()
@@ -147,6 +155,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         // A new view tree (rotation, dark mode): the panels still belong to the old one.
         (emojiPanel?.parent as? ViewGroup)?.removeView(emojiPanel)
         (clipboardPanel?.parent as? ViewGroup)?.removeView(clipboardPanel)
+        (aiPanel?.parent as? ViewGroup)?.removeView(aiPanel)
         openPanel = null
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -238,11 +247,14 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         emojiPanel?.applyTheme(theme)
         emojiPanel?.emojiTypeface = EmojiStyle.current(this, prefs)
         clipboardPanel?.applyTheme(theme)
+        aiPanel?.applyTheme(theme)
     }
 
     /** Toolbar buttons shown when nothing is being typed. */
     private fun toolbarTools(): List<HeaderBar.Tool> = listOfNotNull(
         HeaderBar.Tool(Icon.EMOJI, "Emoji", pinned = true) { togglePanel(Icon.EMOJI) },
+        // Writing tools: only when turned on, never on the lock screen or in password fields.
+        if (prefs.aiTools && !locked && !password) HeaderBar.Tool(Icon.SPARKLE, "Writing tools") { togglePanel(Icon.SPARKLE) } else null,
         if (locked) null else HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) },
         if (locked) null else HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
     )
@@ -259,6 +271,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun panelFor(icon: Icon): View? = when (icon) {
         Icon.EMOJI -> emojiPanel
         Icon.CLIPBOARD -> clipboardPanel
+        Icon.SPARKLE -> aiPanel
         else -> null
     }
 
@@ -283,10 +296,20 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 p.onDelete = { onDelete() }
                 clipboardPanel = p
             }
+            Icon.SPARKLE -> aiPanel ?: AiPanel(this).also { p ->
+                p.applyTheme(theme)
+                p.onBack = { showKeys() }
+                p.onRun = { runWritingTool(it) }
+                p.onCancel = { writing?.cancel() }
+                p.onCopy = { copyText(it) }
+                p.onReplace = { replaceWithAi(it) }
+                aiPanel = p
+            }
             else -> return
         }
         if (panel is EmojiPanel) panel.refresh()
         if (panel is ClipboardPanel) panel.refresh()
+        if (panel is AiPanel) panel.showMenu(writingNote(captureAiText()))
         openPanel?.let { content.removeView(it) }
         if (panel.parent == null) content.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         openPanel = panel
@@ -296,6 +319,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun showKeys() {
+        if (openPanel != null && openPanel === aiPanel) writing?.cancel()
         openPanel?.let { content.removeView(it) }
         openPanel = null
         keyboard.visibility = View.VISIBLE
@@ -329,10 +353,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             buffer.clear()
         }
         currentPackage = info.packageName ?: ""
-        val wasLocked = locked
         locked = phoneLocked()
-        if (locked != wasLocked) header.setTools(toolbarTools())
-        if (locked && openPanel === clipboardPanel && openPanel != null) showKeys()
+        if (locked && openPanel != null && (openPanel === clipboardPanel || openPanel === aiPanel)) showKeys()
 
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
@@ -353,6 +375,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
         fieldIsNumeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME
         englishOnly = password || emailOrUrl || fieldIsNumeric
+        if (password && openPanel != null && openPanel === aiPanel) showKeys()
+        header.setTools(toolbarTools())
         header.setLanguageEnabled(!englishOnly)
         emojiPanel?.incognito = incognito
         sinhala = when {
@@ -709,6 +733,100 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         buffer.clear()
         ic.commitText(" ", 1)
         updateSuggestions()
+        updateAutoShift()
+    }
+
+    // ---------------------------------------------------------------- writing tools
+
+    /** The text the writing tools work on: the selection, or else everything in the box. */
+    private class AiText(
+        val text: String,
+        /** Absolute range in the editor, or -1 when the editor didn't say. */
+        val start: Int, val end: Int,
+        val selected: Boolean,
+        /** Without a range: characters before and after the cursor. */
+        val before: Int, val after: Int,
+    )
+
+    private fun captureAiText(): AiText? {
+        val ic = currentInputConnection ?: return null
+        commitBuffer()
+        val et = runCatching { ic.getExtractedText(ExtractedTextRequest().apply { hintMaxChars = 20_000 }, 0) }.getOrNull()
+        val full = et?.text?.toString()
+        if (et != null && full != null && et.startOffset >= 0 && et.selectionStart >= 0) {
+            val a = minOf(et.selectionStart, et.selectionEnd).coerceIn(0, full.length)
+            val b = maxOf(et.selectionStart, et.selectionEnd).coerceIn(0, full.length)
+            return if (a != b) AiText(full.substring(a, b), et.startOffset + a, et.startOffset + b, true, 0, 0)
+            else AiText(full, et.startOffset, et.startOffset + full.length, false, 0, 0)
+        }
+        val sel = ic.getSelectedText(0)?.toString()
+        if (!sel.isNullOrEmpty()) return AiText(sel, -1, -1, true, 0, 0)
+        val before = ic.getTextBeforeCursor(5000, 0)?.toString().orEmpty()
+        val after = ic.getTextAfterCursor(5000, 0)?.toString().orEmpty()
+        return AiText(before + after, -1, -1, false, before.length, after.length)
+    }
+
+    private fun writingNote(t: AiText?): String = when {
+        t == null || t.text.isBlank() -> "Type or select some English text first."
+        t.selected -> "Works on the text you selected. English only."
+        else -> "Works on all the text in this box. English only."
+    }
+
+    /** Why [task] can't run on [t], or null when it can. */
+    private fun writingProblem(task: AiTask, t: AiText?): String? {
+        val text = t?.text?.trim().orEmpty()
+        return when {
+            text.isEmpty() -> "Type or select some English text first, then open the writing tools."
+            text.any { it in '\u0D80'..'\u0DFF' } -> "The on-device AI works with English text only. Sinhala and Singlish aren't supported yet."
+            task == AiTask.Summarise && text.length < 300 -> "Summarise needs a longer text: at least a few sentences."
+            task != AiTask.Summarise && text.length > 1000 -> "That's too long for ${task.title}. Select up to about 150 words and try again."
+            else -> null
+        }
+    }
+
+    /** The text the last tool ran on, so Replace never overwrites something newer. */
+    private var aiSource: String? = null
+
+    private fun runWritingTool(task: AiTask) {
+        val panel = aiPanel ?: return
+        val t = captureAiText()
+        writingProblem(task, t)?.let { panel.showMessage(task, it); return }
+        val engine = writing ?: MlKitWritingEngine(this).also { writing = it }
+        aiSource = t!!.text
+        panel.showWorking(task)
+        engine.run(task, t.text.trim(),
+            onProgress = { if (aiPanel?.isWorking == true) panel.showWorking(task, it) },
+            onDone = { r ->
+                r.fold(
+                    onSuccess = { panel.showResult(task, it) },
+                    onFailure = { panel.showMessage(task, it.message ?: "The AI couldn't do that. Try again.") },
+                )
+            })
+    }
+
+    private fun copyText(text: String) {
+        clipManager.setPrimaryClip(ClipData.newPlainText("Writing tools", text))
+        // Android 13 and newer confirm copies themselves.
+        if (Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(this, "Copied", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    /** Puts [result] in place of the text the tool worked on, if that text is still there. */
+    private fun replaceWithAi(result: String) {
+        val ic = currentInputConnection ?: return
+        val t = captureAiText()
+        if (t == null || t.text != aiSource) {
+            aiPanel?.showMessage(null, "The text in the box changed after the tool ran. Open the writing tools again to use the new text.")
+            return
+        }
+        ic.beginBatchEdit()
+        ic.finishComposingText()
+        when {
+            t.start >= 0 -> { ic.setSelection(t.start, t.end); ic.commitText(result, 1) }
+            t.selected -> ic.commitText(result, 1)
+            else -> { ic.deleteSurroundingText(t.before, t.after); ic.commitText(result, 1) }
+        }
+        ic.endBatchEdit()
+        showKeys()
         updateAutoShift()
     }
 

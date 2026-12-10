@@ -8,7 +8,7 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 
-enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE, KEYBOARD, CHECK, BOOK, TEXT, GLOBE }
+enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE, KEYBOARD, CHECK, BOOK, TEXT, GLOBE, SPARKLE, SUMMARY }
 
 /** Draws simple line icons on a 24×24 grid, scaled into any rect. No image assets needed. */
 object Icons {
@@ -173,6 +173,29 @@ object Icons {
                 for (x in listOf(7.6f, 10.9f, 14.2f)) canvas.drawCircle(x + 0.8f, 12.4f, 0.95f, paint)
                 paint.style = Paint.Style.STROKE
                 canvas.drawLine(8.5f, 15.2f, 15.5f, 15.2f, paint)
+            }
+            Icon.SPARKLE -> {
+                // A four-pointed star with curved sides, and a small one beside it.
+                fun star(cx: Float, cy: Float, r: Float) {
+                    val k = r * 0.16f
+                    path.reset()
+                    path.moveTo(cx, cy - r)
+                    path.quadTo(cx + k, cy - k, cx + r, cy)
+                    path.quadTo(cx + k, cy + k, cx, cy + r)
+                    path.quadTo(cx - k, cy + k, cx - r, cy)
+                    path.quadTo(cx - k, cy - k, cx, cy - r)
+                    path.close()
+                    canvas.drawPath(path, paint)
+                }
+                star(10f, 13.5f, 7.5f)
+                paint.style = Paint.Style.FILL_AND_STROKE
+                star(18.5f, 5.5f, 3f)
+            }
+            Icon.SUMMARY -> {
+                canvas.drawLine(4.5f, 6.5f, 19.5f, 6.5f, paint)
+                canvas.drawLine(4.5f, 11f, 19.5f, 11f, paint)
+                canvas.drawLine(4.5f, 15.5f, 14f, 15.5f, paint)
+                canvas.drawLine(4.5f, 20f, 10f, 20f, paint)
             }
             Icon.CHECK -> {
                 path.reset()

@@ -40,7 +40,8 @@ object Screens {
     const val GUIDE = "guide"
     const val HELP = "help"
     const val UPDATES = "updates"
-    val ALL = setOf(ONBOARDING, HOME, SETUP, CUSTOMIZE, OTP, TYPING, CLIPBOARD, GUIDE, HELP, UPDATES)
+    const val WRITING = "writing"
+    val ALL = setOf(ONBOARDING, HOME, SETUP, CUSTOMIZE, OTP, TYPING, CLIPBOARD, GUIDE, HELP, UPDATES, WRITING)
 }
 
 /** Onboarding, setup, customisation and settings for the keyboard. */
@@ -137,6 +138,7 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
             Screens.OTP -> OtpScreen(prefs, tick, back)
             Screens.TYPING -> TypingScreen(prefs, back)
             Screens.CLIPBOARD -> ClipboardScreen(prefs, back)
+            Screens.WRITING -> WritingToolsScreen(prefs, back)
             Screens.GUIDE -> GuideScreen(back)
             Screens.HELP -> HelpScreen(back, open)
             Screens.UPDATES -> UpdatesScreen(prefs, tick, back)

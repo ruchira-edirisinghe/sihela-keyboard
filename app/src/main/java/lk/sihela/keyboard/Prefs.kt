@@ -142,6 +142,12 @@ class Prefs(context: Context) {
         ).forEach { remove(it) }
     }
 
+    // Writing tools
+    /** The on-device AI writing tools (off until the user turns them on). */
+    var aiTools: Boolean
+        get() = sp.getBoolean("ai_tools", false)
+        set(v) = sp.edit { putBoolean("ai_tools", v) }
+
     // Clipboard
     var clipboardHistory: Boolean
         get() = sp.getBoolean("clip_history", true)

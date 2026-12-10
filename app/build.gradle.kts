@@ -95,6 +95,10 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
+    // On-device writing tools (Gemini Nano through Android AICore). Off until the user turns them on.
+    implementation(libs.mlkit.genai.rewriting)
+    implementation(libs.mlkit.genai.proofreading)
+    implementation(libs.mlkit.genai.summarization)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

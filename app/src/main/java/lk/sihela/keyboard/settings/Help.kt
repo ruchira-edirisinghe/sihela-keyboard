@@ -99,10 +99,17 @@ private val OTHER = listOf(
         "Tap the clipboard button in the keyboard's top bar. Pin a clip to keep it. Something you just copied also shows as a paste chip.",
     ),
     Faq(
+        "How do I rewrite, proofread or summarise?",
+        "Turn on Writing tools, then tap ✨ above the keys. They use the AI built into the phone (Gemini Nano), so they " +
+            "work on supported phones such as the Galaxy S25 and Pixel 9 series, and in English only.",
+        "Open writing tools", Screens.WRITING,
+    ),
+    Faq(
         "Is what I type private?",
         "Yes. Words you type and learned words stay on this phone. OTP codes are kept in memory only. The app goes online " +
-            "only to check GitHub for updates, which you can switch off. Android shows a standard warning for every " +
-            "keyboard that isn't built in.",
+            "only to check GitHub for updates, which you can switch off. If you turn on the writing tools, your text is " +
+            "still processed on the phone, but Google's ML Kit sends Google basic usage diagnostics (never the text). " +
+            "Android shows a standard warning for every keyboard that isn't built in.",
     ),
     Faq(
         "How do I get updates?",
