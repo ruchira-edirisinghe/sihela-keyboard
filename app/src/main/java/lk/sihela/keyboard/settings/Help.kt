@@ -59,6 +59,31 @@ private val TYPING = listOf(
         "How do I switch to another keyboard?",
         "Press and hold the EN | සිං switch. Android's keyboard list opens.",
     ),
+    Faq(
+        "How does swipe typing work?",
+        "Slide your finger from letter to letter without lifting it, then let go: the word goes in with a space. " +
+            "In Sinhala mode, slide the Singlish letters (k-o-h-o-m-a-d-a for කොහොමද). If it picked the wrong word, tap the " +
+            "right one above the keys; backspace deletes the whole word.",
+        "Open typing settings", Screens.TYPING,
+    ),
+    Faq(
+        "Autocorrect changed my word. How do I undo it?",
+        "Press backspace straight away: your word comes back and won't be changed again. You can turn autocorrect, " +
+            "next-word prediction, smart punctuation and sliding from delete on or off under Typing.",
+        "Open typing settings", Screens.TYPING,
+    ),
+    Faq(
+        "Can I type on the Wijesekara layout?",
+        "Yes. Under Typing, pick Wijesekara for the Sinhala keyboard. Type the kombuva (ෙ) before its letter, as on a typewriter: " +
+            "ෙ ක ා gives කො. Shift types the second letter shown in each key's corner; ඳ ඟ ඬ are on long press.",
+        "Open typing settings", Screens.TYPING,
+    ),
+    Faq(
+        "How do I type by voice?",
+        "Turn on Voice typing under Typing and allow the microphone. A mic button appears above the keys: tap it, pick " +
+            "සිංහල or English and speak. It uses the phone's speech service (usually Google's), which may send your voice to Google.",
+        "Open typing settings", Screens.TYPING,
+    ),
 )
 
 private val CODES = listOf(
@@ -109,7 +134,14 @@ private val OTHER = listOf(
         "Yes. Words you type and learned words stay on this phone. OTP codes are kept in memory only. The app goes online " +
             "only to check GitHub for updates, which you can switch off. If you turn on the writing tools, your text is " +
             "still processed on the phone, but Google's ML Kit sends Google basic usage diagnostics (never the text). " +
+            "Voice typing, if you turn it on, uses the phone's speech service, which may send your voice to Google. " +
             "Android shows a standard warning for every keyboard that isn't built in.",
+    ),
+    Faq(
+        "How do I move to a new phone?",
+        "Open Backup and restore, save a backup file (to Google Drive, for example), then restore it in සිhela on the new phone. " +
+            "It brings your settings and the words the keyboard learned.",
+        "Open backup", Screens.BACKUP,
     ),
     Faq(
         "How do I get updates?",
