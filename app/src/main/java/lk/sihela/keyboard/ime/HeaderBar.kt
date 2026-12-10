@@ -84,6 +84,8 @@ class HeaderBar(context: Context) : LinearLayout(context) {
     private var tools: List<Tool> = emptyList()
     private var leading: List<Chip> = emptyList()
     private var words: List<String> = emptyList()
+    /** [words] are next-word predictions: shown beside the tools, none in bold. */
+    private var predictive = false
     /** Toolbar icons highlighted as "open" (e.g. emoji panel showing). */
     private var activeTool: Icon? = null
 
@@ -148,9 +150,16 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     fun setLeading(chips: List<Chip>) { leading = chips; rebuild() }
 
-    fun showSuggestions(list: List<String>) { words = list; rebuild() }
+    fun showSuggestions(list: List<String>) { words = list; predictive = false; rebuild() }
 
-    fun showToolbar() { if (words.isNotEmpty()) { words = emptyList(); rebuild() } }
+    /** Words that may come next, shown in front of the tools (which stay). */
+    fun showPredictions(list: List<String>) {
+        if (list.isEmpty()) { showToolbar(); return }
+        if (predictive && words == list) return
+        words = list; predictive = true; rebuild()
+    }
+
+    fun showToolbar() { if (words.isNotEmpty()) { words = emptyList(); predictive = false; rebuild() } }
 
     /** Shows which language the keyboard types. */
     fun setLanguage(sinhala: Boolean) {
@@ -209,16 +218,14 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         pinnedBox.removeAllViews()
         tools.filter { it.pinned }.forEach { pinnedBox.addView(toolView(it)) }
         leading.forEach { row.addView(chipView(it)) }
-        if (words.isEmpty()) {
-            tools.filterNot { it.pinned }.forEach { toolsBox.addView(toolView(it)) }
-        } else {
-            words.forEachIndexed { i, w ->
-                if (i > 0 || leading.isNotEmpty()) row.addView(divider())
-                row.addView(wordView(i, w))
-            }
+        val toolbar = words.isEmpty() || predictive
+        if (toolbar) tools.filterNot { it.pinned }.forEach { toolsBox.addView(toolView(it)) }
+        words.forEachIndexed { i, w ->
+            if (i > 0 || leading.isNotEmpty()) row.addView(divider())
+            row.addView(wordView(i, w))
         }
-        hideButton.visibility = if (words.isEmpty()) View.VISIBLE else View.GONE
-        toolsBox.visibility = if (words.isEmpty()) View.VISIBLE else View.GONE
+        hideButton.visibility = if (toolbar) View.VISIBLE else View.GONE
+        toolsBox.visibility = if (toolbar) View.VISIBLE else View.GONE
         scroll.scrollTo(0, 0)
     }
 
@@ -242,11 +249,11 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         text = w
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
         setTextColor(theme.label)
-        if (index == 0) setTypeface(typeface, Typeface.BOLD)
+        if (index == 0 && !predictive) setTypeface(typeface, Typeface.BOLD)
         gravity = Gravity.CENTER
         maxLines = 1
         setPadding(dp(14f), 0, dp(14f), 0)
-        minWidth = dp(64f)
+        minWidth = dp(if (predictive) 48f else 64f)
         setOnClickListener { onSuggestion?.invoke(index, w) }
         layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
     }

@@ -6,7 +6,7 @@ import java.io.File
  * Words the user has typed, with how often. Boosts them in suggestions and lets words that
  * are not in the bundled list (names, slang) be suggested too. Stored only on the phone.
  */
-class UserWords(private val file: File?) {
+class UserWords(private val file: File?, private val maxLength: Int = 40) {
     private val counts = HashMap<String, Int>()
     private var dirty = false
 
@@ -20,7 +20,7 @@ class UserWords(private val file: File?) {
     @Synchronized fun count(word: String): Int = counts[word] ?: 0
 
     @Synchronized fun learn(word: String) {
-        if (word.length < 2 || word.length > 40) return
+        if (word.length < 2 || word.length > maxLength) return
         counts[word] = (counts[word] ?: 0) + 1
         dirty = true
         if (counts.size > 5000) {

@@ -13,6 +13,8 @@ object Shared {
     @Volatile private var clip: ClipboardHistory? = null
     @Volatile private var si: UserWords? = null
     @Volatile private var en: UserWords? = null
+    @Volatile private var pairsSi: UserWords? = null
+    @Volatile private var pairsEn: UserWords? = null
 
     fun clipboard(context: Context): ClipboardHistory = clip ?: synchronized(this) {
         clip ?: ClipboardHistory(File(context.applicationContext.filesDir, "clipboard.json")).also { clip = it }
@@ -24,5 +26,14 @@ object Shared {
 
     fun userEnglish(context: Context): UserWords = en ?: synchronized(this) {
         en ?: UserWords(File(context.applicationContext.filesDir, "user_en.tsv")).also { en = it }
+    }
+
+    /** Word pairs ("prev next") the user typed, for next-word prediction. */
+    fun pairsSinhala(context: Context): UserWords = pairsSi ?: synchronized(this) {
+        pairsSi ?: UserWords(File(context.applicationContext.filesDir, "pairs_si.tsv"), maxLength = 80).also { pairsSi = it }
+    }
+
+    fun pairsEnglish(context: Context): UserWords = pairsEn ?: synchronized(this) {
+        pairsEn ?: UserWords(File(context.applicationContext.filesDir, "pairs_en.tsv"), maxLength = 80).also { pairsEn = it }
     }
 }

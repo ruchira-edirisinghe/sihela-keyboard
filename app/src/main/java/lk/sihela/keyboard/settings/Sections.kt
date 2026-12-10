@@ -205,6 +205,8 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
             onConfirm = {
                 Shared.userSinhala(ctx).clear()
                 Shared.userEnglish(ctx).clear()
+                Shared.pairsSinhala(ctx).clear()
+                Shared.pairsEnglish(ctx).clear()
                 Toast.makeText(ctx, "Learned words cleared", Toast.LENGTH_SHORT).show()
             },
             onDismiss = { confirmForget = false },
@@ -236,6 +238,10 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
             ToggleRow("Double-space types a full stop", initial = prefs.doubleSpacePeriod) { prefs.doubleSpacePeriod = it }
             Rule()
             TextLink("Forget learned words") { confirmForget = true }
+        }
+        SectionLabel("Typing aids")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            ToggleRow("Next-word prediction", "After a space, offers the words you are likely to type next", prefs.prediction) { prefs.prediction = it }
         }
     }
 }

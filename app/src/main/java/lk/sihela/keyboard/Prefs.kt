@@ -52,6 +52,10 @@ class Prefs(context: Context) {
     var doubleSpacePeriod: Boolean
         get() = sp.getBoolean("double_space", true)
         set(v) = sp.edit { putBoolean("double_space", v) }
+    /** Suggest the next word after a space. */
+    var prediction: Boolean
+        get() = sp.getBoolean("prediction", true)
+        set(v) = sp.edit { putBoolean("prediction", v) }
 
     // Feel
     var vibrate: Boolean

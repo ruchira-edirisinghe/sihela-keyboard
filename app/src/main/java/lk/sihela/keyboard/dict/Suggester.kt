@@ -20,7 +20,8 @@ class Suggester(
     private val userSi: UserWords,
     private val userEn: UserWords,
 ) {
-    fun sinhala(latin: String, limit: Int = 6): List<String> {
+    /** [boost]: words likely to come next (next-word prediction), ranked up a little. */
+    fun sinhala(latin: String, limit: Int = 6, boost: Collection<String> = emptyList()): List<String> {
         if (latin.isEmpty()) return emptyList()
         val literal = Singlish.toSinhala(latin)
         val scores = HashMap<String, Double>()
@@ -29,7 +30,7 @@ class Suggester(
             for (hit in sinhala.exactMatches(key, 8) + sinhala.prefixMatches(key, 40)) {
                 val extra = hit.key.length - key.length
                 val s = ln(hit.weight + 1.0) - 0.7 * extra + (if (extra == 0) 4.0 else 0.0) +
-                    2.0 * ln(1.0 + userSi.count(hit.word))
+                    2.0 * ln(1.0 + userSi.count(hit.word)) + (if (hit.word in boost) 3.0 else 0.0)
                 scores.merge(hit.word, s, ::maxOf)
             }
         }
@@ -57,7 +58,7 @@ class Suggester(
         return out
     }
 
-    fun english(typed: String, limit: Int = 5): List<String> {
+    fun english(typed: String, limit: Int = 5, boost: Collection<String> = emptyList()): List<String> {
         if (typed.isEmpty()) return emptyList()
         val lower = typed.lowercase()
         val capital = typed.first().isUpperCase()
@@ -65,7 +66,8 @@ class Suggester(
         val scores = HashMap<String, Double>()
         for (hit in english.prefixMatches(lower, 30)) {
             val extra = hit.word.length - lower.length
-            scores[hit.word] = ln(hit.weight + 1.0) - 0.25 * extra + 2.0 * ln(1.0 + userEn.count(hit.word))
+            scores[hit.word] = ln(hit.weight + 1.0) - 0.25 * extra + 2.0 * ln(1.0 + userEn.count(hit.word)) +
+                (if (hit.word in boost) 3.0 else 0.0)
         }
         for ((word, n) in userEn.snapshot()) {
             if (!english.contains(word) && word.startsWith(lower) && word != lower) {

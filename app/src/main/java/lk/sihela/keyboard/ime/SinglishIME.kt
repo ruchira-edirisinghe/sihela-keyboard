@@ -30,6 +30,7 @@ import lk.sihela.keyboard.ai.MlKitWritingEngine
 import lk.sihela.keyboard.ai.WritingEngine
 import lk.sihela.keyboard.clip.ClipboardHistory
 import lk.sihela.keyboard.clip.ClipboardPanel
+import lk.sihela.keyboard.dict.NextWords
 import lk.sihela.keyboard.dict.Suggester
 import lk.sihela.keyboard.dict.UserWords
 import lk.sihela.keyboard.dict.WordList
@@ -78,6 +79,12 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     @Volatile private var suggester: Suggester? = null
     private lateinit var userSi: UserWords
     private lateinit var userEn: UserWords
+    private lateinit var pairsSi: UserWords
+    private lateinit var pairsEn: UserWords
+    @Volatile private var nextSi: NextWords = NextWords.EMPTY
+    @Volatile private var nextEn: NextWords = NextWords.EMPTY
+    /** The word before the one being composed, read when it started (for prediction). */
+    private var composePrev: String? = null
 
     private val buffer = StringBuilder()
     private var sinhala = true
@@ -116,6 +123,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         prefs = Prefs(this)
         userSi = Shared.userSinhala(this)
         userEn = Shared.userEnglish(this)
+        pairsSi = Shared.pairsSinhala(this)
+        pairsEn = Shared.pairsEnglish(this)
         background.execute { loadDictionaries() }
         clipHistory = Shared.clipboard(this)
         clipManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -131,6 +140,15 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             assets.open("en_words.tsv").bufferedReader(Charsets.UTF_8).use { WordList.read(it) { w -> w } }
         }.getOrDefault(WordList.EMPTY)
         suggester = Suggester(si, en, userSi, userEn)
+        nextSi = runCatching { assets.open("si_next.tsv").bufferedReader(Charsets.UTF_8).use { NextWords.read(it) } }
+            .getOrDefault(NextWords.EMPTY)
+        nextEn = runCatching { assets.open("en_next.tsv").bufferedReader(Charsets.UTF_8).use { NextWords.read(it) } }
+            .getOrDefault(NextWords.EMPTY)
+    }
+
+    private fun saveLearned() {
+        if (background.isShutdown) return
+        background.execute { userSi.save(); userEn.save(); pairsSi.save(); pairsEn.save() }
     }
 
     override fun onDestroy() {
@@ -141,7 +159,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         super.onDestroy()
         writing?.close()
         mainHandler.removeCallbacksAndMessages(null)
-        if (!background.isShutdown) background.execute { userSi.save(); userEn.save() }
+        saveLearned()
         background.shutdown()
         suggestExecutor.shutdownNow()
     }
@@ -412,7 +430,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         currentInputConnection?.finishComposingText()
         buffer.clear()
         if (::keyboard.isInitialized) keyboard.cancelAll()
-        if (!background.isShutdown) background.execute { userSi.save(); userEn.save() }
+        saveLearned()
         super.onFinishInputView(finishingInput)
     }
 
@@ -432,8 +450,17 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             currentInputConnection?.finishComposingText()
             updateSuggestions()
         }
-        if (buffer.isEmpty()) updateAutoShift()
+        if (buffer.isEmpty()) {
+            updateAutoShift()
+            // The cursor moved or the text changed: predict for the word now before it.
+            if (openPanel == null && newSelStart != oldSelStart) {
+                mainHandler.removeCallbacks(predictRunnable)
+                mainHandler.postDelayed(predictRunnable, 40)
+            }
+        }
     }
+
+    private val predictRunnable = Runnable { if (buffer.isEmpty()) updateSuggestions() }
 
     private fun setEnterKey(info: EditorInfo) {
         keyboard.enterLabel = null
@@ -576,6 +603,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (isLetter && shift != ShiftState.OFF) ch = ch.uppercase()
         val compose = layoutKind == LayoutKind.ALPHA && isLetter && !password && (sinhala || englishSuggestions)
         if (compose) {
+            if (buffer.isEmpty()) composePrev = previousWord()
             buffer.append(ch)
             showComposing()
         } else {
@@ -716,6 +744,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         val word = rendered()
         currentInputConnection?.commitText(word, 1)
         learn(word)
+        learnPair(composePrev, word)
         buffer.clear()
         updateSuggestions()
     }
@@ -726,10 +755,35 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         else if (word.all { it.isLetter() || it == '\'' }) userEn.learn(word.lowercase())
     }
 
+    /**
+     * The word right before the cursor when a single space follows it ("how |"), for next-word
+     * prediction; null after punctuation, a new line or two spaces. English words in lower case.
+     */
+    private fun previousWord(): String? {
+        val before = currentInputConnection?.getTextBeforeCursor(48, 0)?.toString() ?: return null
+        val text = before.dropLast(if (buffer.isEmpty()) 0 else rendered().length)
+        if (text.length < 2 || text.last() != ' ') return null
+        val m = Regex("""([\p{L}\p{M}\u0D80-\u0DFF\u200D']+) $""").find(text) ?: return null
+        val w = m.groupValues[1].trim('\'')
+        if (w.isEmpty()) return null
+        return if (w.any { it in '\u0D80'..'\u0DFF' }) w else w.lowercase()
+    }
+
+    /** Remembers that [word] followed [prev], so it is predicted next time. Same language only. */
+    private fun learnPair(prev: String?, word: String) {
+        if (prev == null || incognito || !prefs.learnWords || !prefs.prediction) return
+        val si = word.any { it in '\u0D80'..'\u0DFF' }
+        if (si != prev.any { it in '\u0D80'..'\u0DFF' }) return
+        if (si) pairsSi.learn("$prev $word")
+        else if (word.all { it.isLetter() || it == '\'' }) pairsEn.learn("$prev ${word.lowercase()}")
+    }
+
     private fun pickSuggestion(word: String) {
         val ic = currentInputConnection ?: return
+        val prev = if (buffer.isEmpty()) previousWord() else composePrev
         ic.commitText(word, 1)
         learn(word)
+        learnPair(prev, word)
         buffer.clear()
         ic.commitText(" ", 1)
         updateSuggestions()
@@ -913,7 +967,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (!::header.isInitialized) return
         refreshLeading()
         val generation = ++suggestGeneration
-        if (buffer.isEmpty()) { header.showToolbar(); return }
+        if (buffer.isEmpty()) { showPredictions(generation); return }
         val s = suggester
         val typed = buffer.toString()
         val literal = rendered()
@@ -929,13 +983,38 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             return
         }
         val inSinhala = sinhala
+        val prev = composePrev
         if (suggestExecutor.isShutdown) return
         suggestExecutor.execute {
-            val list = runCatching { if (inSinhala) s!!.sinhala(typed) else s!!.english(typed) }.getOrElse { listOf(literal) }
+            val boost = if (prev != null && prefs.prediction) predictionsFor(prev, 8) else emptyList()
+            val list = runCatching {
+                if (inSinhala) s!!.sinhala(typed, boost = boost) else s!!.english(typed, boost = boost)
+            }.getOrElse { listOf(literal) }
             mainHandler.post {
                 // Only the newest lookup may change the strip.
                 if (generation != suggestGeneration || buffer.isEmpty()) return@post
                 if (list.isEmpty()) header.showToolbar() else header.showSuggestions(list)
+            }
+        }
+    }
+
+    private fun predictionsFor(prev: String, limit: Int): List<String> =
+        if (prev.any { it in '\u0D80'..'\u0DFF' }) nextSi.after(prev, pairsSi, limit)
+        else nextEn.after(prev, pairsEn, limit)
+
+    /** With nothing being typed: the words likely to come next, or the toolbar. */
+    private fun showPredictions(generation: Int) {
+        val prev = if (prefs.prediction && !password && layoutKind == LayoutKind.ALPHA && openPanel == null &&
+            (if (sinhala) prefs.suggestions else englishSuggestions)
+        ) previousWord() else null
+        if (prev == null || suggestExecutor.isShutdown) { header.showToolbar(); return }
+        val capital = shift != ShiftState.OFF
+        suggestExecutor.execute {
+            val list = runCatching { predictionsFor(prev, 3) }.getOrDefault(emptyList())
+                .map { w -> if (capital && w.first().isLowerCase()) w.replaceFirstChar { it.uppercaseChar() } else w }
+            mainHandler.post {
+                if (generation != suggestGeneration || buffer.isNotEmpty()) return@post
+                header.showPredictions(list)
             }
         }
     }
