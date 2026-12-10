@@ -51,7 +51,6 @@ class KeyboardRenderTest {
     private val tools = listOf(
         HeaderBar.Tool(Icon.EMOJI, "Emoji") {},
         HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") {},
-        HeaderBar.Tool(Icon.PALETTE, "Themes") {},
         HeaderBar.Tool(Icon.SETTINGS, "Settings") {},
     )
     private val otpChip = HeaderBar.Chip("482913 · WhatsApp", Icon.KEY, true, "", {}, {})

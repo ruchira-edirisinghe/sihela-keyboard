@@ -204,7 +204,6 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun toolbarTools(): List<HeaderBar.Tool> = listOf(
         HeaderBar.Tool(Icon.EMOJI, "Emoji") { togglePanel(Icon.EMOJI) },
         HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) },
-        HeaderBar.Tool(Icon.PALETTE, "Themes and customisation") { openSettings("customize") },
         HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
     )
 

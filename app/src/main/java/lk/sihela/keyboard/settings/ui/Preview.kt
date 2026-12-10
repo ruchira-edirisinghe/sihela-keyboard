@@ -73,7 +73,6 @@ fun KeyboardPreview(style: KeyboardStyle, heightScale: Float, modifier: Modifier
                 listOf(
                     HeaderBar.Tool(Icon.EMOJI, "Emoji") {},
                     HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") {},
-                    HeaderBar.Tool(Icon.PALETTE, "Themes") {},
                     HeaderBar.Tool(Icon.SETTINGS, "Settings") {},
                 )
             )

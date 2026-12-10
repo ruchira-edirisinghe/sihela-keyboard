@@ -81,7 +81,7 @@ private val CODES = listOf(
 private val OTHER = listOf(
     Faq(
         "How do I change how the keyboard looks?",
-        "Tap the palette button in the keyboard's top bar, or open Themes and keys here. You can pick a theme for light " +
+        "Open Themes and keys here, or tap the gear button in the keyboard's top bar. You can pick a theme for light " +
             "and dark mode, an accent colour, key size and height, or your own photo.",
         "Open Themes and keys", Screens.CUSTOMIZE,
     ),
