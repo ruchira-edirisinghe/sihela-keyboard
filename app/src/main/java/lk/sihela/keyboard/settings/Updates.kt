@@ -165,9 +165,13 @@ fun UpdatesScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
         Glass(Modifier.fillMaxWidth(), padding = 10.dp) {
             NavRow(Icon.BOOK, "All releases", "Every version with its notes, on GitHub") { openUrl(Updater.RELEASES_PAGE) }
             NavRow(Icon.TEXT, "Source code", "github.com/${Updater.REPO}") { openUrl("https://github.com/${Updater.REPO}") }
+            NavRow(Icon.GLOBE, "Made by Ruchira Edirisinghe", "ruchiraedirisinghe.vercel.app") { openUrl(PORTFOLIO) }
         }
     }
 }
+
+/** The developer's portfolio, linked from Updates and about. */
+private const val PORTFOLIO = "https://ruchiraedirisinghe.vercel.app/"
 
 private fun lastChecked(prefs: Prefs): String {
     val t = prefs.lastUpdateCheck
