@@ -68,7 +68,8 @@ private val TYPING = listOf(
     ),
     Faq(
         "Autocorrect changed my word. How do I undo it?",
-        "Press backspace straight away: your word comes back and won't be changed again. You can turn autocorrect, " +
+        "Press backspace straight away: your word comes back and won't be changed again. If the keyboard learned a " +
+            "word you don't want (a typo, say), press and hold it above the keys to forget it. You can turn autocorrect, " +
             "next-word prediction, smart punctuation and sliding from delete on or off under Typing.",
         "Open typing settings", Screens.TYPING,
     ),

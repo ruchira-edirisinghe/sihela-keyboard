@@ -47,6 +47,8 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         set(v) { field = v; applyTheme() }
 
     var onSuggestion: ((index: Int, word: String) -> Unit)? = null
+    /** Press and hold on a suggestion; true if it was handled (e.g. a learned word forgotten). */
+    var onSuggestionLongPress: ((word: String) -> Boolean)? = null
     var onHide: (() -> Unit)? = null
     /** Tap on the language switch. */
     var onLanguage: (() -> Unit)? = null
@@ -171,6 +173,14 @@ class HeaderBar(context: Context) : LinearLayout(context) {
     }
 
     fun showToolbar() { if (words.isNotEmpty()) { words = emptyList(); predictive = false; rebuild() } }
+
+    /** Takes one word off the strip (it was just forgotten). */
+    fun dropWord(word: String) {
+        if (word !in words) return
+        words = words - word
+        if (words.isEmpty()) predictive = false
+        rebuild()
+    }
 
     /** Shows which language the keyboard types. */
     fun setLanguage(sinhala: Boolean) {
@@ -298,6 +308,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         minWidth = dp(56f)
         ellipsize = TextUtils.TruncateAt.END
         setOnClickListener { onSuggestion?.invoke(index, w) }
+        setOnLongClickListener { onSuggestionLongPress?.invoke(w) == true }
         // Few words share the strip evenly; more than fit scroll sideways.
         layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT, 1f)
     }

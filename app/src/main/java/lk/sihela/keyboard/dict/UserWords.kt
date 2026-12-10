@@ -35,6 +35,13 @@ class UserWords(private val file: File?, private val maxLength: Int = 40) {
         if (counts.remove(word) != null) dirty = true
     }
 
+    /** Forgets every entry [match] picks; true if any went. */
+    @Synchronized fun forgetMatching(match: (String) -> Boolean): Boolean {
+        val gone = counts.keys.removeAll { match(it) }
+        if (gone) dirty = true
+        return gone
+    }
+
     @Synchronized fun clear() {
         counts.clear()
         dirty = true

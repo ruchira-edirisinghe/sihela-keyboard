@@ -1,6 +1,8 @@
 package lk.sihela.keyboard.dict
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UserWordsTest {
@@ -13,5 +15,17 @@ class UserWordsTest {
         assertEquals(0, u.count(""))
         assertEquals(0, u.count("x".repeat(60)))
         assertEquals(0, u.count("zero"))
+    }
+
+    @Test fun forgetMatchingDropsThePairsAWordIsIn() {
+        val pairs = UserWords(null, maxLength = 80)
+        pairs.learn("mama kohomada")
+        pairs.learn("kohomada oya")
+        pairs.learn("oya kohomada2")
+        assertTrue(pairs.forgetMatching { it.endsWith(" kohomada") || it.startsWith("kohomada ") })
+        assertEquals(0, pairs.count("mama kohomada"))
+        assertEquals(0, pairs.count("kohomada oya"))
+        assertEquals(1, pairs.count("oya kohomada2"))
+        assertFalse(pairs.forgetMatching { it.startsWith("nothing ") })
     }
 }

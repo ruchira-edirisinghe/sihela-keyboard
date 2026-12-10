@@ -233,6 +233,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
         header = HeaderBar(this)
         header.onSuggestion = { _, word -> pickSuggestion(word) }
+        header.onSuggestionLongPress = { word -> forgetWord(word) }
         header.onHide = { requestHideSelf(0) }
         header.onLanguage = {
             if (openPanel != null) showKeys()
@@ -1065,6 +1066,28 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (shift == ShiftState.ON) { shift = ShiftState.OFF; autoShifted = false; keyboard.shift = shift }
         updateSuggestions()
         updateAutoShift()
+        return true
+    }
+
+    /**
+     * Press and hold on a suggestion the keyboard learned (a misspelling, a one-off): forget it,
+     * along with the word pairs it is in, so it isn't suggested or kept from autocorrect again.
+     * Words from the bundled dictionary stay.
+     */
+    private fun forgetWord(word: String): Boolean {
+        val si = word.any { it in '\u0D80'..'\u0DFF' }
+        val key = if (si) word else word.lowercase()
+        val words = if (si) userSi else userEn
+        val pairs = if (si) pairsSi else pairsEn
+        val learned = words.count(key) > 0
+        val inPairs = pairs.forgetMatching { it.endsWith(" $key") || it.startsWith("$key ") }
+        if (!learned && !inPairs && word !in keptWords) return false
+        words.forget(key)
+        keptWords -= word
+        if (!background.isShutdown) background.execute { words.save(); pairs.save() }
+        keyboard.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        header.dropWord(word)
+        android.widget.Toast.makeText(this, "Forgot “$word”", android.widget.Toast.LENGTH_SHORT).show()
         return true
     }
 
