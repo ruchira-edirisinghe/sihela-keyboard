@@ -56,6 +56,10 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        // The render test draws real views and reads the bundled assets.
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 kotlin {
@@ -71,4 +75,6 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }
