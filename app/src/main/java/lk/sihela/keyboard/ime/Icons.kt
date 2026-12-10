@@ -8,7 +8,7 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 
-enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE }
+enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE, KEYBOARD, CHECK, BOOK, TEXT }
 
 /** Draws simple line icons on a 24×24 grid, scaled into any rect. No image assets needed. */
 object Icons {
@@ -158,6 +158,37 @@ object Icons {
             Icon.SEARCH -> {
                 canvas.drawCircle(10.5f, 10.5f, 6f, paint)
                 canvas.drawLine(15f, 15f, 20f, 20f, paint)
+            }
+            Icon.KEYBOARD -> {
+                rect.set(2.5f, 6f, 21.5f, 18f)
+                canvas.drawRoundRect(rect, 2.5f, 2.5f, paint)
+                paint.style = Paint.Style.FILL
+                for (x in listOf(6f, 9.3f, 12.6f, 15.9f)) canvas.drawCircle(x + 0.8f, 9.6f, 0.95f, paint)
+                for (x in listOf(7.6f, 10.9f, 14.2f)) canvas.drawCircle(x + 0.8f, 12.4f, 0.95f, paint)
+                paint.style = Paint.Style.STROKE
+                canvas.drawLine(8.5f, 15.2f, 15.5f, 15.2f, paint)
+            }
+            Icon.CHECK -> {
+                path.reset()
+                path.moveTo(5f, 12.5f); path.lineTo(10f, 17.5f); path.lineTo(19.5f, 7f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.BOOK -> {
+                path.reset()
+                path.moveTo(12f, 6.5f)
+                path.cubicTo(10f, 5f, 6.5f, 4.5f, 3.5f, 5f); path.lineTo(3.5f, 18.5f)
+                path.cubicTo(6.5f, 18f, 10f, 18.5f, 12f, 20f)
+                path.cubicTo(14f, 18.5f, 17.5f, 18f, 20.5f, 18.5f); path.lineTo(20.5f, 5f)
+                path.cubicTo(17.5f, 4.5f, 14f, 5f, 12f, 6.5f)
+                path.close()
+                canvas.drawPath(path, paint)
+                canvas.drawLine(12f, 6.5f, 12f, 20f, paint)
+            }
+            Icon.TEXT -> {
+                canvas.drawLine(5f, 6f, 15f, 6f, paint)
+                canvas.drawLine(10f, 6f, 10f, 18f, paint)
+                canvas.drawLine(14f, 12f, 20f, 12f, paint)
+                canvas.drawLine(17f, 12f, 17f, 18f, paint)
             }
             Icon.SEND -> {
                 path.reset()

@@ -1,0 +1,307 @@
+package lk.sihela.keyboard.settings
+
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import lk.sihela.keyboard.Prefs
+import lk.sihela.keyboard.ime.Icon
+import lk.sihela.keyboard.ime.KeyboardStyle
+import lk.sihela.keyboard.ime.KeyboardTheme
+import lk.sihela.keyboard.settings.ui.Glass
+import lk.sihela.keyboard.settings.ui.KeyboardPreview
+import lk.sihela.keyboard.settings.ui.LineIcon
+import lk.sihela.keyboard.settings.ui.LocalSihela
+import lk.sihela.keyboard.settings.ui.Rule
+import lk.sihela.keyboard.settings.ui.ScreenFrame
+import lk.sihela.keyboard.settings.ui.SectionLabel
+import lk.sihela.keyboard.settings.ui.Segmented
+import lk.sihela.keyboard.settings.ui.SliderRow
+import lk.sihela.keyboard.settings.ui.SmallPill
+import lk.sihela.keyboard.settings.ui.Soft
+import lk.sihela.keyboard.settings.ui.ThemeTile
+import lk.sihela.keyboard.settings.ui.Title
+import lk.sihela.keyboard.settings.ui.ToggleRow
+
+/** Everything about how the keyboard looks, with a live preview of the real keyboard on top. */
+@Composable
+fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // Bumped by Reset so every control re-reads its pref.
+    var generation by remember { mutableIntStateOf(0) }
+
+    // Which keyboard is being edited: the one used in light mode or in dark mode.
+    var editDark by remember { mutableStateOf(KeyboardStyle.isNight(ctx)) }
+    var lightId by remember(generation) { mutableStateOf(prefs.lightThemeId) }
+    var darkId by remember(generation) { mutableStateOf(prefs.darkThemeId) }
+    var accent by remember(generation) { mutableIntStateOf(prefs.accentColor) }
+    var radius by remember(generation) { mutableFloatStateOf(prefs.keyRadius) }
+    var gap by remember(generation) { mutableFloatStateOf(prefs.keyGap) }
+    var labelSize by remember(generation) { mutableFloatStateOf(prefs.labelScale) }
+    var height by remember(generation) { mutableFloatStateOf(prefs.heightScale) }
+    var bottom by remember(generation) { mutableFloatStateOf(prefs.bottomPadding) }
+    var borders by remember(generation) { mutableStateOf(prefs.keyBorders) }
+    var shadows by remember(generation) { mutableStateOf(prefs.keyShadows) }
+    var bold by remember(generation) { mutableStateOf(prefs.boldLabels) }
+    var oneHanded by remember(generation) { mutableIntStateOf(prefs.oneHanded) }
+    var photoOn by remember(generation) { mutableStateOf(prefs.photoBackground) }
+    var photoStamp by remember { mutableIntStateOf(0) }
+    val photo = remember(photoStamp, photoOn) { if (photoOn) KeyboardStyle.loadPhoto(ctx) else null }
+    val hasPhoto = remember(photoStamp) { KeyboardStyle.loadPhoto(ctx) != null }
+    var dim by remember(generation) { mutableFloatStateOf(prefs.photoDim) }
+    var opacity by remember(generation) { mutableFloatStateOf(prefs.keyOpacity) }
+
+    val baseTheme = if (editDark) KeyboardTheme.byId(darkId, KeyboardTheme.MIDNIGHT) else KeyboardTheme.byId(lightId, KeyboardTheme.FROST)
+    val theme = if (accent != 0) baseTheme.withAccent(accent) else baseTheme
+    val style = KeyboardStyle(
+        theme = theme,
+        radiusDp = radius,
+        gapScale = gap,
+        labelScale = labelSize,
+        borders = borders,
+        shadows = shadows,
+        boldLabels = bold,
+        keyOpacity = if (photo != null) opacity else 1f,
+        photo = photo,
+        photoDim = dim,
+        oneHanded = oneHanded,
+        bottomPaddingDp = bottom,
+    )
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    ctx.contentResolver.openInputStream(uri)?.use { KeyboardStyle.savePhoto(ctx, it) } ?: false
+                }.getOrDefault(false)
+            }
+            if (ok) {
+                prefs.photoBackground = true
+                photoOn = true
+                photoStamp++
+            } else {
+                Toast.makeText(ctx, "Couldn't use that picture", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    ScreenFrame(
+        "Themes and ", "keys",
+        onBack = onBack,
+        sticky = {
+            KeyboardPreview(style, height, showOtp = true)
+            Spacer(Modifier.height(10.dp))
+            Segmented(listOf(false to "Light keyboard", true to "Dark keyboard"), editDark) { editDark = it }
+        },
+    ) {
+        // ------------------------------------------------------------ theme
+        SectionLabel("Theme")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            Soft(
+                if (editDark) "Used when the phone is in dark mode." else "Used when the phone is in light mode.",
+                size = 13,
+            )
+            Spacer(Modifier.height(10.dp))
+            KeyboardTheme.ALL.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { t ->
+                        val selected = t.id == (if (editDark) darkId else lightId)
+                        ThemeTile(t, selected, {
+                            if (editDark) { darkId = t.id; prefs.darkThemeId = t.id } else { lightId = t.id; prefs.lightThemeId = t.id }
+                        }, Modifier.weight(1f))
+                    }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+            Rule()
+            Title("Keyboard follows", size = 15)
+            Spacer(Modifier.height(8.dp))
+            var mode by remember(generation) { mutableStateOf(prefs.theme) }
+            Segmented(listOf("system" to "Phone", "light" to "Light", "dark" to "Dark"), mode) {
+                mode = it; prefs.theme = it
+                if (it != "system") editDark = it == "dark"
+            }
+        }
+
+        // ------------------------------------------------------------ accent
+        SectionLabel("Accent colour")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            Soft("Colours the action key and the selection.", size = 13)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                KeyboardTheme.ACCENTS.forEach { a ->
+                    Swatch(a, baseTheme, a == accent) { accent = a; prefs.accentColor = a }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------ keys
+        SectionLabel("Keys")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            SliderRow("Corner roundness", radius, 0f..22f, label = { if (it < 1f) "Square" else "${it.toInt()} dp" },
+                onChange = { radius = it }, onDone = { prefs.keyRadius = radius })
+            SliderRow("Space between keys", gap, 0.4f..1.8f, label = { "${(it * 100).toInt()}%" },
+                onChange = { gap = it }, onDone = { prefs.keyGap = gap })
+            SliderRow("Letter size", labelSize, 0.8f..1.3f, label = { "${(it * 100).toInt()}%" },
+                onChange = { labelSize = it }, onDone = { prefs.labelScale = labelSize })
+            SliderRow("Keyboard height", height, 0.8f..1.3f, label = { "${(it * 100).toInt()}%" },
+                onChange = { height = it }, onDone = { prefs.heightScale = height })
+            SliderRow("Space under the keys", bottom, 0f..40f, label = { "${it.toInt()} dp" },
+                onChange = { bottom = it }, onDone = { prefs.bottomPadding = bottom })
+            Rule()
+            key(generation) {
+                ToggleRow("Bold letters", initial = bold) { bold = it; prefs.boldLabels = it }
+                ToggleRow("Key outlines", "A thin light rim around each key", borders) { borders = it; prefs.keyBorders = it }
+                ToggleRow("Key shadows", initial = shadows) { shadows = it; prefs.keyShadows = it }
+            }
+        }
+
+        // ------------------------------------------------------------ one-handed
+        SectionLabel("One-handed")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            Soft("Shrinks the keys toward one side. Arrows on the free side swap or go back to full width.", size = 13)
+            Spacer(Modifier.height(10.dp))
+            Segmented(listOf(0 to "Off", 1 to "Left", 2 to "Right"), oneHanded) { oneHanded = it; prefs.oneHanded = it }
+        }
+
+        // ------------------------------------------------------------ photo
+        SectionLabel("Background photo")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PhotoThumb(if (hasPhoto) KeyboardStyle.loadPhoto(ctx) else null)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Title(if (hasPhoto) "Your photo" else "No photo", size = 15)
+                    Soft("Shown behind the keys instead of the theme's glow.", size = 12)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallPill(if (hasPhoto) "Change photo" else "Choose photo", filled = true) {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                if (hasPhoto) {
+                    SmallPill("Remove") {
+                        java.io.File(ctx.filesDir, KeyboardStyle.PHOTO_FILE).delete()
+                        prefs.photoBackground = false
+                        photoOn = false
+                        photoStamp++
+                    }
+                }
+            }
+            if (hasPhoto) {
+                Rule()
+                key(generation, photoStamp) {
+                    ToggleRow("Use the photo", initial = photoOn) { photoOn = it; prefs.photoBackground = it }
+                }
+                if (photoOn) {
+                    SliderRow("Darken photo", dim, 0f..0.8f, label = { "${(it * 100).toInt()}%" },
+                        onChange = { dim = it }, onDone = { prefs.photoDim = dim })
+                    SliderRow("Key see-through", 1f - opacity, 0f..0.8f, label = { "${(it * 100).toInt()}%" },
+                        onChange = { opacity = 1f - it }, onDone = { prefs.keyOpacity = opacity })
+                }
+            }
+        }
+
+        // ------------------------------------------------------------ feel
+        SectionLabel("Feel")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            ToggleRow("Pop-up letter on key press", initial = prefs.keyPreview) { prefs.keyPreview = it }
+            ToggleRow("Vibrate on key press", initial = prefs.vibrate) { prefs.vibrate = it }
+            ToggleRow("Sound on key press", initial = prefs.sound) { prefs.sound = it }
+        }
+
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp, onClick = {
+            prefs.resetLook()
+            generation++
+            photoStamp++
+            Toast.makeText(ctx, "Look reset to the defaults", Toast.LENGTH_SHORT).show()
+        }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LineIcon(Icon.BACK, Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Title("Reset look", size = 15)
+                    Soft("Themes, keys, photo settings and height go back to the defaults.", size = 12)
+                }
+            }
+        }
+    }
+}
+
+/** An accent swatch. 0 shows the theme's own accent with a small dot. */
+@Composable
+private fun Swatch(color: Int, theme: KeyboardTheme, selected: Boolean, onClick: () -> Unit) {
+    val c = LocalSihela.current
+    val brush = if (color == 0) Brush.linearGradient(listOf(Color(theme.accent), Color(theme.accentEnd)))
+    else androidx.compose.ui.graphics.SolidColor(Color(color))
+    Box(
+        Modifier.size(42.dp).clip(CircleShape)
+            .border(BorderStroke(if (selected) 2.5.dp else 1.dp, if (selected) c.cta else c.rim), CircleShape)
+            .padding(if (selected) 5.dp else 3.dp).clip(CircleShape).background(brush)
+            .clickable(onClickLabel = if (color == 0) "Theme colour" else "Accent colour", onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (color == 0) Box(Modifier.size(8.dp).clip(CircleShape).background(Color(theme.onAccent)))
+    }
+}
+
+@Composable
+private fun PhotoThumb(bitmap: android.graphics.Bitmap?) {
+    val c = LocalSihela.current
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        Modifier.size(width = 72.dp, height = 52.dp).clip(shape).background(c.glassStrong).border(BorderStroke(1.dp, c.rim), shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (bitmap != null) {
+            Image(bitmap.asImageBitmap(), null, Modifier.fillMaxWidth().height(52.dp), contentScale = ContentScale.Crop)
+        } else {
+            LineIcon(Icon.PALETTE, Modifier.size(22.dp), c.textSoft)
+        }
+    }
+}

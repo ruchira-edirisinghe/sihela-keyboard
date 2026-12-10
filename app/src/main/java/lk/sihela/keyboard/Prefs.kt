@@ -8,6 +8,11 @@ import androidx.core.content.edit
 class Prefs(context: Context) {
     val sp: SharedPreferences = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    /** The intro pages were seen (or skipped). */
+    var onboardingDone: Boolean
+        get() = sp.getBoolean("onboarding_done", false)
+        set(v) = sp.edit { putBoolean("onboarding_done", v) }
+
     // Typing
     var sinhalaByDefault: Boolean
         get() = sp.getBoolean("sinhala_default", true)
