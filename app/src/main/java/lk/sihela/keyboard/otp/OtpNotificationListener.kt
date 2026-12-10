@@ -52,7 +52,7 @@ class OtpNotificationListener : NotificationListenerService() {
         if ((n.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return // the child notifications carry the text
         val extras = n.extras ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-        val text = collectText(extras)
+        val (text, time) = newestText(extras, sbn.postTime)
         if (text.isBlank()) return
         OtpIntake.process(
             this,
@@ -60,20 +60,29 @@ class OtpNotificationListener : NotificationListenerService() {
             AppNames.label(this, sbn.packageName),
             title,
             sbn.key,
-            sbn.postTime,
+            time,
         )
     }
 
-    private fun collectText(extras: Bundle): String {
+    /**
+     * Only the newest message. A chat notification keeps older messages too; reading those with
+     * the notification's new time would offer an hours-old code as fresh.
+     */
+    private fun newestText(extras: Bundle, postTime: Long): Pair<String, Long> {
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+        @Suppress("DEPRECATION")
+        val last = extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.lastOrNull() as? Bundle
+        if (last != null) {
+            val text = last.getCharSequence("text")?.toString().orEmpty()
+            val time = last.getLong("time", postTime).takeIf { it > 0 } ?: postTime
+            return listOfNotNull(title, text).joinToString("\n") to time
+        }
+        val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+        if (!lines.isNullOrEmpty()) return listOfNotNull(title, lines.last().toString()).joinToString("\n") to postTime
         val parts = LinkedHashSet<String>()
-        extras.getCharSequence(Notification.EXTRA_TITLE)?.let { parts += it.toString() }
+        title?.let { parts += it }
         extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.let { parts += it.toString() }
         extras.getCharSequence(Notification.EXTRA_TEXT)?.let { parts += it.toString() }
-        extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.takeLast(3)?.forEach { parts += it.toString() }
-        @Suppress("DEPRECATION")
-        extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.takeLast(3)?.forEach { m ->
-            (m as? Bundle)?.getCharSequence("text")?.let { parts += it.toString() }
-        }
-        return parts.joinToString("\n")
+        return parts.joinToString("\n") to postTime
     }
 }
