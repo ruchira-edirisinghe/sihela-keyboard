@@ -45,6 +45,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Runs a writing-tools job while on screen: Android's on-device AI only answers the app
+             that is on screen, which a keyboard never is. Its own task, so closing it returns
+             to the app being typed in. -->
+        <activity
+            android:name=".ai.AiRunActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="lk.sihela.keyboard.writing"
+            android:theme="@style/Theme.Sihela.Relay" />
+
         <receiver
             android:name=".update.UpdateInstallReceiver"
             android:exported="false" />

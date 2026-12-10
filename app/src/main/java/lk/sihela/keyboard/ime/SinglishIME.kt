@@ -25,6 +25,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import lk.sihela.keyboard.Prefs
 import lk.sihela.keyboard.Shared
+import lk.sihela.keyboard.ai.AiRelay
+import lk.sihela.keyboard.ai.AiRunActivity
 import lk.sihela.keyboard.ai.AiTask
 import lk.sihela.keyboard.ai.MlKitWritingEngine
 import lk.sihela.keyboard.ai.WritingEngine
@@ -329,7 +331,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 p.applyTheme(theme)
                 p.onBack = { showKeys() }
                 p.onRun = { runWritingTool(it) }
-                p.onCancel = { writing?.cancel() }
+                p.onCancel = { writing?.cancel(); AiRelay.job?.cancelled = true; relayJob = null }
                 p.onCopy = { copyText(it) }
                 p.onReplace = { replaceWithAi(it) }
                 aiPanel = p
@@ -437,6 +439,16 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         updateLanguageLabels()
         updateAutoShift()
         updateSuggestions()
+        if (relayJob?.finished == true) showRelayResult()
+    }
+
+    override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
+        super.onStartInput(attribute, restarting)
+        // Back from the writing tools' screen with an answer: make sure the keyboard shows.
+        val job = relayJob
+        if (job != null && job.packageName == attribute.packageName && Build.VERSION.SDK_INT >= 28) {
+            mainHandler.postDelayed({ if (relayJob === job && !isInputViewShown) requestShowSelf(0) }, 250)
+        }
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -963,13 +975,35 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     /** The text the last tool ran on, so Replace never overwrites something newer. */
     private var aiSource: String? = null
 
+    /** A job running in [AiRunActivity] for the app being typed in; answered when we're back. */
+    private var relayJob: AiRelay.Job? = null
+
     private fun runWritingTool(task: AiTask) {
         val panel = aiPanel ?: return
         val t = captureAiText()
         writingProblem(task, t)?.let { panel.showMessage(task, it); return }
-        val engine = writing ?: MlKitWritingEngine(this).also { writing = it }
         aiSource = t!!.text
         panel.showWorking(task)
+        if (currentPackage != packageName) {
+            // Android's on-device AI only answers the app on screen, never a keyboard: a
+            // see-through screen of ours asks it, then closes, and the answer shows here.
+            val job = AiRelay.Job(task, t.text.trim(), currentPackage)
+            AiRelay.job = job
+            relayJob = job
+            AiRelay.onFinished = { mainHandler.post { showRelayResult() } }
+            runCatching {
+                startActivity(
+                    Intent(this, AiRunActivity::class.java).addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_MULTIPLE_TASK,
+                    ),
+                )
+            }.onFailure {
+                relayJob = null
+                panel.showMessage(task, "Couldn't start the writing tools. Try again.")
+            }
+            return
+        }
+        val engine = writing ?: MlKitWritingEngine(this).also { writing = it }
         engine.run(task, t.text.trim(),
             onProgress = { if (aiPanel?.isWorking == true) panel.showWorking(task, it) },
             onDone = { r ->
@@ -978,6 +1012,23 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                     onFailure = { panel.showMessage(task, it.message ?: "The AI couldn't do that. Try again.") },
                 )
             })
+    }
+
+    /** Back in the app after [AiRunActivity]: show its answer in place of the keys. */
+    private fun showRelayResult() {
+        val job = relayJob ?: return
+        if (!job.finished || job.packageName != currentPackage || !isInputViewShown || !::content.isInitialized) return
+        relayJob = null
+        if (job.cancelled) {
+            if (openPanel === aiPanel) aiPanel?.showMenu(writingNote(captureAiText()))
+            return
+        }
+        if (openPanel !== aiPanel || aiPanel == null) showPanel(Icon.SPARKLE)
+        val panel = aiPanel ?: return
+        job.result?.fold(
+            onSuccess = { panel.showResult(job.task, it) },
+            onFailure = { panel.showMessage(job.task, it.message ?: "The AI couldn't do that. Try again.") },
+        )
     }
 
     private fun copyText(text: String) {

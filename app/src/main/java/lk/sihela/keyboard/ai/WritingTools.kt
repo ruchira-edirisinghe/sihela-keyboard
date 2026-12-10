@@ -213,6 +213,7 @@ class MlKitWritingEngine(context: Context) : WritingEngine {
         val msg = (e.message ?: "").lowercase()
         return AiProblem(
             when {
+                "background" in msg -> "Android only lets the app on screen use the on-device AI. Try again."
                 code == 606 || "not_found" in msg || "not found" in msg || "unavailable" in msg -> UNAVAILABLE
                 "busy" in msg || "quota" in msg -> "The AI is busy. Try again in a moment."
                 "token" in msg || "too long" in msg || "length" in msg -> "That text is too long. Select a shorter part and try again."
