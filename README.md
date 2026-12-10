@@ -12,17 +12,18 @@
 <p align="center">
   <a href="../../releases/latest"><img alt="Download the latest APK" src="https://img.shields.io/github/v/release/ruchira-edirisinghe/sihela-keyboard?label=download&style=for-the-badge&color=6D4AFF"></a>
   <img alt="Android 8.0 and newer" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white">
-  <img alt="No internet permission" src="https://img.shields.io/badge/internet-none-141418?style=for-the-badge">
+  <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-141418?style=for-the-badge">
   <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white">
 </p>
 
 ---
 
-Type `kohomadha` and get **කොහොමද**. One key switches to English. Codes from SMS, WhatsApp and email
+Type `kohomadha` and get **කොහොමද**. The සිං | EN switch at the top left flips to English. Codes from SMS, WhatsApp and email
 appear in the bar above the keys, ready to type with one tap. Pick a glass theme for light mode and another
 for dark mode, or put your own photo behind the keys.
 
-The app has **no internet permission**. Nothing you type, copy or receive leaves your phone.
+**Nothing you type, copy or receive leaves your phone.** The only network request is the update check on
+GitHub, and you can switch it off.
 
 ## Highlights
 
@@ -41,7 +42,7 @@ The app has **no internet permission**. Nothing you type, copy or receive leaves
     </td>
     <td width="33%" valign="top">
       <h3>🎨 Make it yours</h3>
-      9 glass themes, an accent colour, key roundness, gaps, letter size, height, outlines and shadows,
+      9 glass themes, an accent colour, key gaps, letter size, height, outlines and shadows,
       a one-handed mode and a photo background. A live preview shows the real keyboard as you change it.
     </td>
   </tr>
@@ -58,8 +59,25 @@ The app has **no internet permission**. Nothing you type, copy or receive leaves
     </td>
     <td valign="top">
       <h3>🔒 Private</h3>
-      No internet permission, no accounts, no analytics. Learned words stay on the phone and are never
-      taken from password fields. OTP codes are kept in memory only.
+      No accounts, no analytics. Learned words stay on the phone and are never taken from password
+      fields. OTP codes are kept in memory only. The keyboard itself never goes online.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>සිං | EN switch</h3>
+      The language switch sits at the top left of the keyboard. Each app remembers its own language.
+      Press and hold it to pick another keyboard.
+    </td>
+    <td valign="top">
+      <h3>🔄 Updates built in</h3>
+      The app looks for a new version each time you open it. Download, checksum check and install all
+      happen in the app, through Android's own install screen.
+    </td>
+    <td valign="top">
+      <h3>🧭 Guided setup and help</h3>
+      The home screen shows the one step to do next, in plain words. A Help screen answers common
+      questions and takes you to the right setting.
     </td>
   </tr>
 </table>
@@ -74,13 +92,18 @@ The settings app follows your phone's light or dark mode.
 | <img src="docs/screens/01-onboarding-dark.webp" width="200" alt="Intro page, dark"> | <img src="docs/screens/02-home-dark.webp" width="200" alt="Home screen, dark"> | <img src="docs/screens/04-customize-dark.webp" width="200" alt="Customiser, dark"> | <img src="docs/screens/06-otp-dark.webp" width="200" alt="OTP settings, dark"> |
 
 <details>
-<summary><b>More screens:</b> setup, typing, clipboard, Singlish guide</summary>
+<summary><b>More screens:</b> setup, typing, clipboard, Singlish guide, help, updates</summary>
 <br>
 
 | Setup | Typing | Clipboard | Singlish guide |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screens/05-setup-light.webp" width="200" alt="Setup steps, light"> | <img src="docs/screens/07-typing-light.webp" width="200" alt="Typing settings, light"> | <img src="docs/screens/08-clipboard-light.webp" width="200" alt="Clipboard settings, light"> | <img src="docs/screens/09-guide-light.webp" width="200" alt="Singlish guide, light"> |
 | <img src="docs/screens/05-setup-dark.webp" width="200" alt="Setup steps, dark"> | <img src="docs/screens/07-typing-dark.webp" width="200" alt="Typing settings, dark"> | <img src="docs/screens/08-clipboard-dark.webp" width="200" alt="Clipboard settings, dark"> | <img src="docs/screens/09-guide-dark.webp" width="200" alt="Singlish guide, dark"> |
+
+| Help | Updates and about |
+|:---:|:---:|
+| <img src="docs/screens/10-help-light.webp" width="200" alt="Help screen, light"> | <img src="docs/screens/11-updates-light.webp" width="200" alt="Updates screen, light"> |
+| <img src="docs/screens/10-help-dark.webp" width="200" alt="Help screen, dark"> | <img src="docs/screens/11-updates-dark.webp" width="200" alt="Updates screen, dark"> |
 
 </details>
 
@@ -89,17 +112,17 @@ The settings app follows your phone's light or dark mode.
 | | |
 |:---:|:---:|
 | <img src="docs/keyboards/01-frost-sinhala-otp.webp" alt="Frost theme typing Sinhala with an OTP chip"><br><sub><b>Frost</b> · Sinhala with an OTP chip</sub> | <img src="docs/keyboards/03-midnight-english.webp" alt="Midnight theme in English"><br><sub><b>Midnight</b> · English</sub> |
-| <img src="docs/keyboards/04-neon.webp" alt="සිhela Neon theme"><br><sub><b>සිhela Neon</b> · yellow accent</sub> | <img src="docs/keyboards/05-sunset-pill-keys.webp" alt="Sunset theme with pill keys"><br><sub><b>Sunset</b> · pill-shaped keys</sub> |
-| <img src="docs/keyboards/06-ocean-one-handed.webp" alt="Ocean theme in one-handed mode"><br><sub><b>Ocean</b> · one-handed</sub> | <img src="docs/keyboards/07-rose-square-noborder.webp" alt="Rose theme with square keys"><br><sub><b>Rose</b> · square keys, no outlines</sub> |
+| <img src="docs/keyboards/04-neon.webp" alt="සිhela Neon theme"><br><sub><b>සිhela Neon</b> · yellow accent</sub> | <img src="docs/keyboards/05-sunset-big-keys.webp" alt="Sunset theme with bold letters and wider gaps"><br><sub><b>Sunset</b> · bold letters, wider gaps</sub> |
+| <img src="docs/keyboards/06-ocean-one-handed.webp" alt="Ocean theme in one-handed mode"><br><sub><b>Ocean</b> · one-handed</sub> | <img src="docs/keyboards/07-rose-noborder.webp" alt="Rose theme showing symbols without key outlines"><br><sub><b>Rose</b> · symbols, no outlines</sub> |
 | <img src="docs/keyboards/09-frost-emoji.webp" alt="Emoji panel"><br><sub><b>Emoji</b> panel</sub> | <img src="docs/keyboards/10-midnight-clipboard.webp" alt="Clipboard panel"><br><sub><b>Clipboard</b> panel</sub> |
 
 Also included: number and phone pads, long-press popups (digits on the top row, accents, punctuation on `.`),
-drag the space bar to move the cursor, hold delete to repeat, and the **සිං / EN** key with each app
-remembering its own language.
+drag the space bar to move the cursor and hold delete to repeat. Keys keep a small fixed corner so the Sinhala
+hint in the corner of each key always fits.
 
 ## Install
 
-1. Download `sihela-v1.0.0.apk` from the [latest release](../../releases/latest).
+1. Download the APK (`sihela-v1.1.0.apk`) from the [latest release](../../releases/latest).
 2. Open it on your phone and allow installing from your browser or file manager when Android asks.
    On Samsung, turn off **Auto Blocker** first (Settings → Security and privacy).
 3. Open **සිhela**, go through the intro, then tap **Continue setup** and follow the four steps:
@@ -108,7 +131,16 @@ remembering its own language.
 > [!NOTE]
 > An APK opened from a file is treated as "restricted", so Android may block the SMS permission and notification
 > access. Open **App info → ⋮ → Allow restricted settings**, then try again. Installing with
-> `adb install sihela-v1.0.0.apk` avoids this.
+> `adb install sihela-v1.1.0.apk` avoids this.
+
+### Updates
+
+From version 1.1.0, සිhela checks GitHub for a new release each time you open it and shows a card on the home
+screen when one is out. Tap **Update**, and the app downloads the APK, checks it against the SHA-256 published
+with the release and opens Android's install screen. The first time, Android asks you to allow installs from
+සිhela. Switch automatic checks off, or check by hand, under **Updates and about**.
+
+Version 1.0.0 has no update check, so if you have it, install 1.1.0 from the release page once.
 
 ## OTP codes on Android 15 and newer
 
