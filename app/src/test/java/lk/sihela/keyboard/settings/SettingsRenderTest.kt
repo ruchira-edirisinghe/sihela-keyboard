@@ -34,6 +34,7 @@ class SettingsRenderTest {
         )
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         Prefs(ctx).onboardingDone = screen != null
+        Prefs(ctx).autoUpdateCheck = false // no network in tests
         val intent = Intent(ctx, MainActivity::class.java)
         if (screen != null && screen != Screens.HOME) intent.putExtra("screen", screen)
         val controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup()
@@ -57,6 +58,7 @@ class SettingsRenderTest {
             shot("08-clipboard", Screens.CLIPBOARD, night, tall = false)
             shot("09-guide", Screens.GUIDE, night, tall = true)
             shot("10-help", Screens.HELP, night, tall = true)
+            shot("11-updates", Screens.UPDATES, night, tall = false)
         }
     }
 }

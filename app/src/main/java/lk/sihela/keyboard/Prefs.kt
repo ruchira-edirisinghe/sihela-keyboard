@@ -18,6 +18,15 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("otp_setup_skipped", false)
         set(v) = sp.edit { putBoolean("otp_setup_skipped", v) }
 
+    // Updates
+    /** Look for a new version on GitHub whenever the app is opened. */
+    var autoUpdateCheck: Boolean
+        get() = sp.getBoolean("auto_update_check", true)
+        set(v) = sp.edit { putBoolean("auto_update_check", v) }
+    var lastUpdateCheck: Long
+        get() = sp.getLong("last_update_check", 0L)
+        set(v) = sp.edit { putLong("last_update_check", v) }
+
     // Typing
     var sinhalaByDefault: Boolean
         get() = sp.getBoolean("sinhala_default", true)

@@ -91,9 +91,14 @@ private val OTHER = listOf(
     ),
     Faq(
         "Is what I type private?",
-        "Yes. Words you type and learned words stay on this phone. OTP codes are kept in memory only. The app has no " +
-            "internet permission. Android shows a standard warning for every " +
+        "Yes. Words you type and learned words stay on this phone. OTP codes are kept in memory only. The app goes online " +
+            "only to check GitHub for updates, which you can switch off. Android shows a standard warning for every " +
             "keyboard that isn't built in.",
+    ),
+    Faq(
+        "How do I get updates?",
+        "සිhela checks for a new version each time you open the app and shows a card on the home screen. You can also check by hand.",
+        "Open updates", Screens.UPDATES,
     ),
 )
 

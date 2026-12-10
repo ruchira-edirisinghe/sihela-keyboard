@@ -82,6 +82,8 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
             Soft("Singlish in, සිංහල out. Switch language with සිං | EN at the top left of the keyboard.")
         }
 
+        UpdateBanner { open(Screens.UPDATES) }
+
         if (next != null) {
             NextStepCard(setup, next) { open(Screens.SETUP) }
             if (setup.needsRestrictedHelp) RestrictedHelp()
@@ -115,6 +117,8 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
             NavRow(Icon.KEYBOARD, "Setup", if (setup.complete) "All steps done" else "${setup.doneCount} of ${setup.steps.size} steps done",
                 if (setup.complete) null else "${setup.doneCount}/${setup.steps.size}") { open(Screens.SETUP) }
             NavRow(Icon.SEARCH, "Help", "Answers to common questions") { open(Screens.HELP) }
+            NavRow(Icon.FORWARD, "Updates and about", "Version ${lk.sihela.keyboard.update.Updater.currentVersion(ctx)}",
+                if (lk.sihela.keyboard.update.Updater.available != null) "New" else null) { open(Screens.UPDATES) }
         }
 
         if (setup.keyboardReady) {
@@ -123,7 +127,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
         }
 
         Soft(
-            "Everything stays on this phone. The app has no internet permission.",
+            "What you type stays on this phone. සිhela only goes online to check for updates.",
             size = 12, modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
             align = androidx.compose.ui.text.style.TextAlign.Center,
         )

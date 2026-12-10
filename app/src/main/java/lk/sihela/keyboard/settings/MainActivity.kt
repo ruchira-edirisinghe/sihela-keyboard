@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import lk.sihela.keyboard.Prefs
+import lk.sihela.keyboard.update.Updater
 import lk.sihela.keyboard.settings.ui.GlowBackground
 import lk.sihela.keyboard.settings.ui.SihelaTheme
 
@@ -38,7 +39,8 @@ object Screens {
     const val CLIPBOARD = "clipboard"
     const val GUIDE = "guide"
     const val HELP = "help"
-    val ALL = setOf(ONBOARDING, HOME, SETUP, CUSTOMIZE, OTP, TYPING, CLIPBOARD, GUIDE, HELP)
+    const val UPDATES = "updates"
+    val ALL = setOf(ONBOARDING, HOME, SETUP, CUSTOMIZE, OTP, TYPING, CLIPBOARD, GUIDE, HELP, UPDATES)
 }
 
 /** Onboarding, setup, customisation and settings for the keyboard. */
@@ -76,6 +78,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumeTick.intValue++
+        // Look for a new version every time the app is opened (if the user allows it).
+        if (Prefs(this).onboardingDone) Updater.autoCheck(this)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -120,6 +124,7 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
             Screens.ONBOARDING -> Onboarding {
                 prefs.onboardingDone = true
                 stack = listOf(Screens.HOME)
+                Updater.autoCheck(ctx)
             }
             Screens.SETUP -> SetupScreen(prefs, tick, back)
             Screens.CUSTOMIZE -> CustomizeScreen(prefs, back)
@@ -128,6 +133,7 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
             Screens.CLIPBOARD -> ClipboardScreen(prefs, back)
             Screens.GUIDE -> GuideScreen(back)
             Screens.HELP -> HelpScreen(back, open)
+            Screens.UPDATES -> UpdatesScreen(prefs, tick, back)
             else -> HomeScreen(prefs, tick, open)
         }
     }

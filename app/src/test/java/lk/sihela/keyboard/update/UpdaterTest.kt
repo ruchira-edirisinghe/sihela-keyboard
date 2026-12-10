@@ -1,0 +1,35 @@
+package lk.sihela.keyboard.update
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class UpdaterTest {
+    @Test fun newerVersions() {
+        assertTrue(Updater.isNewer("1.1.0", "1.0.0"))
+        assertTrue(Updater.isNewer("v1.10.0", "1.9.2"))
+        assertTrue(Updater.isNewer("2.0", "1.9.9"))
+        assertTrue(Updater.isNewer("1.0.1", "1.0"))
+    }
+
+    @Test fun sameOrOlderVersions() {
+        assertFalse(Updater.isNewer("1.0.0", "1.0.0"))
+        assertFalse(Updater.isNewer("v1.0.0", "1.0"))
+        assertFalse(Updater.isNewer("0.9.9", "1.0.0"))
+    }
+
+    @Test fun notesLoseMarkdown() {
+        val md = """
+            ## What's new
+            <p align="center"><img src="x.jpg"></p>
+            - **Square** keys with `hints`
+            - See [the guide](https://example.com)
+            ```
+            SHA-256 abc
+            ```
+            Done.
+        """.trimIndent()
+        assertEquals("What's new\n• Square keys with hints\n• See the guide\nDone.", Updater.plainNotes(md))
+    }
+}
