@@ -29,15 +29,18 @@ class Key(
     val isFunction: Boolean get() = code < 0 && code != Code.SPACER
 }
 
-class Row(val keys: List<Key>)
+/** [height] is relative to a normal row; the number row above the letters is a little shorter. */
+class Row(val keys: List<Key>, val height: Float = 1f)
 
 enum class LayoutKind { ALPHA, SYMBOLS, SYMBOLS2, NUMBER, PHONE }
 
 class KeyboardLayout(val kind: LayoutKind, val rows: List<Row>) {
     val units: Float = rows.maxOf { r -> r.keys.sumOf { it.width.toDouble() }.toFloat() }
+    val heightUnits: Float = rows.sumOf { it.height.toDouble() }.toFloat()
 }
 
 object Layouts {
+    const val NUMBER_ROW_HEIGHT = 0.8f
     private val topRowDigits = "1234567890"
     private val accents = mapOf(
         'a' to "àáâäãåāæ", 'e' to "èéêëēę", 'i' to "ìíîïī", 'o' to "òóôöõøōœ",
@@ -63,7 +66,7 @@ object Layouts {
 
     fun alpha(numberRow: Boolean): KeyboardLayout {
         val rows = mutableListOf<Row>()
-        if (numberRow) rows += Row(topRowDigits.map { Key(it.code) })
+        if (numberRow) rows += Row(topRowDigits.map { Key(it.code) }, height = NUMBER_ROW_HEIGHT)
         val letters = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
         rows += Row(letters[0].mapIndexed { i, c -> letterKey(c, if (numberRow) -1 else 0, i) })
         rows += Row(listOf(Key(Code.SPACER, width = 0.5f)) + letters[1].mapIndexed { i, c -> letterKey(c, 1, i) } +

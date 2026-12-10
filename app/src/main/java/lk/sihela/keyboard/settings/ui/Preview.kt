@@ -43,8 +43,8 @@ import lk.sihela.keyboard.ime.Layouts
  */
 @Composable
 fun KeyboardPreview(style: KeyboardStyle, heightScale: Float, modifier: Modifier = Modifier, showOtp: Boolean = true) {
-    val rowDp = 54f * heightScale
-    val totalDp = 46f + 10f + 4 * rowDp + style.bottomPaddingDp
+    val rowDp = KeyboardView.ROW_HEIGHT_DP * heightScale
+    val totalDp = 46f + KeyboardView.PAD_TOP_DP + KeyboardView.PAD_BOTTOM_DP + 4 * rowDp + style.bottomPaddingDp
     AndroidView(
         modifier = modifier.fillMaxWidth().height(totalDp.dp).clip(RoundedCornerShape(22.dp)),
         factory = { ctx ->

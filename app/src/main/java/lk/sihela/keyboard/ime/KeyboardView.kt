@@ -59,11 +59,13 @@ class KeyboardView(context: Context) : View(context) {
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
     private fun sp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
 
-    private val padH = dp(3f)
-    private val padTop = dp(6f)
-    private val padBottom = dp(4f)
-    private var gapH = dp(2.6f)
-    private var gapV = dp(4.5f)
+    // Spacing follows the clean One UI look: compact, nearly square keys with clear air
+    // between them, more between rows than between keys.
+    private val padH = dp(6f)
+    private val padTop = dp(PAD_TOP_DP)
+    private val padBottom = dp(PAD_BOTTOM_DP)
+    private var gapH = dp(GAP_H_DP)
+    private var gapV = dp(GAP_V_DP)
     private val radius = dp(KeyboardStyle.KEY_RADIUS_DP)
     /** One-handed mode: the strip beside the keys with "switch side" and "full width" buttons. */
     private val sideRect = RectF()
@@ -73,8 +75,8 @@ class KeyboardView(context: Context) : View(context) {
     private var enterShaderKey: Long = 0
 
     private fun applyMetrics() {
-        gapH = dp(2.6f * style.gapScale)
-        gapV = dp(4.5f * style.gapScale)
+        gapH = dp(GAP_H_DP * style.gapScale)
+        gapV = dp(GAP_V_DP * style.gapScale)
     }
 
     init { applyMetrics() }
@@ -139,9 +141,9 @@ class KeyboardView(context: Context) : View(context) {
         }
     }
 
-    /** Natural height for [rowCount] rows at [rowHeightDp] each. */
-    fun heightFor(rowCount: Int, rowHeightDp: Float): Int =
-        (padTop + padBottom + rowCount * dp(rowHeightDp)).toInt()
+    /** Natural height for [rows] row units (see [Row.height]) at [rowHeightDp] each. */
+    fun heightFor(rows: Float, rowHeightDp: Float): Int =
+        (padTop + padBottom + rows * dp(rowHeightDp)).toInt()
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = computeRects()
 
@@ -149,7 +151,7 @@ class KeyboardView(context: Context) : View(context) {
         boxes.clear()
         if (width == 0 || height == 0) return
         val rows = layout.rows
-        val rowH = (height - padTop - padBottom) / rows.size
+        val rowUnit = (height - padTop - padBottom) / layout.heightUnits
         val side = if (style.oneHanded != 0) width * 0.15f else 0f
         val keysLeft = if (style.oneHanded == 2) side else 0f
         val unitW = (width - side - 2 * padH) / layout.units
@@ -161,10 +163,11 @@ class KeyboardView(context: Context) : View(context) {
             sideSwap.set(sideRect.left, sideRect.top, sideRect.right, mid)
             sideExpand.set(sideRect.left, mid, sideRect.right, sideRect.bottom)
         }
-        rows.forEachIndexed { r, row ->
+        var top = padTop
+        rows.forEach { row ->
+            val rowH = rowUnit * row.height
             val rowUnits = row.keys.sumOf { it.width.toDouble() }.toFloat()
             var x = keysLeft + padH + (layout.units - rowUnits) * unitW / 2
-            val top = padTop + r * rowH
             for (key in row.keys) {
                 val w = key.width * unitW
                 if (key.code != Code.SPACER) {
@@ -174,6 +177,7 @@ class KeyboardView(context: Context) : View(context) {
                 }
                 x += w
             }
+            top += rowH
         }
     }
 
@@ -315,17 +319,17 @@ class KeyboardView(context: Context) : View(context) {
                 val label = if (isLetter && shift != ShiftState.OFF) key.label.uppercase() else key.label
                 val size = when {
                     layout.kind == LayoutKind.NUMBER || layout.kind == LayoutKind.PHONE -> sp(24f)
-                    label.length > 1 -> sp(17f)
-                    isLetter -> sp(23f)
-                    else -> sp(21f)
+                    label.length > 1 -> sp(16f)
+                    isLetter -> sp(20f)
+                    else -> sp(19f)
                 }
                 drawLabel(canvas, label, b.face, size * style.labelScale, fg, bold = style.boldLabels)
                 val hint = hintFor(key, isLetter)
                 if (hint != null) {
-                    text.textSize = sp(11f) * style.labelScale.coerceAtMost(1.15f)
+                    text.textSize = sp(10f) * style.labelScale.coerceAtMost(1.15f)
                     text.color = theme.labelHint
                     text.typeface = Typeface.DEFAULT
-                    canvas.drawText(hint, b.face.right - dp(8f), b.face.top + dp(13f), text)
+                    canvas.drawText(hint, b.face.right - dp(7f), b.face.top + dp(12.5f), text)
                 }
             }
         }
@@ -582,10 +586,16 @@ class KeyboardView(context: Context) : View(context) {
         rootView?.invalidate()
     }
 
-    private companion object {
-        const val RELEASE_MS = 140L
-        const val RIPPLE_MS = 260L
-        const val PREVIEW_MS = 70L
+    companion object {
+        /** Height of one normal row, key plus the gap around it. */
+        const val ROW_HEIGHT_DP = 52f
+        const val PAD_TOP_DP = 6f
+        const val PAD_BOTTOM_DP = 6f
+        private const val GAP_H_DP = 5.5f
+        private const val GAP_V_DP = 11f
+        private const val RELEASE_MS = 140L
+        private const val RIPPLE_MS = 260L
+        private const val PREVIEW_MS = 70L
     }
 
     override fun onDetachedFromWindow() {

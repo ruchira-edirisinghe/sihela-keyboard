@@ -89,7 +89,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private val refreshLeadingRunnable = Runnable { refreshLeading() }
     private val otpListener: () -> Unit = { mainHandler.post { refreshLeading() } }
 
-    private val rowHeightDp: Float get() = 54f * prefs.heightScale.coerceIn(0.8f, 1.3f)
+    private val rowHeightDp: Float get() = KeyboardView.ROW_HEIGHT_DP * prefs.heightScale.coerceIn(0.8f, 1.3f)
 
     override fun onCreate() {
         super.onCreate()
@@ -162,7 +162,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun contentHeight(): Int {
-        val rows = if (prefs.numberRow) 5 else 4
+        val rows = if (prefs.numberRow) 4 + Layouts.NUMBER_ROW_HEIGHT else 4f
         return keyboard.heightFor(rows, rowHeightDp)
     }
 

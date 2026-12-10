@@ -30,7 +30,7 @@ class KeyboardRenderTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val out = File("build/keyboard-shots").apply { mkdirs() }
 
-    private fun shot(name: String, style: KeyboardStyle, configure: (HeaderBar, FrameLayout, KeyboardView) -> Unit) {
+    private fun shot(name: String, style: KeyboardStyle, rows: Float = 4f, configure: (HeaderBar, FrameLayout, KeyboardView) -> Unit) {
         val theme = style.theme
         val root = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; background = KeyboardBackground(style) }
         val header = HeaderBar(ctx).apply { this.theme = theme }
@@ -38,7 +38,7 @@ class KeyboardRenderTest {
         val kv = KeyboardView(ctx).apply { this.style = style }
         content.addView(kv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, header.heightPx))
-        root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, kv.heightFor(4, 54f)))
+        root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, kv.heightFor(rows, KeyboardView.ROW_HEIGHT_DP)))
         configure(header, content, kv)
         val w = ctx.resources.displayMetrics.widthPixels
         root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
@@ -62,7 +62,7 @@ class KeyboardRenderTest {
             kv.layout = Layouts.alpha(false); kv.sinhala = true
         }
         shot("02-frost-suggestions", KeyboardStyle(KeyboardTheme.FROST)) { h, _, kv ->
-            h.showSuggestions(listOf("කොහොමඩ", "කොහොමද", "කොහොම", "කොහෙද"))
+            h.showSuggestions(listOf("කොහොමද", "කොහොම", "කොහෙද", "කොහේද"))
             kv.layout = Layouts.alpha(false); kv.sinhala = true; kv.shift = ShiftState.ON
         }
         shot("03-midnight-english", KeyboardStyle(KeyboardTheme.MIDNIGHT)) { h, _, kv ->
@@ -98,6 +98,9 @@ class KeyboardRenderTest {
                 kv.visibility = View.INVISIBLE
                 content.addView(EmojiPanel(ctx, Prefs(ctx)).apply { applyTheme(theme); emojiTypeface = EmojiStyle.typeface(ctx, id) })
             }
+        }
+        shot("13-slate-number-row", KeyboardStyle(KeyboardTheme.SLATE), rows = 4 + Layouts.NUMBER_ROW_HEIGHT) { h, _, kv ->
+            h.setTools(tools); kv.layout = Layouts.alpha(true); kv.sinhala = true
         }
         shot("10-midnight-clipboard", KeyboardStyle(KeyboardTheme.MIDNIGHT)) { h, content, kv ->
             h.setTools(tools); h.setActiveTool(Icon.CLIPBOARD)
