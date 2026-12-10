@@ -1,0 +1,26 @@
+name: Wrong Singlish or missing word
+description: A Singlish spelling that gives the wrong Sinhala, or a word the keyboard doesn't know
+labels: [enhancement]
+body:
+  - type: input
+    id: typed
+    attributes:
+      label: What you typed
+      placeholder: "kohomadha"
+    validations:
+      required: true
+  - type: input
+    id: got
+    attributes:
+      label: What came out
+  - type: input
+    id: expected
+    attributes:
+      label: What you expected (Sinhala script)
+      placeholder: "කොහොමද"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: A sentence the word is used in (optional)

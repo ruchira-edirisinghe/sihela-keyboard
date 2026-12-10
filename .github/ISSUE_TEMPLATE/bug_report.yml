@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in the keyboard or the app doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Leave out anything private** (codes, passwords, messages).
+        Security problems: please report them privately from the Security tab instead (see SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings → Updates and about
+      placeholder: "1.5.0"
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: "Samsung Galaxy S24, Android 16"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you typed or did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open WhatsApp and tap a message box
+        2. Type "kohomadha"
+        3. ...
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
