@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Singlish Keyboard</string>
+    <string name="ime_name">Singlish Keyboard</string>
+    <string name="subtype_label">Sinhala (Singlish) &amp; English</string>
 </resources>

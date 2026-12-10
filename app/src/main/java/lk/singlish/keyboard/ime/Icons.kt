@@ -1,0 +1,159 @@
+package lk.singlish.keyboard.ime
+
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.RectF
+import android.graphics.drawable.Drawable
+
+enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK }
+
+/** Draws simple line icons on a 24×24 grid, scaled into any rect. No image assets needed. */
+object Icons {
+    private val path = Path()
+    private val rect = RectF()
+
+    fun draw(canvas: Canvas, icon: Icon, bounds: RectF, color: Int, paint: Paint) {
+        val size = minOf(bounds.width(), bounds.height())
+        val s = size / 24f
+        canvas.save()
+        canvas.translate(bounds.centerX() - 12 * s, bounds.centerY() - 12 * s)
+        canvas.scale(s, s)
+        paint.reset()
+        paint.isAntiAlias = true
+        paint.color = color
+        paint.strokeWidth = 1.8f
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.strokeJoin = Paint.Join.ROUND
+        paint.style = Paint.Style.STROKE
+        when (icon) {
+            Icon.SHIFT, Icon.SHIFT_ON, Icon.CAPS_LOCK -> {
+                path.reset()
+                path.moveTo(12f, 4f); path.lineTo(20f, 12.5f); path.lineTo(15.5f, 12.5f); path.lineTo(15.5f, 18.5f)
+                path.lineTo(8.5f, 18.5f); path.lineTo(8.5f, 12.5f); path.lineTo(4f, 12.5f); path.close()
+                if (icon != Icon.SHIFT) paint.style = Paint.Style.FILL_AND_STROKE
+                canvas.drawPath(path, paint)
+                if (icon == Icon.CAPS_LOCK) {
+                    paint.style = Paint.Style.STROKE
+                    canvas.drawLine(8.5f, 21.5f, 15.5f, 21.5f, paint)
+                }
+            }
+            Icon.BACKSPACE -> {
+                path.reset()
+                path.moveTo(9f, 5.5f); path.lineTo(20.5f, 5.5f); path.lineTo(20.5f, 18.5f); path.lineTo(9f, 18.5f)
+                path.lineTo(3f, 12f); path.close()
+                canvas.drawPath(path, paint)
+                canvas.drawLine(11.5f, 9f, 17f, 15f, paint)
+                canvas.drawLine(17f, 9f, 11.5f, 15f, paint)
+            }
+            Icon.ENTER -> {
+                path.reset()
+                path.moveTo(19f, 5.5f); path.lineTo(19f, 13f); path.lineTo(5.5f, 13f)
+                canvas.drawPath(path, paint)
+                path.reset()
+                path.moveTo(9.5f, 9f); path.lineTo(5.5f, 13f); path.lineTo(9.5f, 17f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.EMOJI -> {
+                canvas.drawCircle(12f, 12f, 8.5f, paint)
+                paint.style = Paint.Style.FILL
+                canvas.drawCircle(9f, 10f, 1.2f, paint)
+                canvas.drawCircle(15f, 10f, 1.2f, paint)
+                paint.style = Paint.Style.STROKE
+                rect.set(8f, 9.5f, 16f, 16.5f)
+                canvas.drawArc(rect, 25f, 130f, false, paint)
+            }
+            Icon.CLIPBOARD -> {
+                rect.set(5.5f, 4.5f, 18.5f, 21f)
+                canvas.drawRoundRect(rect, 2f, 2f, paint)
+                rect.set(9f, 3f, 15f, 6.5f)
+                paint.style = Paint.Style.FILL_AND_STROKE
+                canvas.drawRoundRect(rect, 1f, 1f, paint)
+                paint.style = Paint.Style.STROKE
+                canvas.drawLine(9f, 11f, 15f, 11f, paint)
+                canvas.drawLine(9f, 15f, 13.5f, 15f, paint)
+            }
+            Icon.SETTINGS -> {
+                canvas.drawCircle(12f, 12f, 3f, paint)
+                canvas.drawCircle(12f, 12f, 7f, paint)
+                paint.style = Paint.Style.FILL
+                for (k in 0 until 8) {
+                    canvas.save()
+                    canvas.rotate(k * 45f, 12f, 12f)
+                    rect.set(10.6f, 2.2f, 13.4f, 5.6f)
+                    canvas.drawRoundRect(rect, 0.6f, 0.6f, paint)
+                    canvas.restore()
+                }
+            }
+            Icon.HIDE -> {
+                path.reset()
+                path.moveTo(6f, 9.5f); path.lineTo(12f, 15.5f); path.lineTo(18f, 9.5f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.BACK -> {
+                path.reset()
+                path.moveTo(14.5f, 6f); path.lineTo(8.5f, 12f); path.lineTo(14.5f, 18f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.PIN, Icon.PIN_ON -> {
+                if (icon == Icon.PIN_ON) paint.style = Paint.Style.FILL_AND_STROKE
+                path.reset()
+                path.moveTo(9f, 3.5f); path.lineTo(15f, 3.5f); path.lineTo(14f, 9f); path.lineTo(17.5f, 13f)
+                path.lineTo(6.5f, 13f); path.lineTo(10f, 9f); path.close()
+                canvas.drawPath(path, paint)
+                paint.style = Paint.Style.STROKE
+                canvas.drawLine(12f, 13f, 12f, 20.5f, paint)
+            }
+            Icon.TRASH -> {
+                canvas.drawLine(4.5f, 6.5f, 19.5f, 6.5f, paint)
+                path.reset()
+                path.moveTo(9.5f, 6.5f); path.lineTo(9.5f, 4f); path.lineTo(14.5f, 4f); path.lineTo(14.5f, 6.5f)
+                canvas.drawPath(path, paint)
+                path.reset()
+                path.moveTo(6.5f, 6.5f); path.lineTo(7.5f, 20f); path.lineTo(16.5f, 20f); path.lineTo(17.5f, 6.5f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.KEY -> {
+                canvas.drawCircle(7.5f, 12f, 4f, paint)
+                canvas.drawLine(11.5f, 12f, 21f, 12f, paint)
+                canvas.drawLine(17.5f, 12f, 17.5f, 15.5f, paint)
+                canvas.drawLine(21f, 12f, 21f, 15f, paint)
+            }
+            Icon.CLOSE -> {
+                canvas.drawLine(7f, 7f, 17f, 17f, paint)
+                canvas.drawLine(17f, 7f, 7f, 17f, paint)
+            }
+            Icon.SEARCH -> {
+                canvas.drawCircle(10.5f, 10.5f, 6f, paint)
+                canvas.drawLine(15f, 15f, 20f, 20f, paint)
+            }
+            Icon.SEND -> {
+                path.reset()
+                path.moveTo(4f, 5f); path.lineTo(20.5f, 12f); path.lineTo(4f, 19f); path.lineTo(6.5f, 12f); path.close()
+                canvas.drawPath(path, paint)
+                canvas.drawLine(6.5f, 12f, 12f, 12f, paint)
+            }
+        }
+        canvas.restore()
+    }
+}
+
+/** A Drawable wrapper so icons can be used in ImageViews. */
+class IconDrawable(private val icon: Icon, private var color: Int) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val box = RectF()
+
+    fun setColor(c: Int) { color = c; invalidateSelf() }
+
+    override fun draw(canvas: Canvas) {
+        box.set(bounds)
+        Icons.draw(canvas, icon, box, color, paint)
+    }
+
+    override fun setAlpha(alpha: Int) = Unit
+    override fun setColorFilter(colorFilter: ColorFilter?) = Unit
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+}
