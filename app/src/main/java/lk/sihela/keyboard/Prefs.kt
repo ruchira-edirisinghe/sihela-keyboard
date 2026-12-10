@@ -65,6 +65,10 @@ class Prefs(context: Context) {
     var deleteSwipe: Boolean
         get() = sp.getBoolean("delete_swipe", true)
         set(v) = sp.edit { putBoolean("delete_swipe", v) }
+    /** Slide across the letters to type a word. */
+    var swipeTyping: Boolean
+        get() = sp.getBoolean("swipe_typing", true)
+        set(v) = sp.edit { putBoolean("swipe_typing", v) }
     var smartPunctuation: Boolean
         get() = sp.getBoolean("smart_punctuation", true)
         set(v) = sp.edit { putBoolean("smart_punctuation", v) }

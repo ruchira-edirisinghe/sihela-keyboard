@@ -37,6 +37,8 @@ import lk.sihela.keyboard.dict.NextWords
 import lk.sihela.keyboard.dict.Suggester
 import lk.sihela.keyboard.dict.UserWords
 import lk.sihela.keyboard.dict.WordList
+import lk.sihela.keyboard.swipe.SwipeDecoder
+import lk.sihela.keyboard.swipe.SwipeWords
 import lk.sihela.keyboard.otp.OtpExtractor
 import lk.sihela.keyboard.otp.OtpIntake
 import lk.sihela.keyboard.otp.OtpNotificationListener
@@ -92,6 +94,14 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private lateinit var pairsEn: UserWords
     @Volatile private var nextSi: NextWords = NextWords.EMPTY
     @Volatile private var nextEn: NextWords = NextWords.EMPTY
+    @Volatile private var siWords: WordList? = null
+    @Volatile private var enWords: WordList? = null
+    @Volatile private var swipeSi: SwipeDecoder? = null
+    @Volatile private var swipeEn: SwipeDecoder? = null
+    @Volatile private var swipeBuilding = false
+    /** The last swiped word and the other words the swipe could have meant. */
+    private class Swiped(val word: String, val options: List<String>)
+    private var lastSwipe: Swiped? = null
     /** The word before the one being composed, read when it started (for prediction). */
     private var composePrev: String? = null
 
@@ -138,6 +148,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         pairsSi = Shared.pairsSinhala(this)
         pairsEn = Shared.pairsEnglish(this)
         background.execute { loadDictionaries() }
+        buildSwipeWords()
         clipHistory = Shared.clipboard(this)
         clipManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipManager.addPrimaryClipChangedListener(clipListener)
@@ -152,11 +163,29 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             assets.open("en_words.tsv").bufferedReader(Charsets.UTF_8).use { WordList.read(it) { w -> w } }
         }.getOrDefault(WordList.EMPTY)
         suggester = Suggester(si, en, userSi, userEn)
+        siWords = si
+        enWords = en
         autoCorrect = AutoCorrect(si, en, userSi, userEn)
         nextSi = runCatching { assets.open("si_next.tsv").bufferedReader(Charsets.UTF_8).use { NextWords.read(it) } }
             .getOrDefault(NextWords.EMPTY)
         nextEn = runCatching { assets.open("en_next.tsv").bufferedReader(Charsets.UTF_8).use { NextWords.read(it) } }
             .getOrDefault(NextWords.EMPTY)
+    }
+
+    /** The swipe-typing word lists take a moment to build: only once swipe typing is on. */
+    private fun buildSwipeWords() {
+        if (!prefs.swipeTyping || swipeBuilding || (swipeEn != null && swipeSi != null) || background.isShutdown) return
+        swipeBuilding = true
+        background.execute {
+            try {
+                val en = enWords ?: return@execute
+                val si = siWords ?: return@execute
+                if (swipeEn == null) swipeEn = runCatching { SwipeWords.english(en) }.getOrNull()
+                if (swipeSi == null) swipeSi = runCatching { SwipeWords.sinhala(si) }.getOrNull()
+            } finally {
+                swipeBuilding = false
+            }
+        }
     }
 
     private fun saveLearned() {
@@ -420,6 +449,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (!restarting) showKeys()
         keyboard.showHints = prefs.showHints
         keyboard.deleteSwipe = prefs.deleteSwipe
+        buildSwipeWords()
+        lastSwipe = null
         // No letter pop-ups in password fields: they show each character to anyone watching.
         keyboard.showPreview = prefs.keyPreview && !password
         setEnterKey(info)
@@ -549,6 +580,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     private fun updateLanguageLabels() {
         keyboard.sinhala = sinhala && layoutKind == LayoutKind.ALPHA
+        keyboard.swipeTyping = prefs.swipeTyping && !password && layoutKind == LayoutKind.ALPHA
         keyboard.langLabel = if (sinhala) "සිං" else "EN"
         keyboard.spaceLabel = if (sinhala) "සිංහල" else "English"
         keyboard.invalidate()
@@ -622,8 +654,58 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         commitBuffer()
         lastCorrection = null
         spaceJustAdded = false
+        lastSwipe = null
         val keyCode = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
         repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(keyCode) }
+    }
+
+    override fun onSwipe(xs: FloatArray, ys: FloatArray) {
+        val decoder = (if (sinhala) swipeSi else swipeEn) ?: run { buildSwipeWords(); return }
+        val ic = currentInputConnection ?: return
+        commitBuffer(correct = true)
+        lastCorrection = null
+        val before = ic.getTextBeforeCursor(1, 0)
+        if (!before.isNullOrEmpty() && !before[0].isWhitespace() && before[0] !in "([{\"'/@#") ic.commitText(" ", 1)
+        val prev = previousWord()
+        val predicted = if (prev != null && prefs.prediction) predictionsFor(prev, 8).toHashSet() else emptySet()
+        val user = if (sinhala) userSi else userEn
+        val found = runCatching {
+            decoder.decode(xs, ys, keyboard.swipeKeys(), 5) { w -> (if (w in predicted) 1.5 else 0.0) + 0.8 * kotlin.math.ln(1.0 + user.count(w)) }
+        }.getOrDefault(emptyList())
+        if (found.isEmpty()) return
+        val words = found.map { w ->
+            if (sinhala) w else {
+                val fixed = autoCorrect?.apostrophe(w) ?: w
+                when (shift) {
+                    ShiftState.LOCKED -> fixed.uppercase()
+                    ShiftState.ON -> fixed.replaceFirstChar { it.uppercaseChar() }
+                    ShiftState.OFF -> fixed
+                }
+            }
+        }.distinct()
+        val word = words.first()
+        ic.commitText("$word ", 1)
+        learn(word)
+        learnPair(prev, word)
+        lastSwipe = Swiped(word, words)
+        spaceJustAdded = true
+        lastSpaceTap = 0
+        if (shift == ShiftState.ON) { shift = ShiftState.OFF; autoShifted = false; keyboard.shift = shift }
+        ++suggestGeneration
+        header.showSuggestions(words)
+        updateAutoShift()
+    }
+
+    /** Backspace right after a swipe deletes the whole swiped word. */
+    private fun deleteSwipedWord(): Boolean {
+        val s = lastSwipe ?: return false
+        lastSwipe = null
+        val ic = currentInputConnection ?: return false
+        if (ic.getTextBeforeCursor(s.word.length + 1, 0)?.toString() != "${s.word} ") return false
+        ic.deleteSurroundingText(s.word.length + 1, 0)
+        updateSuggestions()
+        updateAutoShift()
+        return true
     }
 
     /** The cursor where a delete swipe started, and the text before it. */
@@ -667,6 +749,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         val swapSpace = punctuation && spaceJustAdded && buffer.isEmpty() && prefs.smartPunctuation &&
             !emailOrUrl && !fieldIsNumeric && !password
         spaceJustAdded = false
+        lastSwipe = null
         if (swapSpace && smartPunctuation(String(Character.toChars(code)))) return
         var ch = String(Character.toChars(code))
         if (isLetter && shift != ShiftState.OFF) ch = ch.uppercase()
@@ -694,6 +777,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         commitBuffer()
         lastCorrection = null
         spaceJustAdded = false
+        lastSwipe = null
         currentInputConnection?.commitText(text, 1)
         lastSpaceTap = 0
         if (shift == ShiftState.ON) {
@@ -722,6 +806,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         lastSpaceTap = 0
         val ic = currentInputConnection ?: return
         spaceJustAdded = false
+        if (buffer.isEmpty() && deleteSwipedWord()) return
         if (buffer.isEmpty() && undoCorrection()) return
         lastCorrection = null
         if (buffer.isNotEmpty()) {
@@ -743,6 +828,15 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun onSpace() {
         val ic = currentInputConnection ?: return
         val hadWord = buffer.isNotEmpty()
+        // A swiped word already has its space after it.
+        lastSwipe?.let { s ->
+            lastSwipe = null
+            if (!hadWord && ic.getTextBeforeCursor(s.word.length + 1, 0)?.toString() == "${s.word} ") {
+                spaceJustAdded = true
+                updateSuggestions()
+                return
+            }
+        }
         commitBuffer(correct = true)
         if (!hadWord) lastCorrection?.let { if (it.tail.isEmpty() || it.tail.last() == ' ') lastCorrection = null }
         val now = SystemClock.uptimeMillis()
@@ -770,6 +864,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         commitBuffer(correct = true)
         lastCorrection = null
         spaceJustAdded = false
+        lastSwipe = null
         val ic = currentInputConnection ?: return
         val info = currentInputEditorInfo
         val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
@@ -913,6 +1008,20 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun pickSuggestion(word: String) {
         lastCorrection = null
         val ic = currentInputConnection ?: return
+        val swiped = lastSwipe
+        if (swiped != null && buffer.isEmpty() && ic.getTextBeforeCursor(swiped.word.length + 1, 0)?.toString() == "${swiped.word} ") {
+            // Another word the swipe could have meant: swap it in.
+            ic.beginBatchEdit()
+            ic.deleteSurroundingText(swiped.word.length + 1, 0)
+            ic.commitText("$word ", 1)
+            ic.endBatchEdit()
+            learn(word)
+            lastSwipe = Swiped(word, swiped.options)
+            spaceJustAdded = true
+            header.showSuggestions(listOf(word) + swiped.options.filter { it != word })
+            return
+        }
+        lastSwipe = null
         val prev = if (buffer.isEmpty()) previousWord() else composePrev
         ic.commitText(word, 1)
         learn(word)
@@ -1140,7 +1249,16 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (!::header.isInitialized) return
         refreshLeading()
         val generation = ++suggestGeneration
-        if (buffer.isEmpty()) { showPredictions(generation); return }
+        if (buffer.isEmpty()) {
+            val s = lastSwipe
+            if (s != null && currentInputConnection?.getTextBeforeCursor(s.word.length + 1, 0)?.toString() == "${s.word} ") {
+                header.showSuggestions(listOf(s.word) + s.options.filter { it != s.word })
+                return
+            }
+            lastSwipe = null
+            showPredictions(generation)
+            return
+        }
         val s = suggester
         val typed = buffer.toString()
         val literal = rendered()

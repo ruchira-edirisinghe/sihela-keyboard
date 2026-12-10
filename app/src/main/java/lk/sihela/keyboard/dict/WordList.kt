@@ -22,6 +22,10 @@ class WordList private constructor(
     fun weightOf(word: String): Int = weightByWord[word] ?: 0
     fun contains(word: String): Boolean = weightByWord.containsKey(word)
 
+    /** The [n] most common words with their weights, most common first. */
+    fun top(n: Int): List<Pair<String, Int>> =
+        words.indices.sortedByDescending { weights[it] }.take(n).map { words[it] to weights[it] }
+
     /**
      * Words whose key starts with [prefix], highest weight first. Scans at most [maxScan]
      * entries of the matching range so short prefixes stay fast.

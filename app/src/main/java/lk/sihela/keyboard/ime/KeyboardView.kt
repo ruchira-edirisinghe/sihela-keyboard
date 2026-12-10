@@ -15,8 +15,10 @@ import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.customview.widget.ExploreByTouchHelper
+import lk.sihela.keyboard.swipe.SwipeDecoder
 import lk.sihela.keyboard.translit.Singlish
 import kotlin.math.abs
+import kotlin.math.hypot
 
 enum class ShiftState { OFF, ON, LOCKED }
 
@@ -44,6 +46,8 @@ class KeyboardView(context: Context) : View(context) {
         fun onDeleteSwipe(words: Int) {}
         /** The finger lifted after [onDeleteSwipe]: delete the selected words, or put the cursor back. */
         fun onDeleteSwipeEnd(delete: Boolean) {}
+        /** A finger slid across the letters (swipe typing): the path it took. */
+        fun onSwipe(xs: FloatArray, ys: FloatArray) {}
     }
 
     var listener: Listener? = null
@@ -67,6 +71,8 @@ class KeyboardView(context: Context) : View(context) {
     var enterIcon: Icon = Icon.ENTER
     /** Slide left from delete to delete whole words. */
     var deleteSwipe = true
+    /** Slide across the letters to type a word. */
+    var swipeTyping = false
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
     /** Text follows the phone's font size, but only up to 115%: the keys themselves don't grow. */
@@ -191,9 +197,43 @@ class KeyboardView(context: Context) : View(context) {
         var dragging = false         // space-bar cursor drag, or delete-key word swipe
         var dragAnchorX = downX
         var swipeWords = 0           // words selected by a delete-key swipe
+        var gesture = false          // swipe typing: the finger is sliding across the letters
+        val xs = ArrayList<Float>().apply { add(downX) }
+        val ys = ArrayList<Float>().apply { add(downY) }
     }
 
     private val pointers = LinkedHashMap<Int, Pointer>()
+
+    /** The swipe-typing trail being drawn (and faded out after the finger lifts). */
+    private var trail: Pointer? = null
+    private var trailUpAt = 0L
+    private val trailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val trailPath = android.graphics.Path()
+
+    /** Where the letter keys are, for the swipe decoder. */
+    fun swipeKeys(): SwipeDecoder.Keys {
+        val x = FloatArray(26) { Float.NaN }
+        val y = FloatArray(26) { Float.NaN }
+        var w = 0f
+        for (b in boxes) {
+            val c = b.key.code
+            if (c in 'a'.code..'z'.code) {
+                x[c - 'a'.code] = b.face.centerX()
+                y[c - 'a'.code] = b.face.centerY()
+                w = maxOf(w, b.cell.width())
+            }
+        }
+        return SwipeDecoder.Keys(x, y, if (w > 0f) w else dp(36f))
+    }
+
+    private fun endGesture(p: Pointer) {
+        trailUpAt = now()
+        listener?.onSwipe(p.xs.toFloatArray(), p.ys.toFloatArray())
+    }
 
     // ---- press animation ----
     /**
@@ -301,7 +341,7 @@ class KeyboardView(context: Context) : View(context) {
         // The background (gradient, glows or photo) is drawn by the keyboard's root view.
         if (!sideRect.isEmpty) drawSideStrip(canvas)
         val t = now()
-        val pressed = pointers.values.mapNotNull { if (it.dragging) null else it.box }.toSet()
+        val pressed = pointers.values.mapNotNull { if (it.dragging || it.gesture) null else it.box }.toSet()
         effects.removeAll { it.upAt != 0L && t - it.upAt > RELEASE_MS }
         var animating = false
         for (b in boxes) {
@@ -317,7 +357,7 @@ class KeyboardView(context: Context) : View(context) {
         if (active != null) {
             val popup = active.popup
             if (popup != null) drawPopup(canvas, active, popup)
-            else if (showPreview && !active.dragging) active.box?.let {
+            else if (showPreview && !active.dragging && !active.gesture) active.box?.let {
                 if (it.key.isChar && it.key.code != Code.SPACE) {
                     if (previewBox !== it) { previewBox = it; previewAt = t }
                     val grow = easeOut(((t - previewAt).toFloat() / PREVIEW_MS).coerceIn(0f, 1f))
@@ -327,6 +367,20 @@ class KeyboardView(context: Context) : View(context) {
             }
         } else {
             previewBox = null
+        }
+        trail?.let { tp ->
+            val age = if (trailUpAt == 0L) 0L else t - trailUpAt
+            if (age >= TRAIL_FADE_MS) { trail = null; return@let }
+            val fade = 1f - age.toFloat() / TRAIL_FADE_MS
+            trailPath.reset()
+            // The newest part of the line is drawn; the oldest points drop off as it grows.
+            val from = maxOf(0, tp.xs.size - 120)
+            trailPath.moveTo(tp.xs[from], tp.ys[from])
+            for (i in from + 1 until tp.xs.size) trailPath.lineTo(tp.xs[i], tp.ys[i])
+            trailPaint.strokeWidth = dp(5f)
+            trailPaint.color = withAlpha(theme.accent, 0.75f * fade)
+            canvas.drawPath(trailPath, trailPaint)
+            if (trailUpAt != 0L) animating = true
         }
         if (animating) {
             postInvalidateOnAnimation()
@@ -543,6 +597,11 @@ class KeyboardView(context: Context) : View(context) {
                 val i = e.actionIndex
                 // A new finger commits keys still held by other fingers (fast two-thumb typing).
                 for (p in pointers.values.toList()) {
+                    if (p.gesture) {
+                        endGesture(p)
+                        pointers.remove(p.id)
+                        continue
+                    }
                     if (!p.handled && p.popup == null && !p.dragging && p.box?.key?.code != Code.SHIFT) {
                         p.box?.let { listener?.onKey(it.key) }
                         releaseFx(p.box)
@@ -583,6 +642,7 @@ class KeyboardView(context: Context) : View(context) {
                     val popup = p.popup
                     when {
                         popup != null -> popup.getOrNull(p.popupIndex)?.let { listener?.onPopupText(it) }
+                        p.gesture -> endGesture(p)
                         p.dragging && p.box?.key?.code == Code.DELETE -> listener?.onDeleteSwipeEnd(p.swipeWords > 0)
                         p.dragging || p.handled -> Unit
                         else -> p.box?.let { listener?.onKey(it.key) }
@@ -622,6 +682,21 @@ class KeyboardView(context: Context) : View(context) {
                 }
             }
             return
+        }
+        if (swipeTyping && (p.gesture || (key.code in 'a'.code..'z'.code && pointers.size == 1))) {
+            p.xs += x
+            p.ys += y
+            if (!p.gesture) {
+                val cell = p.box?.cell?.width() ?: dp(36f)
+                if (hypot(x - p.downX, y - p.downY) > cell * 0.7f) {
+                    p.gesture = true
+                    if (longPressPointer === p) cancelTimers()
+                    releaseFx(p.box)
+                    trail = p
+                    trailUpAt = 0L
+                }
+            }
+            if (p.gesture) { redraw(); return }
         }
         if (key.code == Code.DELETE && deleteSwipe) {
             val start = dp(22f)
@@ -739,6 +814,7 @@ class KeyboardView(context: Context) : View(context) {
         private const val SIDE_EXPAND_ID = 10_001
         private const val RIPPLE_MS = 260L
         private const val PREVIEW_MS = 70L
+        private const val TRAIL_FADE_MS = 220L
     }
 
     override fun onDetachedFromWindow() {

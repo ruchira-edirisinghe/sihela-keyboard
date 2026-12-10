@@ -44,6 +44,9 @@ class AutoCorrect(
         return withCase(best, typed, allCaps)
     }
 
+    /** A word without its apostrophe (dont, im) with it put back, or null. */
+    fun apostrophe(word: String): String? = CONTRACTIONS[word.lowercase()]
+
     fun sinhala(latin: String): String? {
         if (latin.length < 3 || !latin.all { it.isLetter() }) return null
         val literal = Singlish.toSinhala(latin)
