@@ -31,8 +31,8 @@ GitHub, and you can switch it off.
   <tr>
     <td width="33%" valign="top">
       <h3>සිං Singlish → සිංහල</h3>
-      Letters turn into Sinhala as you type. Yansaya and rakaransaya are added for you
-      (<code>kramaya</code> → ක්‍රමය). 60,000 Sinhala and 40,000 English words drive the suggestions,
+      Letters turn into Sinhala as you type, spelled the way people chat (<code>hari nee</code> → හරි නේ).
+      Yansaya and rakaransaya are added for you (<code>kramaya</code> → ක්‍රමය). 60,000 Sinhala and 40,000 English words drive the suggestions,
       and loose spelling still finds the word.
     </td>
     <td width="33%" valign="top">
@@ -42,8 +42,8 @@ GitHub, and you can switch it off.
     </td>
     <td width="33%" valign="top">
       <h3>🎨 Make it yours</h3>
-      9 glass themes, an accent colour, key gaps, letter size, height, outlines and shadows,
-      a one-handed mode and a photo background. A live preview shows the real keyboard as you change it.
+      10 themes, glass or flat, an accent colour, key gaps, letter size, height, outlines and shadows,
+      vibration strength, a one-handed mode and a photo background. A live preview shows the real keyboard as you change it.
     </td>
   </tr>
   <tr>
@@ -114,11 +114,13 @@ The settings app follows your phone's light or dark mode.
 | <img src="docs/keyboards/01-frost-sinhala-otp.webp" alt="Frost theme typing Sinhala with an OTP chip"><br><sub><b>Frost</b> · Sinhala with an OTP chip</sub> | <img src="docs/keyboards/03-midnight-english.webp" alt="Midnight theme in English"><br><sub><b>Midnight</b> · English</sub> |
 | <img src="docs/keyboards/04-neon.webp" alt="සිhela Neon theme"><br><sub><b>සිhela Neon</b> · yellow accent</sub> | <img src="docs/keyboards/05-sunset-big-keys.webp" alt="Sunset theme with bold letters and wider gaps"><br><sub><b>Sunset</b> · bold letters, wider gaps</sub> |
 | <img src="docs/keyboards/06-ocean-one-handed.webp" alt="Ocean theme in one-handed mode"><br><sub><b>Ocean</b> · one-handed</sub> | <img src="docs/keyboards/07-rose-noborder.webp" alt="Rose theme showing symbols without key outlines"><br><sub><b>Rose</b> · symbols, no outlines</sub> |
+| <img src="docs/keyboards/13-slate-number-row.webp" alt="Slate theme with the number row"><br><sub><b>Slate</b> · flat keys, number row</sub> | <img src="docs/keyboards/08-amoled-number.webp" alt="Pure black theme showing the number pad"><br><sub><b>Pure black</b> · number pad</sub> |
 | <img src="docs/keyboards/09-frost-emoji.webp" alt="Emoji panel"><br><sub><b>Emoji</b> panel</sub> | <img src="docs/keyboards/10-midnight-clipboard.webp" alt="Clipboard panel"><br><sub><b>Clipboard</b> panel</sub> |
 | <img src="docs/keyboards/11-midnight-emoji-twemoji.webp" alt="Emoji panel in the Twemoji style"><br><sub><b>Twemoji</b> emoji style</sub> | <img src="docs/keyboards/12-frost-emoji-noto.webp" alt="Emoji panel in the Noto style"><br><sub><b>Noto</b> emoji style</sub> |
 
-Also included: number and phone pads, long-press popups (digits on the top row, accents, punctuation on `.`),
-drag the space bar to move the cursor and hold delete to repeat.
+Every press gets a crisp click (Light, Medium or Strong) and a soft ripple from your finger. Also included:
+number and phone pads, long-press popups (digits on the top row, accents, punctuation on `.`), drag the space
+bar to move the cursor and hold delete to repeat.
 
 **Emoji styles** (Themes and keys → Emoji style) change how emoji look in the keyboard's emoji panel. The
 text you send is the same, so the other person always sees their own phone's emoji. On a Samsung phone,
