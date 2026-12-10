@@ -216,6 +216,16 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
         SectionLabel("Start in")
         var sinhala by remember { mutableStateOf(prefs.sinhalaByDefault) }
         Segmented(listOf(true to "සිංහල (Singlish)", false to "English"), sinhala) { sinhala = it; prefs.sinhalaByDefault = it }
+        SectionLabel("Sinhala keyboard")
+        var sinhalaLayout by remember { mutableStateOf(prefs.sinhalaLayout) }
+        Segmented(listOf("singlish" to "Singlish (phonetic)", "wijesekara" to "Wijesekara"), sinhalaLayout) {
+            sinhalaLayout = it; prefs.sinhalaLayout = it
+        }
+        Soft(
+            if (sinhalaLayout == "wijesekara") "The typewriter layout: each key types a Sinhala letter, shift types the second one. Type the kombuva (ෙ) before its letter, as on paper."
+            else "Type Sinhala as it sounds on the English letters: kohomada → කොහොමද.",
+            Modifier.padding(horizontal = 4.dp), size = 13,
+        )
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
             ToggleRow(
                 "Remember language per app",

@@ -24,7 +24,11 @@ class Key(
     val text: String? = null,
     /** Action fired on long press when there is no [popup] (e.g. comma opens emoji). */
     val longPressCode: Int? = null,
+    /** Wijesekara: what the key types with shift (the label types without). */
+    val shiftText: String? = null,
 ) {
+    /** A Wijesekara letter key. */
+    val isSinhalaLetter: Boolean get() = shiftText != null
     val isChar: Boolean get() = code > 0
     val isFunction: Boolean get() = code < 0 && code != Code.SPACER
 }
@@ -78,6 +82,47 @@ object Layouts {
     }
 
     private fun chars(s: String): List<Key> = s.map { Key(it.code) }
+
+    /** A Wijesekara key: [main] without shift, [shifted] with it, [more] on long press. */
+    private fun wk(main: String, shifted: String, vararg more: String) =
+        Key(main.codePointAt(0), main, popup = more.toList(), shiftText = shifted)
+
+    /**
+     * The Wijesekara layout (the Sinhala typewriter layout), each key with its shifted letter.
+     * Letters it has no key for (ඳ ඟ ඬ ...) are on long press.
+     */
+    fun wijesekara(numberRow: Boolean): KeyboardLayout {
+        val rows = mutableListOf<Row>()
+        if (numberRow) rows += Row(topRowDigits.map { Key(it.code) }, height = NUMBER_ROW_HEIGHT)
+        rows += Row(
+            listOf(
+                wk("ු", "ූ"), wk("අ", "උ"), wk("ැ", "ෑ"), wk("ර", "ඍ"), wk("එ", "ඔ"), wk("හ", "ශ"),
+                wk("ම", "ඹ"), wk("ස", "ෂ"), wk("ද", "ධ", "ඳ"), wk("ච", "ඡ"), wk("ඤ", "ඥ", "ඦ"),
+            )
+        )
+        rows += Row(
+            listOf(
+                wk("්", "ෟ"), wk("ි", "ී"), wk("ා", "ෘ"), wk("ෙ", "ෆ"), wk("ට", "ඨ"), wk("ය", "්‍ය"),
+                wk("ව", "ළු"), wk("න", "ණ"), wk("ක", "ඛ"), wk("ත", "ථ"), wk("්‍ර", "්‍ර"),
+            )
+        )
+        rows += Row(
+            listOf(Key(Code.SHIFT, width = 1.5f)) + listOf(
+                wk("ං", "ඞ", "ඃ"), wk("ජ", "ඣ"), wk("ඩ", "ඪ", "ඬ"), wk("ඉ", "ඊ"), wk("බ", "භ"),
+                wk("ප", "ඵ"), wk("ල", "ළ"), wk("ග", "ඝ", "ඟ"),
+            ) + Key(Code.DELETE, width = 1.5f)
+        )
+        rows += Row(
+            listOf(
+                Key(Code.SYMBOLS, "?123", width = 1.5f),
+                Key(','.code, longPressCode = Code.EMOJI),
+                Key(Code.SPACE, "", width = 6f),
+                Key('.'.code, popup = listOf("?", "!", "'", "\"", ":", ";", "-", "@", "#", "/", "…")),
+                Key(Code.ENTER, width = 1.5f),
+            )
+        )
+        return KeyboardLayout(LayoutKind.ALPHA, rows)
+    }
 
     fun symbols(): KeyboardLayout = KeyboardLayout(
         LayoutKind.SYMBOLS,

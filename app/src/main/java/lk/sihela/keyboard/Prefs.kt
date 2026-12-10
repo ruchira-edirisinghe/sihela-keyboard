@@ -65,6 +65,10 @@ class Prefs(context: Context) {
     var deleteSwipe: Boolean
         get() = sp.getBoolean("delete_swipe", true)
         set(v) = sp.edit { putBoolean("delete_swipe", v) }
+    /** Sinhala keys: "singlish" (phonetic, on the English letters) or "wijesekara" (typewriter). */
+    var sinhalaLayout: String
+        get() = sp.getString("sinhala_layout", "singlish") ?: "singlish"
+        set(v) = sp.edit { putString("sinhala_layout", v) }
     /** Slide across the letters to type a word. */
     var swipeTyping: Boolean
         get() = sp.getBoolean("swipe_typing", true)

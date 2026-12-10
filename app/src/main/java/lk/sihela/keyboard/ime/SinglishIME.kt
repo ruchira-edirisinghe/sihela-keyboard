@@ -45,6 +45,7 @@ import lk.sihela.keyboard.otp.OtpNotificationListener
 import lk.sihela.keyboard.otp.OtpStore
 import lk.sihela.keyboard.translit.Fuzzy
 import lk.sihela.keyboard.translit.Singlish
+import lk.sihela.keyboard.translit.Wijesekara
 import java.util.concurrent.Executors
 
 /**
@@ -449,6 +450,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (!restarting) showKeys()
         keyboard.showHints = prefs.showHints
         keyboard.deleteSwipe = prefs.deleteSwipe
+        wijesekaraPref = prefs.sinhalaLayout == "wijesekara"
         buildSwipeWords()
         lastSwipe = null
         // No letter pop-ups in password fields: they show each character to anyone watching.
@@ -558,17 +560,24 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private var layoutNumberRow: Boolean? = null
+    private var layoutWijesekara = false
+    /** Sinhala is typed on the Wijesekara layout (a setting) rather than in Singlish. */
+    private var wijesekaraPref = false
+    private val wijesekara: Boolean get() = sinhala && wijesekaraPref
 
     private fun setLayout(kind: LayoutKind) {
         // Rebuilding the same layout would cancel a key the finger is still holding.
-        if (kind == layoutKind && (kind != LayoutKind.ALPHA || layoutNumberRow == prefs.numberRow) && layoutNumberRow != null) {
+        if (kind == layoutKind && layoutNumberRow != null &&
+            (kind != LayoutKind.ALPHA || (layoutNumberRow == prefs.numberRow && layoutWijesekara == wijesekara))
+        ) {
             keyboard.shift = shift
             return
         }
         layoutNumberRow = prefs.numberRow
+        layoutWijesekara = wijesekara
         layoutKind = kind
         keyboard.layout = when (kind) {
-            LayoutKind.ALPHA -> Layouts.alpha(prefs.numberRow)
+            LayoutKind.ALPHA -> if (wijesekara) Layouts.wijesekara(prefs.numberRow) else Layouts.alpha(prefs.numberRow)
             LayoutKind.SYMBOLS -> Layouts.symbols()
             LayoutKind.SYMBOLS2 -> Layouts.symbols2()
             LayoutKind.NUMBER -> Layouts.number()
@@ -580,7 +589,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     private fun updateLanguageLabels() {
         keyboard.sinhala = sinhala && layoutKind == LayoutKind.ALPHA
-        keyboard.swipeTyping = prefs.swipeTyping && !password && layoutKind == LayoutKind.ALPHA
+        keyboard.swipeTyping = prefs.swipeTyping && !password && layoutKind == LayoutKind.ALPHA && !wijesekara
         keyboard.langLabel = if (sinhala) "සිං" else "EN"
         keyboard.spaceLabel = if (sinhala) "සිංහල" else "English"
         keyboard.invalidate()
@@ -628,14 +637,38 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             Code.EMOJI -> showPanel(Icon.EMOJI)
             else -> {
                 val text = key.text
-                if (text != null) commitText(text) else onChar(key.code)
+                when {
+                    key.isSinhalaLetter -> onSinhalaKey(if (shift != ShiftState.OFF) key.shiftText!! else key.label)
+                    text != null -> commitText(text)
+                    else -> onChar(key.code)
+                }
             }
         }
     }
 
     override fun onPopupText(text: String) {
         // ? and ! from the full stop's pop-up get the same treatment as a key (smart punctuation).
-        if (text.length == 1 && text[0] in ".,?!;:") onChar(text[0].code) else commitText(text)
+        when {
+            text.length == 1 && text[0] in ".,?!;:" -> onChar(text[0].code)
+            wijesekara && layoutKind == LayoutKind.ALPHA && text.any { it in '\u0D80'..'\u0DFF' } -> onSinhalaKey(text)
+            else -> commitText(text)
+        }
+    }
+
+    /** A Wijesekara key: its Sinhala letter joins the word being typed. */
+    private fun onSinhalaKey(s: String) {
+        lastSpaceTap = 0
+        spaceJustAdded = false
+        lastSwipe = null
+        lastCorrection = null
+        if (buffer.isEmpty()) composePrev = previousWord()
+        buffer.append(s)
+        showComposing()
+        if (shift == ShiftState.ON) {
+            shift = ShiftState.OFF
+            autoShifted = false
+            keyboard.shift = shift
+        }
     }
 
     override fun onOneHanded(action: Int) {
@@ -810,7 +843,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (buffer.isEmpty() && undoCorrection()) return
         lastCorrection = null
         if (buffer.isNotEmpty()) {
-            buffer.deleteCharAt(buffer.length - 1)
+            // A joined letter (්‍ය, ්‍ර) is one key, so one delete.
+            val n = if (buffer.length >= 3 && buffer[buffer.length - 2] == '\u200D') 3 else 1
+            buffer.setLength(buffer.length - n)
             if (buffer.isEmpty()) {
                 ic.commitText("", 1)
                 updateSuggestions()
@@ -884,7 +919,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         commitBuffer()
         sinhala = !sinhala
         if (prefs.perAppLanguage && currentPackage.isNotEmpty()) prefs.setAppLanguage(currentPackage, sinhala)
-        if (layoutKind == LayoutKind.SYMBOLS || layoutKind == LayoutKind.SYMBOLS2) setLayout(LayoutKind.ALPHA)
+        if (layoutKind == LayoutKind.SYMBOLS || layoutKind == LayoutKind.SYMBOLS2 || layoutKind == LayoutKind.ALPHA) setLayout(LayoutKind.ALPHA)
         shift = ShiftState.OFF
         autoShifted = false
         keyboard.shift = shift
@@ -909,7 +944,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     // ---------------------------------------------------------------- composing & suggestions
 
-    private fun rendered(): String = if (sinhala) Singlish.toSinhala(buffer) else buffer.toString()
+    private fun rendered(): String = when {
+        wijesekara -> Wijesekara.render(buffer)
+        sinhala -> Singlish.toSinhala(buffer)
+        else -> buffer.toString()
+    }
 
     private fun showComposing() {
         currentInputConnection?.setComposingText(rendered(), 1)
@@ -967,7 +1006,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         return fix?.takeIf { it != shown }
     }
 
-    private fun wantCorrection(): Boolean = prefs.autocorrect && !password && layoutKind == LayoutKind.ALPHA &&
+    private fun wantCorrection(): Boolean = prefs.autocorrect && !password && layoutKind == LayoutKind.ALPHA && !wijesekara &&
         (if (sinhala) !englishOnly && prefs.suggestions else englishSuggestions)
 
     /** Backspace right after autocorrect: put back the word as typed (and keep it from now on). */
@@ -1274,13 +1313,18 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             return
         }
         val inSinhala = sinhala
+        val script = wijesekara
         val prev = composePrev
         val ac = if (wantCorrection() && literal !in keptWords) autoCorrect else null
         if (suggestExecutor.isShutdown) return
         suggestExecutor.execute {
             val boost = if (prev != null && prefs.prediction) predictionsFor(prev, 8) else emptyList()
             var list = runCatching {
-                if (inSinhala) s!!.sinhala(typed, boost = boost) else s!!.english(typed, boost = boost)
+                when {
+                    script -> s!!.sinhalaScript(literal, boost = boost)
+                    inSinhala -> s!!.sinhala(typed, boost = boost)
+                    else -> s!!.english(typed, boost = boost)
+                }
             }.getOrElse { listOf(literal) }
             // What space will type goes first (in bold); what was typed stays next to it.
             val fix = ac?.let { runCatching { if (inSinhala) it.sinhala(typed) else it.english(typed) }.getOrNull() }

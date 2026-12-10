@@ -161,7 +161,10 @@ class KeyboardView(context: Context) : View(context) {
         Code.EMOJI -> "Emoji"
         else -> {
             val isLetter = key.code in 'a'.code..'z'.code
-            val label = key.text ?: if (isLetter && shift != ShiftState.OFF) key.label.uppercase() else key.label
+            val label = when {
+                key.isSinhalaLetter -> if (shift != ShiftState.OFF) key.shiftText!! else key.label
+                else -> key.text ?: if (isLetter && shift != ShiftState.OFF) key.label.uppercase() else key.label
+            }
             val hint = if (isLetter && sinhala && layout.kind == LayoutKind.ALPHA) Singlish.hintFor(if (shift != ShiftState.OFF) label else key.label) else null
             when {
                 hint != null -> "$label, $hint"
@@ -473,8 +476,13 @@ class KeyboardView(context: Context) : View(context) {
                 drawLabel(canvas, key.label, b.face, fitSize(key.label, sp(15f) * style.labelScale, b.face.width() - dp(8f), true), fg, bold = true)
             else -> {
                 val isLetter = key.code in 'a'.code..'z'.code
-                val label = if (isLetter && shift != ShiftState.OFF) key.label.uppercase() else key.label
+                val label = when {
+                    key.isSinhalaLetter -> if (shift != ShiftState.OFF) key.shiftText!! else key.label
+                    isLetter && shift != ShiftState.OFF -> key.label.uppercase()
+                    else -> key.label
+                }
                 val size = when {
+                    key.isSinhalaLetter -> sp(19f)
                     layout.kind == LayoutKind.NUMBER || layout.kind == LayoutKind.PHONE || layout.kind == LayoutKind.DATETIME -> sp(24f)
                     label.length > 1 -> sp(16f)
                     isLetter -> sp(20f)
@@ -517,6 +525,8 @@ class KeyboardView(context: Context) : View(context) {
     private fun hintFor(key: Key, isLetter: Boolean): String? {
         if (layout.kind != LayoutKind.ALPHA) return null
         if (key.longPressCode == Code.EMOJI) return "☺"
+        // Wijesekara: the letter the key types with (or without) shift.
+        if (key.isSinhalaLetter) return if (!showHints) null else if (shift != ShiftState.OFF) key.label else key.shiftText
         if (isLetter && sinhala && showHints) {
             val letter = if (shift != ShiftState.OFF) key.label.uppercase() else key.label
             return Singlish.hintFor(letter) ?: Singlish.hintFor(key.label)

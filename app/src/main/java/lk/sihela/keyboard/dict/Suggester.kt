@@ -58,6 +58,30 @@ class Suggester(
         return out
     }
 
+    /**
+     * Sinhala typed in Sinhala letters (the Wijesekara layout): what was typed first, then words
+     * that sound like it begins.
+     */
+    fun sinhalaScript(typed: String, limit: Int = 6, boost: Collection<String> = emptyList()): List<String> {
+        if (typed.isEmpty()) return emptyList()
+        val key = Fuzzy.ofSinhala(typed)
+        val scores = HashMap<String, Double>()
+        for (hit in sinhala.exactMatches(key, 8) + sinhala.prefixMatches(key, 40)) {
+            if (!hit.word.startsWith(typed.take(1))) continue
+            val extra = hit.key.length - key.length
+            scores.merge(
+                hit.word,
+                ln(hit.weight + 1.0) - 0.7 * extra + (if (extra == 0) 4.0 else 0.0) +
+                    2.0 * ln(1.0 + userSi.count(hit.word)) + (if (hit.word in boost) 3.0 else 0.0),
+                ::maxOf,
+            )
+        }
+        val out = ArrayList<String>(limit)
+        out += typed
+        scores.entries.sortedByDescending { it.value }.map { it.key }.filter { it != typed }.take(limit - 1).forEach { out += it }
+        return out
+    }
+
     fun english(typed: String, limit: Int = 5, boost: Collection<String> = emptyList()): List<String> {
         if (typed.isEmpty()) return emptyList()
         val lower = typed.lowercase()
