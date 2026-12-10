@@ -29,7 +29,8 @@ appear in the bar above the keys, ready to type with one tap. Pick a glass theme
 for dark mode, or put your own photo behind the keys.
 
 **Nothing you type, copy or receive leaves your phone.** The only network request is the update check on
-GitHub, and you can switch it off.
+GitHub, and you can switch it off. The optional writing tools run on the phone's own AI too; when you turn them on,
+Google's ML Kit sends Google basic usage diagnostics (never your text).
 
 ## Highlights
 
@@ -48,8 +49,8 @@ GitHub, and you can switch it off.
     </td>
     <td width="33%" valign="top">
       <h3>🎨 Make it yours</h3>
-      10 themes with solid colour keys and no outlines, an accent colour, key gaps, letter size, height, shadows,
-      vibration strength, a one-handed mode and a photo background. A live preview shows the real keyboard as you change it.
+      10 themes with solid colour keys and no outlines, your own key colour and accent colour, key height and width,
+      key gaps, letter size, shadows, vibration strength, a one-handed mode and a photo background. A live preview shows the real keyboard as you change it.
     </td>
   </tr>
   <tr>
@@ -86,6 +87,15 @@ GitHub, and you can switch it off.
       questions and takes you to the right setting.
     </td>
   </tr>
+  <tr>
+    <td colspan="3" valign="top">
+      <h3>✨ Writing tools (optional)</h3>
+      Tap ✨ above the keys to <b>rewrite</b> English text in another tone (rephrase, friendly, professional, shorter,
+      longer, with emoji), <b>proofread</b> it or <b>summarise</b> it. The result shows where the keys are, ready to copy or
+      put in place of your text. It uses the AI built into the phone (Gemini Nano), so it needs a supported phone such as
+      the Galaxy S25 or Pixel 9 series, and it's off until you turn it on under <b>Writing tools</b>.
+    </td>
+  </tr>
 </table>
 
 ## Screens
@@ -98,7 +108,7 @@ The settings app follows your phone's light or dark mode.
 | <img src="docs/screens/01-onboarding-dark.webp" width="200" alt="Intro page, dark"> | <img src="docs/screens/02-home-dark.webp" width="200" alt="Home screen, dark"> | <img src="docs/screens/04-customize-dark.webp" width="200" alt="Customiser, dark"> | <img src="docs/screens/06-otp-dark.webp" width="200" alt="OTP settings, dark"> |
 
 <details>
-<summary><b>More screens:</b> setup, typing, clipboard, Singlish guide, help, updates</summary>
+<summary><b>More screens:</b> setup, typing, clipboard, Singlish guide, help, updates, writing tools</summary>
 <br>
 
 | Setup | Typing | Clipboard | Singlish guide |
@@ -106,10 +116,10 @@ The settings app follows your phone's light or dark mode.
 | <img src="docs/screens/05-setup-light.webp" width="200" alt="Setup steps, light"> | <img src="docs/screens/07-typing-light.webp" width="200" alt="Typing settings, light"> | <img src="docs/screens/08-clipboard-light.webp" width="200" alt="Clipboard settings, light"> | <img src="docs/screens/09-guide-light.webp" width="200" alt="Singlish guide, light"> |
 | <img src="docs/screens/05-setup-dark.webp" width="200" alt="Setup steps, dark"> | <img src="docs/screens/07-typing-dark.webp" width="200" alt="Typing settings, dark"> | <img src="docs/screens/08-clipboard-dark.webp" width="200" alt="Clipboard settings, dark"> | <img src="docs/screens/09-guide-dark.webp" width="200" alt="Singlish guide, dark"> |
 
-| Help | Updates and about |
-|:---:|:---:|
-| <img src="docs/screens/10-help-light.webp" width="200" alt="Help screen, light"> | <img src="docs/screens/11-updates-light.webp" width="200" alt="Updates screen, light"> |
-| <img src="docs/screens/10-help-dark.webp" width="200" alt="Help screen, dark"> | <img src="docs/screens/11-updates-dark.webp" width="200" alt="Updates screen, dark"> |
+| Help | Updates and about | Writing tools |
+|:---:|:---:|:---:|
+| <img src="docs/screens/10-help-light.webp" width="200" alt="Help screen, light"> | <img src="docs/screens/11-updates-light.webp" width="200" alt="Updates screen, light"> | <img src="docs/screens/12-writing-tools-light.webp" width="200" alt="Writing tools settings, light"> |
+| <img src="docs/screens/10-help-dark.webp" width="200" alt="Help screen, dark"> | <img src="docs/screens/11-updates-dark.webp" width="200" alt="Updates screen, dark"> | <img src="docs/screens/12-writing-tools-dark.webp" width="200" alt="Writing tools settings, dark"> |
 
 </details>
 
@@ -123,6 +133,8 @@ The settings app follows your phone's light or dark mode.
 | <img src="docs/keyboards/13-slate-number-row.webp" alt="Slate theme with the number row"><br><sub><b>Slate</b> · flat keys, number row</sub> | <img src="docs/keyboards/08-amoled-number.webp" alt="Pure black theme showing the number pad"><br><sub><b>Pure black</b> · number pad</sub> |
 | <img src="docs/keyboards/09-frost-emoji.webp" alt="Emoji panel"><br><sub><b>Emoji</b> panel</sub> | <img src="docs/keyboards/10-midnight-clipboard.webp" alt="Clipboard panel"><br><sub><b>Clipboard</b> panel</sub> |
 | <img src="docs/keyboards/11-midnight-emoji-twemoji.webp" alt="Emoji panel in the Twemoji style"><br><sub><b>Twemoji</b> emoji style</sub> | <img src="docs/keyboards/12-frost-emoji-noto.webp" alt="Emoji panel in the Noto style"><br><sub><b>Noto</b> emoji style</sub> |
+| <img src="docs/keyboards/14-frost-writing-tools.webp" alt="Writing tools panel with Rewrite, Proofread and Summarise"><br><sub><b>Writing tools</b></sub> | <img src="docs/keyboards/16-frost-writing-result.webp" alt="A professional rewrite with Try again, Copy and Replace"><br><sub><b>Rewrite</b> result</sub> |
+| <img src="docs/keyboards/15-midnight-rewrite.webp" alt="Rewrite tones: Rephrase, Friendly, Professional, Shorten, Elaborate, Emojify"><br><sub><b>Rewrite</b> tones</sub> | <img src="docs/keyboards/17-midnight-blue-keys.webp" alt="Midnight theme with blue keys"><br><sub><b>Your key colour</b></sub> |
 
 Every press gets a crisp click (Light, Medium or Strong) and a soft ripple from your finger. Also included:
 number and phone pads, long-press popups (digits on the top row, accents, punctuation on `.`), drag the space
@@ -145,12 +157,12 @@ keyboard read SMS for OTP codes, and Google Play Protect blocks the APK when you
 1. On the phone, turn on **Developer options** (Settings → About phone → Software information → tap
    **Build number** seven times), then turn on **USB debugging** in Developer options.
    On Samsung, turn off **Auto Blocker** first (Settings → Security and privacy → Auto Blocker).
-2. Download the APK (`sihela-v1.4.0.apk`) from the [latest release](../../releases/latest) to the computer,
+2. Download the APK (`sihela-v1.5.0.apk`) from the [latest release](../../releases/latest) to the computer,
    and install [Android platform tools](https://developer.android.com/tools/releases/platform-tools) for `adb`.
 3. Connect the phone with a USB cable, allow USB debugging when the phone asks, and run:
 
    ```sh
-   adb install -r sihela-v1.4.0.apk
+   adb install -r sihela-v1.5.0.apk
    ```
 
    ADB installs are not treated as "restricted", so SMS and notification access can be allowed straight away.
