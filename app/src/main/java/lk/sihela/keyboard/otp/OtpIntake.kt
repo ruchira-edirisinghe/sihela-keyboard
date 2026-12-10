@@ -39,7 +39,8 @@ object OtpIntake {
 
     /** Copied text: a bare code ("482913") or a whole copied message. */
     fun processClipboard(context: Context, text: String) {
-        val bare = OtpExtractor.bareCode(text)
+        // A copied 4-digit year ("2024") is far more likely than a code: leave it to the paste chip.
+        val bare = OtpExtractor.bareCode(text)?.takeUnless { it.length == 4 && it.toInt() in 1900..2099 }
         if (bare != null) {
             OtpStore.offer(OtpStore.Otp(bare, "Copied", null, System.currentTimeMillis(), null))
             OtpLog.add(context, "Clipboard", "Code ${OtpLog.mask(bare)}")
