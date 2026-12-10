@@ -30,7 +30,8 @@ for dark mode, or put your own photo behind the keys.
 
 **Nothing you type, copy or receive leaves your phone.** The only network request is the update check on
 GitHub, and you can switch it off. The optional writing tools run on the phone's own AI too; when you turn them on,
-Google's ML Kit sends Google basic usage diagnostics (never your text).
+Google's ML Kit sends Google basic usage diagnostics (never your text). Voice typing is off until you turn it on;
+it uses the phone's speech service (usually Google's), which may send your voice to Google to recognise it.
 
 ## Highlights
 
@@ -67,7 +68,8 @@ Google's ML Kit sends Google basic usage diagnostics (never your text).
     <td valign="top">
       <h3>🔒 Private</h3>
       No accounts, no analytics. Learned words stay on the phone and are never taken from password
-      fields. OTP codes are kept in memory only. The keyboard itself never goes online.
+      fields. OTP codes are kept in memory only. The keyboard itself never goes online (voice typing, if you
+      turn it on, uses the phone's speech service).
     </td>
   </tr>
   <tr>
@@ -85,6 +87,24 @@ Google's ML Kit sends Google basic usage diagnostics (never your text).
       <h3>🧭 Guided setup and help</h3>
       The home screen shows the one step to do next, in plain words. A Help screen answers common
       questions and takes you to the right setting.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>⚡ Type faster</h3>
+      <b>Swipe typing</b> in English and Singlish (slide over <code>kohomada</code> for කොහොමද), <b>next-word
+      prediction</b> after each space, <b>autocorrect</b> (<code>teh</code> → the, <code>dont</code> → don't; backspace
+      undoes it), <b>smart punctuation</b> and <b>slide left from delete</b> to delete whole words. Each one can be turned off.
+    </td>
+    <td valign="top">
+      <h3>ශ Wijesekara and 🎤 voice</h3>
+      Prefer the typewriter layout? Pick <b>Wijesekara</b> instead of Singlish: type the kombuva first, as on paper
+      (ෙ ක ා → කො). Or tap the mic and <b>speak Sinhala or English</b>; the words appear as you talk.
+    </td>
+    <td valign="top">
+      <h3>💾 Backup, sounds and timing</h3>
+      Save your settings and learned words to one file and restore them on a new phone. Choose a key sound
+      (Click, Soft, Typewriter, Mechanical, Bubble) and its volume, how long a long press takes and how easily a swipe starts.
     </td>
   </tr>
   <tr>
@@ -108,7 +128,7 @@ The settings app follows your phone's light or dark mode.
 | <img src="docs/screens/01-onboarding-dark.webp" width="200" alt="Intro page, dark"> | <img src="docs/screens/02-home-dark.webp" width="200" alt="Home screen, dark"> | <img src="docs/screens/04-customize-dark.webp" width="200" alt="Customiser, dark"> | <img src="docs/screens/06-otp-dark.webp" width="200" alt="OTP settings, dark"> |
 
 <details>
-<summary><b>More screens:</b> setup, typing, clipboard, Singlish guide, help, updates, writing tools</summary>
+<summary><b>More screens:</b> setup, typing, clipboard, Singlish guide, help, updates, writing tools, backup</summary>
 <br>
 
 | Setup | Typing | Clipboard | Singlish guide |
@@ -116,10 +136,10 @@ The settings app follows your phone's light or dark mode.
 | <img src="docs/screens/05-setup-light.webp" width="200" alt="Setup steps, light"> | <img src="docs/screens/07-typing-light.webp" width="200" alt="Typing settings, light"> | <img src="docs/screens/08-clipboard-light.webp" width="200" alt="Clipboard settings, light"> | <img src="docs/screens/09-guide-light.webp" width="200" alt="Singlish guide, light"> |
 | <img src="docs/screens/05-setup-dark.webp" width="200" alt="Setup steps, dark"> | <img src="docs/screens/07-typing-dark.webp" width="200" alt="Typing settings, dark"> | <img src="docs/screens/08-clipboard-dark.webp" width="200" alt="Clipboard settings, dark"> | <img src="docs/screens/09-guide-dark.webp" width="200" alt="Singlish guide, dark"> |
 
-| Help | Updates and about | Writing tools |
-|:---:|:---:|:---:|
-| <img src="docs/screens/10-help-light.webp" width="200" alt="Help screen, light"> | <img src="docs/screens/11-updates-light.webp" width="200" alt="Updates screen, light"> | <img src="docs/screens/12-writing-tools-light.webp" width="200" alt="Writing tools settings, light"> |
-| <img src="docs/screens/10-help-dark.webp" width="200" alt="Help screen, dark"> | <img src="docs/screens/11-updates-dark.webp" width="200" alt="Updates screen, dark"> | <img src="docs/screens/12-writing-tools-dark.webp" width="200" alt="Writing tools settings, dark"> |
+| Help | Updates and about | Writing tools | Backup and restore |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screens/10-help-light.webp" width="200" alt="Help screen, light"> | <img src="docs/screens/11-updates-light.webp" width="200" alt="Updates screen, light"> | <img src="docs/screens/12-writing-tools-light.webp" width="200" alt="Writing tools settings, light"> | <img src="docs/screens/13-backup-light.webp" width="200" alt="Backup and restore, light"> |
+| <img src="docs/screens/10-help-dark.webp" width="200" alt="Help screen, dark"> | <img src="docs/screens/11-updates-dark.webp" width="200" alt="Updates screen, dark"> | <img src="docs/screens/12-writing-tools-dark.webp" width="200" alt="Writing tools settings, dark"> | <img src="docs/screens/13-backup-dark.webp" width="200" alt="Backup and restore, dark"> |
 
 </details>
 
@@ -135,8 +155,10 @@ The settings app follows your phone's light or dark mode.
 | <img src="docs/keyboards/11-midnight-emoji-twemoji.webp" alt="Emoji panel in the Twemoji style"><br><sub><b>Twemoji</b> emoji style</sub> | <img src="docs/keyboards/12-frost-emoji-noto.webp" alt="Emoji panel in the Noto style"><br><sub><b>Noto</b> emoji style</sub> |
 | <img src="docs/keyboards/14-frost-writing-tools.webp" alt="Writing tools panel with Rewrite, Proofread and Summarise"><br><sub><b>Writing tools</b></sub> | <img src="docs/keyboards/16-frost-writing-result.webp" alt="A professional rewrite with Try again, Copy and Replace"><br><sub><b>Rewrite</b> result</sub> |
 | <img src="docs/keyboards/15-midnight-rewrite.webp" alt="Rewrite tones: Rephrase, Friendly, Professional, Shorten, Elaborate, Emojify"><br><sub><b>Rewrite</b> tones</sub> | <img src="docs/keyboards/17-midnight-blue-keys.webp" alt="Midnight theme with blue keys"><br><sub><b>Your key colour</b></sub> |
+| <img src="docs/keyboards/20-midnight-swipe.webp" alt="A swipe trail over k-o-h-o-m-a-d-a with කොහොමද suggested"><br><sub><b>Swipe typing</b> in Singlish</sub> | <img src="docs/keyboards/19-frost-predictions.webp" alt="Next-word predictions you, to and much above the keys"><br><sub><b>Next-word</b> prediction</sub> |
+| <img src="docs/keyboards/21-ocean-wijesekara.webp" alt="Ocean theme with the Wijesekara Sinhala layout"><br><sub><b>Wijesekara</b> layout</sub> | <img src="docs/keyboards/22-frost-voice.webp" alt="Voice typing panel listening for Sinhala"><br><sub><b>Voice typing</b></sub> |
 
-Every press gets a crisp click (Light, Medium or Strong) and a soft ripple from your finger. Also included:
+Every press gets a crisp click (Light, Medium or Strong), an optional sound and a soft ripple from your finger. Also included:
 number and phone pads, long-press popups (digits on the top row, accents, punctuation on `.`), drag the space
 bar to move the cursor and hold delete to repeat.
 
@@ -248,8 +270,10 @@ were made. They need an x64 JDK and are skipped on Windows ARM64.
 
 | Package | What's in it |
 |---|---|
-| `translit` | The Singlish → Sinhala engine (`Singlish`) and the loose sound key for matching (`Fuzzy`) |
-| `dict` | Word lists, learned words and suggestion ranking |
+| `translit` | The Singlish → Sinhala engine (`Singlish`), the Wijesekara composer, Sinhala → Singlish for swipe typing (`Romanise`) and the loose sound key for matching (`Fuzzy`) |
+| `dict` | Word lists, learned words, suggestion ranking, next-word prediction and autocorrect |
+| `swipe` | The swipe-typing decoder and its word lists |
+| `ai` | The writing tools (ML Kit GenAI) and the small screen that runs them for the keyboard |
 | `ime` | The input method service, key layouts, canvas keyboard, themes, header and emoji panel |
 | `clip` | Clipboard history and its panel |
 | `otp` | Code extraction, the in-memory store, SMS receiver, notification listener and activity log |
@@ -261,6 +285,8 @@ were made. They need an x64 JDK and are skipped on Windows ARM64.
 The word lists and emoji data are generated by [`tools/build_assets.py`](tools/build_assets.py) from:
 
 - [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download), Sinhala Wikipedia 2021, CC BY
+- The same collection's English web 2018 and English news 2023 sentences, CC BY: with the Sinhala sentences, they give
+  the word pairs for next-word prediction ([`tools/build_bigrams.py`](tools/build_bigrams.py))
 - [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave (Sinhala and English OpenSubtitles 2018 lists), CC BY-SA 4.0
 - [Unicode emoji data](https://unicode.org/Public/emoji/)
 
