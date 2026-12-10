@@ -649,7 +649,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     private fun updateLanguageLabels() {
         keyboard.sinhala = sinhala && layoutKind == LayoutKind.ALPHA
-        keyboard.swipeTyping = prefs.swipeTyping && !password && layoutKind == LayoutKind.ALPHA && !wijesekara
+        // Not in addresses: a swiped word comes with spaces, which an email or web address can't have.
+        keyboard.swipeTyping = prefs.swipeTyping && !password && !emailOrUrl && layoutKind == LayoutKind.ALPHA && !wijesekara
         keyboard.langLabel = if (sinhala) "සිං" else "EN"
         keyboard.spaceLabel = if (sinhala) "සිංහල" else "English"
         keyboard.invalidate()
