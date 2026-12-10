@@ -85,8 +85,8 @@ object OtpLog {
 
     private const val KEY = "events"
 
-    fun mask(code: String): String =
-        if (code.length <= 2) code else code.take(2) + "•".repeat(code.length - 2)
+    /** The log only says a code arrived and how long it was, never any of its digits. */
+    fun mask(code: String): String = "•".repeat(code.length)
 
     @Synchronized fun add(context: Context, source: String, message: String) {
         val sp = context.getSharedPreferences("otp_log", Context.MODE_PRIVATE)
