@@ -23,6 +23,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import lk.singlish.keyboard.Prefs
+import lk.singlish.keyboard.Shared
 import lk.singlish.keyboard.clip.ClipboardHistory
 import lk.singlish.keyboard.clip.ClipboardPanel
 import lk.singlish.keyboard.dict.Suggester
@@ -34,7 +35,6 @@ import lk.singlish.keyboard.otp.OtpNotificationListener
 import lk.singlish.keyboard.otp.OtpStore
 import lk.singlish.keyboard.translit.Fuzzy
 import lk.singlish.keyboard.translit.Singlish
-import java.io.File
 import java.util.concurrent.Executors
 
 /**
@@ -94,10 +94,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
-        userSi = UserWords(File(filesDir, "user_si.tsv"))
-        userEn = UserWords(File(filesDir, "user_en.tsv"))
+        userSi = Shared.userSinhala(this)
+        userEn = Shared.userEnglish(this)
         background.execute { loadDictionaries() }
-        clipHistory = ClipboardHistory(File(filesDir, "clipboard.json"))
+        clipHistory = Shared.clipboard(this)
         clipManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipManager.addPrimaryClipChangedListener(clipListener)
         OtpStore.addListener(otpListener)
