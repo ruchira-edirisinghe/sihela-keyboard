@@ -56,6 +56,10 @@ class Prefs(context: Context) {
     var prediction: Boolean
         get() = sp.getBoolean("prediction", true)
         set(v) = sp.edit { putBoolean("prediction", v) }
+    /** Fix misspelled words on space; backspace right after undoes it. */
+    var autocorrect: Boolean
+        get() = sp.getBoolean("autocorrect", true)
+        set(v) = sp.edit { putBoolean("autocorrect", v) }
 
     // Feel
     var vibrate: Boolean

@@ -30,6 +30,7 @@ import lk.sihela.keyboard.ai.MlKitWritingEngine
 import lk.sihela.keyboard.ai.WritingEngine
 import lk.sihela.keyboard.clip.ClipboardHistory
 import lk.sihela.keyboard.clip.ClipboardPanel
+import lk.sihela.keyboard.dict.AutoCorrect
 import lk.sihela.keyboard.dict.NextWords
 import lk.sihela.keyboard.dict.Suggester
 import lk.sihela.keyboard.dict.UserWords
@@ -77,6 +78,12 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private val suggestExecutor = Executors.newSingleThreadExecutor()
     private var suggestGeneration = 0
     @Volatile private var suggester: Suggester? = null
+    @Volatile private var autoCorrect: AutoCorrect? = null
+    /** The last word autocorrect changed, until something else is typed; backspace undoes it. */
+    private class Correction(val original: String, val corrected: String) { var tail = "" }
+    private var lastCorrection: Correction? = null
+    /** Words put back with backspace: not corrected again this session. */
+    private val keptWords = HashSet<String>()
     private lateinit var userSi: UserWords
     private lateinit var userEn: UserWords
     private lateinit var pairsSi: UserWords
@@ -140,6 +147,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             assets.open("en_words.tsv").bufferedReader(Charsets.UTF_8).use { WordList.read(it) { w -> w } }
         }.getOrDefault(WordList.EMPTY)
         suggester = Suggester(si, en, userSi, userEn)
+        autoCorrect = AutoCorrect(si, en, userSi, userEn)
         nextSi = runCatching { assets.open("si_next.tsv").bufferedReader(Charsets.UTF_8).use { NextWords.read(it) } }
             .getOrDefault(NextWords.EMPTY)
         nextEn = runCatching { assets.open("en_next.tsv").bufferedReader(Charsets.UTF_8).use { NextWords.read(it) } }
@@ -592,6 +600,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     override fun onCursorMove(steps: Int) {
         commitBuffer()
+        lastCorrection = null
         val keyCode = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
         repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(keyCode) }
     }
@@ -599,16 +608,20 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun onChar(code: Int) {
         lastSpaceTap = 0
         val isLetter = code in 'a'.code..'z'.code
+        val punctuation = code.toChar() in ".,?!;:"
         var ch = String(Character.toChars(code))
         if (isLetter && shift != ShiftState.OFF) ch = ch.uppercase()
         val compose = layoutKind == LayoutKind.ALPHA && isLetter && !password && (sinhala || englishSuggestions)
         if (compose) {
-            if (buffer.isEmpty()) composePrev = previousWord()
+            if (buffer.isEmpty()) { composePrev = previousWord(); lastCorrection = null }
             buffer.append(ch)
             showComposing()
         } else {
-            commitBuffer()
+            val hadWord = buffer.isNotEmpty()
+            commitBuffer(correct = punctuation)
             currentInputConnection?.commitText(ch, 1)
+            val c = lastCorrection
+            if (c != null && punctuation && (hadWord || c.tail.isNotEmpty())) c.tail += ch else lastCorrection = null
         }
         if (shift == ShiftState.ON) {
             shift = ShiftState.OFF
@@ -620,6 +633,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     private fun commitText(text: String) {
         commitBuffer()
+        lastCorrection = null
         currentInputConnection?.commitText(text, 1)
         lastSpaceTap = 0
         if (shift == ShiftState.ON) {
@@ -647,6 +661,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun onDelete() {
         lastSpaceTap = 0
         val ic = currentInputConnection ?: return
+        if (buffer.isEmpty() && undoCorrection()) return
+        lastCorrection = null
         if (buffer.isNotEmpty()) {
             buffer.deleteCharAt(buffer.length - 1)
             if (buffer.isEmpty()) {
@@ -666,7 +682,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun onSpace() {
         val ic = currentInputConnection ?: return
         val hadWord = buffer.isNotEmpty()
-        commitBuffer()
+        commitBuffer(correct = true)
+        if (!hadWord) lastCorrection?.let { if (it.tail.isEmpty() || it.tail.last() == ' ') lastCorrection = null }
         val now = SystemClock.uptimeMillis()
         if (!hadWord && prefs.doubleSpacePeriod && now - lastSpaceTap < 600 && layoutKind == LayoutKind.ALPHA) {
             val before = ic.getTextBeforeCursor(2, 0)
@@ -682,12 +699,14 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             }
         }
         ic.commitText(" ", 1)
+        lastCorrection?.let { it.tail += " " }
         lastSpaceTap = now
         updateAutoShift()
     }
 
     private fun onEnter() {
-        commitBuffer()
+        commitBuffer(correct = true)
+        lastCorrection = null
         val ic = currentInputConnection ?: return
         val info = currentInputEditorInfo
         val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
@@ -739,10 +758,14 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         updateSuggestions()
     }
 
-    private fun commitBuffer() {
+    /** [correct]: the word ends with space or punctuation, so autocorrect may change it. */
+    private fun commitBuffer(correct: Boolean = false) {
         if (buffer.isEmpty()) return
-        val word = rendered()
+        val typed = rendered()
+        val fix = if (correct) correctionFor(buffer.toString(), typed) else null
+        val word = fix ?: typed
         currentInputConnection?.commitText(word, 1)
+        lastCorrection = fix?.let { Correction(typed, it) }
         learn(word)
         learnPair(composePrev, word)
         buffer.clear()
@@ -778,7 +801,37 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         else if (word.all { it.isLetter() || it == '\'' }) pairsEn.learn("$prev ${word.lowercase()}")
     }
 
+    /** What autocorrect would type instead of [shown] (typed as [latin]), or null. */
+    private fun correctionFor(latin: String, shown: String): String? {
+        val ac = autoCorrect ?: return null
+        if (!wantCorrection() || shown in keptWords) return null
+        val fix = runCatching { if (sinhala) ac.sinhala(latin) else ac.english(latin) }.getOrNull()
+        return fix?.takeIf { it != shown }
+    }
+
+    private fun wantCorrection(): Boolean = prefs.autocorrect && !password && layoutKind == LayoutKind.ALPHA &&
+        (if (sinhala) !englishOnly && prefs.suggestions else englishSuggestions)
+
+    /** Backspace right after autocorrect: put back the word as typed (and keep it from now on). */
+    private fun undoCorrection(): Boolean {
+        val c = lastCorrection ?: return false
+        lastCorrection = null
+        val ic = currentInputConnection ?: return false
+        val expect = c.corrected + c.tail
+        if (ic.getTextBeforeCursor(expect.length, 0)?.toString() != expect) return false
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(expect.length, 0)
+        ic.commitText(c.original + c.tail.dropLast(1), 1)
+        ic.endBatchEdit()
+        keptWords += c.original
+        learn(c.original)
+        updateSuggestions()
+        updateAutoShift()
+        return true
+    }
+
     private fun pickSuggestion(word: String) {
+        lastCorrection = null
         val ic = currentInputConnection ?: return
         val prev = if (buffer.isEmpty()) previousWord() else composePrev
         ic.commitText(word, 1)
@@ -984,12 +1037,16 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
         val inSinhala = sinhala
         val prev = composePrev
+        val ac = if (wantCorrection() && literal !in keptWords) autoCorrect else null
         if (suggestExecutor.isShutdown) return
         suggestExecutor.execute {
             val boost = if (prev != null && prefs.prediction) predictionsFor(prev, 8) else emptyList()
-            val list = runCatching {
+            var list = runCatching {
                 if (inSinhala) s!!.sinhala(typed, boost = boost) else s!!.english(typed, boost = boost)
             }.getOrElse { listOf(literal) }
+            // What space will type goes first (in bold); what was typed stays next to it.
+            val fix = ac?.let { runCatching { if (inSinhala) it.sinhala(typed) else it.english(typed) }.getOrNull() }
+            if (fix != null && fix != literal) list = listOf(fix) + list.filter { it != fix }
             mainHandler.post {
                 // Only the newest lookup may change the strip.
                 if (generation != suggestGeneration || buffer.isEmpty()) return@post
