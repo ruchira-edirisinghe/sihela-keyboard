@@ -15,7 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * The strip above the keys. The සිං | EN language switch always sits on the left, followed by
+ * The strip above the keys. The EN | සිං language switch always sits on the left, followed by
  * any pinned tools (emoji), which stay put whatever else shows. After them come optional
  * "leading" chips (OTP code, recent clip) and then either the other tools (clipboard,
  * settings ...) or the word suggestions.
@@ -91,8 +91,8 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         scroll.addView(row, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
-        langSwitch.addView(langSi, LayoutParams(dp(42f), LayoutParams.MATCH_PARENT))
         langSwitch.addView(langEn, LayoutParams(dp(42f), LayoutParams.MATCH_PARENT))
+        langSwitch.addView(langSi, LayoutParams(dp(42f), LayoutParams.MATCH_PARENT))
         langSwitch.setPadding(dp(3f), dp(3f), dp(3f), dp(3f))
         // Each half picks its own language; tapping the side that is already on does nothing.
         // A click without a touch (TalkBack double-tap) toggles.
@@ -107,8 +107,8 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             val wantSinhala = when {
                 x < 0f -> !sinhala
                 else -> {
-                    val siOnLeft = langSwitch.layoutDirection == View.LAYOUT_DIRECTION_LTR
-                    (x < langSwitch.width / 2f) == siOnLeft
+                    val enOnLeft = langSwitch.layoutDirection == View.LAYOUT_DIRECTION_LTR
+                    (x < langSwitch.width / 2f) != enOnLeft
                 }
             }
             if (wantSinhala != sinhala) onLanguage?.invoke()
@@ -165,7 +165,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             cornerRadius = dp(17f).toFloat()
             setColor(theme.chip)
         }
-        for ((view, on) in listOf(langSi to sinhala, langEn to !sinhala)) {
+        for ((view, on) in listOf(langEn to !sinhala, langSi to sinhala)) {
             view.background = if (on) GradientDrawable().apply {
                 cornerRadius = dp(14f).toFloat()
                 colors = intArrayOf(theme.accent, theme.accentEnd)

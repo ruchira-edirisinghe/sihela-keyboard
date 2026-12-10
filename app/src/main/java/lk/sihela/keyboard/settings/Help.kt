@@ -40,7 +40,7 @@ private class Faq(val question: String, val answer: String, val action: String? 
 private val TYPING = listOf(
     Faq(
         "How do I switch between Sinhala and English?",
-        "Tap the සිං | EN switch at the top left of the keyboard. The highlighted side is the language you're typing. " +
+        "Tap the EN | සිං switch at the top left of the keyboard. The highlighted side is the language you're typing. " +
             "Each app remembers its own language, so WhatsApp can stay in Sinhala while Gmail stays in English.",
     ),
     Faq(
@@ -57,7 +57,7 @@ private val TYPING = listOf(
     ),
     Faq(
         "How do I switch to another keyboard?",
-        "Press and hold the සිං | EN switch. Android's keyboard list opens.",
+        "Press and hold the EN | සිං switch. Android's keyboard list opens.",
     ),
 )
 

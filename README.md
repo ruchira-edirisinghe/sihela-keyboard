@@ -18,7 +18,7 @@
 
 ---
 
-Type `kohomadha` and get **කොහොමද**. The සිං | EN switch at the top left flips to English. Codes from SMS, WhatsApp and email
+Type `kohomadha` and get **කොහොමද**. The EN | සිං switch at the top left flips to English. Codes from SMS, WhatsApp and email
 appear in the bar above the keys, ready to type with one tap. Pick a glass theme for light mode and another
 for dark mode, or put your own photo behind the keys.
 
@@ -65,7 +65,7 @@ GitHub, and you can switch it off.
   </tr>
   <tr>
     <td valign="top">
-      <h3>සිං | EN switch</h3>
+      <h3>EN | සිං switch</h3>
       The language switch sits at the top left of the keyboard. Each app remembers its own language.
       Press and hold it to pick another keyboard.
     </td>

@@ -79,7 +79,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
             AccentHeadline("Let's get you\n", "typing", align = androidx.compose.ui.text.style.TextAlign.Start, size = 30)
         } else {
             AccentHeadline("Type Sinhala the way\nit ", "sounds", align = androidx.compose.ui.text.style.TextAlign.Start, size = 30)
-            Soft("Singlish in, සිංහල out. Switch language with සිං | EN at the top left of the keyboard.")
+            Soft("Singlish in, සිංහල out. Switch language with EN | සිං at the top left of the keyboard.")
         }
 
         UpdateBanner { open(Screens.UPDATES) }

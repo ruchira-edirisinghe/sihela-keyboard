@@ -63,7 +63,7 @@ fun Onboarding(onDone: () -> Unit) {
                     }
                 }
                 when (page) {
-                    0 -> Intro("Your Sinhala keyboard\nfor ", "everything", "Type Singlish and get සිංහල as you go. The සිං | EN switch at the top flips to English.")
+                    0 -> Intro("Your Sinhala keyboard\nfor ", "everything", "Type Singlish and get සිංහල as you go. The EN | සිං switch at the top flips to English.")
                     1 -> Intro("OTP codes, right\nwhere you ", "type", "Codes from SMS, WhatsApp and email appear at the top of the keyboard. One tap types them in.")
                     else -> Intro("Make the keyboard\ntruly ", "yours", "Glass themes, colours, key shapes, your own photo and a one-handed mode.")
                 }

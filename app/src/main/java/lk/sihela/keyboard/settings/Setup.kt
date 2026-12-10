@@ -138,7 +138,7 @@ fun SetupScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
 
     ScreenFrame(
         if (setup.complete) "You're all " else "Set up in a\n", if (setup.complete) "set" else "minute",
-        subtitle = if (setup.complete) "Open any app and start typing. Tap සිං | EN at the top left of the keyboard to switch language."
+        subtitle = if (setup.complete) "Open any app and start typing. Tap EN | සිං at the top left of the keyboard to switch language."
         else "Two steps to start typing, two optional ones for OTP codes.",
         onBack = onBack,
     ) {
