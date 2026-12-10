@@ -60,6 +60,9 @@ class ClipboardPanel(
         buildBottom()
     }
 
+    /** "Clear" asks for a second tap within a few seconds, so one stray tap can't wipe the list. */
+    private var clearArmedAt = 0L
+
     private fun buildTopBar() {
         topBar.removeAllViews()
         topBar.addView(TextView(context).apply {
@@ -70,15 +73,25 @@ class ClipboardPanel(
             setPadding(dp(14f), 0, 0, 0)
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         if (history.all().any { !it.pinned }) {
+            val armed = android.os.SystemClock.uptimeMillis() - clearArmedAt < 3000
             topBar.addView(TextView(context).apply {
-                text = "Clear"
-                setTextColor(theme.accent)
+                text = if (armed) "Tap again to clear" else "Clear"
+                setTextColor(theme.label)
                 setTypeface(typeface, Typeface.BOLD)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 gravity = Gravity.CENTER
                 setPadding(dp(14f), 0, dp(14f), 0)
-                contentDescription = "Clear unpinned clips"
-                setOnClickListener { history.clearUnpinned(); refresh() }
+                contentDescription = if (armed) "Tap again to clear unpinned clips" else "Clear unpinned clips"
+                setOnClickListener {
+                    if (android.os.SystemClock.uptimeMillis() - clearArmedAt < 3000) {
+                        clearArmedAt = 0L
+                        history.clearUnpinned()
+                    } else {
+                        clearArmedAt = android.os.SystemClock.uptimeMillis()
+                        postDelayed({ if (clearArmedAt != 0L) buildTopBar() }, 3100)
+                    }
+                    refresh()
+                }
             }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         }
     }
@@ -126,7 +139,10 @@ class ClipboardPanel(
             ellipsize = TextUtils.TruncateAt.END
         })
         textCol.addView(TextView(context).apply {
-            text = (if (c.pinned) "Pinned · " else "") + DateUtils.getRelativeTimeSpanString(c.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+            val now = System.currentTimeMillis()
+            val age = if (now - c.time < 60_000) "Just now"
+            else DateUtils.getRelativeTimeSpanString(c.time, now, DateUtils.MINUTE_IN_MILLIS)
+            text = (if (c.pinned) "Pinned · " else "") + age
             setTextColor(theme.labelHint)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
         })
