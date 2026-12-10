@@ -499,7 +499,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         updateSuggestions()
         if (relayJob?.finished == true) showRelayResult()
         // Back from the microphone prompt: open the voice panel again if it was allowed.
-        if (MicPermissionActivity.pendingPackage == info.packageName) {
+        // (Only for a real text box: the prompt's own screen starts an input with no editor.)
+        if (MicPermissionActivity.pendingPackage == info.packageName && info.inputType != InputType.TYPE_NULL) {
             MicPermissionActivity.pendingPackage = null
             if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED && prefs.voiceTyping) {
                 showPanel(Icon.MIC)
@@ -531,7 +532,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
         // Back from the microphone prompt: the same.
         val mic = MicPermissionActivity.pendingPackage
-        if (mic != null && mic == attribute.packageName && Build.VERSION.SDK_INT >= 28) {
+        if (mic != null && mic == attribute.packageName && attribute.inputType != InputType.TYPE_NULL && Build.VERSION.SDK_INT >= 28) {
             mainHandler.postDelayed({ if (MicPermissionActivity.pendingPackage == mic && !isInputViewShown) requestShowSelf(0) }, 250)
         }
     }
