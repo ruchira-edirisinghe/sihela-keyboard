@@ -61,7 +61,11 @@ class KeyboardView(context: Context) : View(context) {
     var enterIcon: Icon = Icon.ENTER
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
-    private fun sp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
+    /** Text follows the phone's font size, but only up to 115%: the keys themselves don't grow. */
+    private fun sp(v: Float) = minOf(
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics),
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v * 1.15f, resources.displayMetrics),
+    )
 
     // Spacing follows the clean One UI look: compact, nearly square keys with clear air
     // between them, more between rows than between keys.
@@ -357,6 +361,8 @@ class KeyboardView(context: Context) : View(context) {
         val isEnter = key.code == Code.ENTER
         val base = when {
             isEnter -> theme.accent
+            // Shift on or locked is filled, so its state shows in every theme.
+            key.code == Code.SHIFT && shift != ShiftState.OFF -> withAlpha(theme.keyPressed, style.keyOpacity)
             key.isFunction -> withAlpha(theme.keyFunction, style.keyOpacity)
             key.code == '.'.code || key.code == ','.code ->
                 withAlpha(if (layout.kind == LayoutKind.ALPHA) theme.keyFunction else theme.key, style.keyOpacity)
@@ -400,12 +406,13 @@ class KeyboardView(context: Context) : View(context) {
             Code.DELETE -> Icons.draw(canvas, Icon.BACKSPACE, iconBox, fg, iconPaint)
             Code.ENTER -> {
                 val label = enterLabel
-                if (label != null) drawLabel(canvas, label, b.face, sp(15f) * style.labelScale, fg, bold = true)
+                if (label != null) drawLabel(canvas, label, b.face, fitSize(label, sp(15f) * style.labelScale, b.face.width() - dp(8f), true), fg, bold = true)
                 else Icons.draw(canvas, enterIcon, iconBox, fg, iconPaint)
             }
             Code.SPACE -> drawLabel(canvas, if (layout.kind == LayoutKind.PHONE) "␣" else spaceLabel, b.face, sp(13f) * style.labelScale, theme.labelHint)
             Code.LANG -> drawLabel(canvas, langLabel, b.face, sp(if (langLabel.length > 2) 15f else 16f) * style.labelScale, fg, bold = true)
-            Code.SYMBOLS, Code.ALPHA, Code.SYMBOLS2 -> drawLabel(canvas, key.label, b.face, sp(15f) * style.labelScale, fg, bold = true)
+            Code.SYMBOLS, Code.ALPHA, Code.SYMBOLS2 ->
+                drawLabel(canvas, key.label, b.face, fitSize(key.label, sp(15f) * style.labelScale, b.face.width() - dp(8f), true), fg, bold = true)
             else -> {
                 val isLetter = key.code in 'a'.code..'z'.code
                 val label = if (isLetter && shift != ShiftState.OFF) key.label.uppercase() else key.label
@@ -421,7 +428,7 @@ class KeyboardView(context: Context) : View(context) {
                     text.textSize = sp(10f) * style.labelScale.coerceAtMost(1.15f)
                     text.color = theme.labelHint
                     text.typeface = Typeface.DEFAULT
-                    canvas.drawText(hint, b.face.right - dp(7f), b.face.top + dp(12.5f), text)
+                    canvas.drawText(hint, b.face.right - dp(7f), b.face.top + minOf(dp(12.5f), b.face.height() * 0.34f), text)
                 }
             }
         }
@@ -458,6 +465,14 @@ class KeyboardView(context: Context) : View(context) {
         }
         val first = key.popup.firstOrNull() ?: return null
         return if (first.length == 1 && first[0].isDigit()) first else null
+    }
+
+    /** [size], or smaller so [label] fits in [maxWidth] ("Done", "Next" with large letters). */
+    private fun fitSize(label: String, size: Float, maxWidth: Float, bold: Boolean): Float {
+        text.textSize = size
+        text.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        val w = text.measureText(label)
+        return if (w <= maxWidth || w <= 0f) size else size * maxWidth / w
     }
 
     private fun drawLabel(canvas: Canvas, label: String, box: RectF, size: Float, color: Int, bold: Boolean = false) {

@@ -66,7 +66,7 @@ data class KeyboardTheme(
                 Glow(0.55f, 1.15f, 0.8f, c(0x90F2C2DE)),
             ),
             key = c(0xB8FFFFFF), keyFunction = c(0x70FFFFFF), keyPressed = c(0xFFDCD6F0), keyBorder = c(0xE6FFFFFF),
-            label = c(0xFF1A1A22), labelHint = c(0xFF8C889C),
+            label = c(0xFF1A1A22), labelHint = c(0xFF6E6A80),
             accent = c(0xFF141418), accentEnd = c(0xFF2A2A33), onAccent = c(0xFFFFFFFF),
             chip = c(0xC8FFFFFF), popup = c(0xFFFFFFFF), divider = c(0x1F000000), shadow = c(0x14301A60),
         )
@@ -167,7 +167,7 @@ data class KeyboardTheme(
             id = "classic_light", name = "Classic light", dark = false,
             bgTop = c(0xFFE9EBEF), bgBottom = c(0xFFE9EBEF), glows = emptyList(),
             key = c(0xFFFFFFFF), keyFunction = c(0xFFD5D8DE), keyPressed = c(0xFFBFC4CC), keyBorder = 0,
-            label = c(0xFF1B1C1F), labelHint = c(0xFF7A7F88),
+            label = c(0xFF1B1C1F), labelHint = c(0xFF62666E),
             accent = c(0xFF2A6AF5), accentEnd = c(0xFF2A6AF5), onAccent = c(0xFFFFFFFF),
             chip = c(0xFFFFFFFF), popup = c(0xFFFFFFFF), divider = c(0x22000000), shadow = c(0x33000000),
         )
