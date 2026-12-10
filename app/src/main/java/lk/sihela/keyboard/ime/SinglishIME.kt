@@ -64,6 +64,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var openPanel: View? = null
 
     private val background = Executors.newSingleThreadExecutor()
+    /** Suggestions are looked up off the main thread so a key press never waits for them. */
+    private val suggestExecutor = Executors.newSingleThreadExecutor()
+    private var suggestGeneration = 0
     @Volatile private var suggester: Suggester? = null
     private lateinit var userSi: UserWords
     private lateinit var userEn: UserWords
@@ -121,6 +124,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         mainHandler.removeCallbacksAndMessages(null)
         background.execute { userSi.save(); userEn.save() }
         background.shutdown()
+        suggestExecutor.shutdownNow()
         super.onDestroy()
     }
 
@@ -737,16 +741,31 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun updateSuggestions() {
         if (!::header.isInitialized) return
         refreshLeading()
+        val generation = ++suggestGeneration
         if (buffer.isEmpty()) { header.showToolbar(); return }
         val s = suggester
         val typed = buffer.toString()
-        val list = when {
+        val literal = rendered()
+        val now: List<String>? = when {
             password -> emptyList()
-            s == null -> listOf(rendered())
-            sinhala -> if (prefs.suggestions) s.sinhala(typed) else listOf(rendered())
-            englishSuggestions -> s.english(typed)
-            else -> emptyList()
+            s == null -> listOf(literal)
+            sinhala && !prefs.suggestions -> listOf(literal)
+            !sinhala && !englishSuggestions -> emptyList()
+            else -> null
         }
-        if (list.isEmpty()) header.showToolbar() else header.showSuggestions(list)
+        if (now != null) {
+            if (now.isEmpty()) header.showToolbar() else header.showSuggestions(now)
+            return
+        }
+        val inSinhala = sinhala
+        if (suggestExecutor.isShutdown) return
+        suggestExecutor.execute {
+            val list = runCatching { if (inSinhala) s!!.sinhala(typed) else s!!.english(typed) }.getOrElse { listOf(literal) }
+            mainHandler.post {
+                // Only the newest lookup may change the strip.
+                if (generation != suggestGeneration || buffer.isEmpty()) return@post
+                if (list.isEmpty()) header.showToolbar() else header.showSuggestions(list)
+            }
+        }
     }
 }
