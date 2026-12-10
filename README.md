@@ -9,6 +9,12 @@
   A Singlish keyboard for Android with OTP codes in the keyboard, emoji, clipboard history and glass themes.
 </p>
 
+> [!CAUTION]
+> **Android only, and it installs only with ADB.** සිhela reads incoming SMS to show OTP codes, which Google Play's
+> rules don't allow for a keyboard, so it isn't on Google Play. For the same reason Google Play Protect blocks the
+> APK when you open it on the phone. Install it from a computer with ADB, with **USB debugging** turned on in
+> Developer options. See [Install](#install). It doesn't work on iPhone.
+
 <p align="center">
   <a href="../../releases/latest"><img alt="Download the latest APK" src="https://img.shields.io/github/v/release/ruchira-edirisinghe/sihela-keyboard?label=download&style=for-the-badge&color=6D4AFF"></a>
   <img alt="Android 8.0 and newer" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white">
@@ -66,8 +72,8 @@ GitHub, and you can switch it off.
   <tr>
     <td valign="top">
       <h3>EN | සිං switch</h3>
-      The language switch sits at the top left of the keyboard. Each app remembers its own language.
-      Press and hold it to pick another keyboard.
+      The language switch sits at the top left of the keyboard, with the emoji button right next to it.
+      Each app remembers its own language. Press and hold the switch to pick another keyboard.
     </td>
     <td valign="top">
       <h3>🔄 Updates built in</h3>
@@ -128,37 +134,27 @@ text you send is the same, so the other person always sees their own phone's emo
 but **Your font** loads any colour emoji font file you have on the phone. The app checks that the font draws in
 colour and keeps it in its private storage.
 
- Keys keep a small fixed corner so the Sinhala
-hint in the corner of each key always fits.
+Keys keep a small fixed corner so the Sinhala hint in the corner of each key always fits.
 
 ## Install
 
-> [!IMPORTANT]
-> **"App blocked to protect your device"?** In some countries (Sri Lanka among them) Google Play Protect blocks
-> apps installed from a browser, messaging app or file manager when they ask for SMS or notification access.
-> සිhela needs both for OTP codes, so it is blocked there. Install it from a computer with ADB instead (below):
-> Play Protect doesn't block ADB installs.
-
-### From a computer (recommended)
+සිhela installs only with ADB from a computer. It isn't on Google Play, because Google Play's rules don't let a
+keyboard read SMS for OTP codes, and Google Play Protect blocks the APK when you open it on the phone
+("App blocked to protect your device"). Play Protect doesn't block ADB installs.
 
 1. On the phone, turn on **Developer options** (Settings → About phone → Software information → tap
    **Build number** seven times), then turn on **USB debugging** in Developer options.
    On Samsung, turn off **Auto Blocker** first (Settings → Security and privacy → Auto Blocker).
-2. Download the APK (`sihela-v1.3.0.apk`) from the [latest release](../../releases/latest) to the computer,
+2. Download the APK (`sihela-v1.4.0.apk`) from the [latest release](../../releases/latest) to the computer,
    and install [Android platform tools](https://developer.android.com/tools/releases/platform-tools) for `adb`.
 3. Connect the phone with a USB cable, allow USB debugging when the phone asks, and run:
 
    ```sh
-   adb install -r sihela-v1.3.0.apk
+   adb install -r sihela-v1.4.0.apk
    ```
 
-   ADB installs are also not treated as "restricted", so SMS and notification access can be allowed straight away.
-
-### On the phone only
-
-Download the APK from the [latest release](../../releases/latest) and open it. If Play Protect blocks it, use the
-computer method above. Where it isn't blocked, Android treats the app as "restricted": if it refuses SMS or
-notification access, open **App info → ⋮ → Allow restricted settings** and try again.
+   ADB installs are not treated as "restricted", so SMS and notification access can be allowed straight away.
+   You can turn USB debugging off again afterwards.
 
 ### After installing
 
@@ -173,7 +169,7 @@ with the release and opens Android's install screen. The first time, Android ask
 සිhela. Switch automatic checks off, or check by hand, under **Updates and about**.
 
 Version 1.0.0 has no update check, so if you have it, install the latest version from the release page once.
-If Play Protect ever blocks an in-app update, install the new APK with `adb install -r` as above; your settings are kept.
+If Play Protect blocks an in-app update, install the new APK with `adb install -r` as above; your settings are kept.
 
 ## OTP codes on Android 15 and newer
 
