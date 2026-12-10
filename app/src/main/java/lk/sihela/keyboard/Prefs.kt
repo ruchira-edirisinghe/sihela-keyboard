@@ -8,6 +8,12 @@ import androidx.core.content.edit
 class Prefs(context: Context) {
     val sp: SharedPreferences = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    /** A stored number kept to the range its slider allows (a bad backup can't break the layout). */
+    private fun float(key: String, default: Float, min: Float, max: Float): Float {
+        val v = sp.getFloat(key, default)
+        return if (v.isNaN()) default else v.coerceIn(min, max)
+    }
+
     /** The intro pages were seen (or skipped). */
     var onboardingDone: Boolean
         get() = sp.getBoolean("onboarding_done", false)
@@ -87,7 +93,7 @@ class Prefs(context: Context) {
         set(v) = sp.edit { putBoolean("vibrate", v) }
     /** Key vibration strength: 0 light, 1 medium, 2 strong. */
     var vibrationStrength: Int
-        get() = sp.getInt("vibration_strength", 1)
+        get() = sp.getInt("vibration_strength", 1).coerceIn(0, 2)
         set(v) = sp.edit { putInt("vibration_strength", v) }
     var sound: Boolean
         get() = sp.getBoolean("sound", false)
@@ -97,7 +103,7 @@ class Prefs(context: Context) {
         get() = sp.getString("sound_pack", "system") ?: "system"
         set(v) = sp.edit { putString("sound_pack", v) }
     var soundVolume: Float
-        get() = sp.getFloat("sound_volume", 0.6f).coerceIn(0.05f, 1f)
+        get() = float("sound_volume", 0.6f, 0.05f, 1f)
         set(v) = sp.edit { putFloat("sound_volume", v.coerceIn(0.05f, 1f)) }
     /** How long a key is held before its long-press options open, in ms. */
     var longPressMs: Int
@@ -105,14 +111,14 @@ class Prefs(context: Context) {
         set(v) = sp.edit { putInt("long_press_ms", v.coerceIn(200, 800)) }
     /** How far a finger slides before it counts as a swipe: 1 is normal, higher reacts sooner. */
     var swipeSensitivity: Float
-        get() = sp.getFloat("swipe_sensitivity", 1f).coerceIn(0.5f, 1.5f)
+        get() = float("swipe_sensitivity", 1f, 0.5f, 1.5f)
         set(v) = sp.edit { putFloat("swipe_sensitivity", v.coerceIn(0.5f, 1.5f)) }
     var keyPreview: Boolean
         get() = sp.getBoolean("preview", true)
         set(v) = sp.edit { putBoolean("preview", v) }
     /** Keyboard height multiplier, 0.8 – 1.3. */
     var heightScale: Float
-        get() = sp.getFloat("height", 1f)
+        get() = float("height", 1f, 0.8f, 1.3f)
         set(v) = sp.edit { putFloat("height", v) }
     /** "system", "light" or "dark". */
     var theme: String
@@ -132,11 +138,11 @@ class Prefs(context: Context) {
         set(v) = sp.edit { putInt("accent", v) }
     /** Space between keys, 0.4 – 1.8 × the default. */
     var keyGap: Float
-        get() = sp.getFloat("key_gap", 1f)
+        get() = float("key_gap", 1f, 0.4f, 1.8f)
         set(v) = sp.edit { putFloat("key_gap", v) }
     /** Key label size, 0.8 – 1.3 × the default. */
     var labelScale: Float
-        get() = sp.getFloat("label_scale", 1f)
+        get() = float("label_scale", 1f, 0.8f, 1.3f)
         set(v) = sp.edit { putFloat("label_scale", v) }
     var keyShadows: Boolean
         get() = sp.getBoolean("key_shadows", true)
@@ -149,11 +155,11 @@ class Prefs(context: Context) {
         set(v) = sp.edit { putBoolean("photo_bg", v) }
     /** Dim layer over the photo, 0 – 0.8. */
     var photoDim: Float
-        get() = sp.getFloat("photo_dim", 0.35f)
+        get() = float("photo_dim", 0.35f, 0f, 0.8f)
         set(v) = sp.edit { putFloat("photo_dim", v) }
     /** Key opacity over a photo, 0.2 – 1. */
     var keyOpacity: Float
-        get() = sp.getFloat("key_opacity", 0.7f)
+        get() = float("key_opacity", 0.7f, 0.2f, 1f)
         set(v) = sp.edit { putFloat("key_opacity", v) }
     /** How emoji look in the emoji panel: "system", "twemoji", "noto" or "custom" (see EmojiStyle). */
     var emojiStyle: String
@@ -161,11 +167,11 @@ class Prefs(context: Context) {
         set(v) = sp.edit { putString("emoji_style", v) }
     /** 0 = off, 1 = left, 2 = right. */
     var oneHanded: Int
-        get() = sp.getInt("one_handed", 0)
+        get() = sp.getInt("one_handed", 0).coerceIn(0, 2)
         set(v) = sp.edit { putInt("one_handed", v) }
     /** Extra space under the keys in dp, 0 – 40. */
     var bottomPadding: Float
-        get() = sp.getFloat("bottom_padding", 0f)
+        get() = float("bottom_padding", 0f, 0f, 40f)
         set(v) = sp.edit { putFloat("bottom_padding", v) }
 
     /** Key colour, 0 = the theme's own. */
@@ -174,7 +180,7 @@ class Prefs(context: Context) {
         set(v) = sp.edit { putInt("key_color", v) }
     /** Key width inside its slot, 0.8 – 1.1. */
     var keyWidth: Float
-        get() = sp.getFloat("key_width", 1f)
+        get() = float("key_width", 1f, 0.8f, 1.1f)
         set(v) = sp.edit { putFloat("key_width", v) }
 
     fun resetLook() = sp.edit {
@@ -197,7 +203,7 @@ class Prefs(context: Context) {
         set(v) = sp.edit { putBoolean("clip_history", v) }
     /** How long unpinned clips are kept, in hours. */
     var clipRetentionHours: Int
-        get() = sp.getInt("clip_retention_h", 24)
+        get() = sp.getInt("clip_retention_h", 24).coerceIn(1, 168)
         set(v) = sp.edit { putInt("clip_retention_h", v) }
 
     // OTP

@@ -41,6 +41,34 @@ object Backup {
     /** Not carried over: they belong to this phone (the photo itself isn't in the file). */
     private val SKIP = setOf("last_update_check", "photo_bg")
 
+    /**
+     * The settings a backup may set, with their type: b(oolean), i(nt), f(loat) or s(tring).
+     * Anything else in a file (unknown keys, wrong types) is skipped, so a damaged or crafted
+     * backup can't plant values the keyboard would crash on.
+     */
+    private val KINDS: Map<String, String> = buildMap {
+        listOf(
+            "onboarding_done", "otp_setup_skipped", "auto_update_check", "sinhala_default", "per_app_lang", "hints",
+            "number_row", "suggestions", "learn_words", "auto_caps", "double_space", "prediction", "autocorrect",
+            "delete_swipe", "voice_typing", "swipe_typing", "smart_punctuation", "vibrate", "sound", "preview",
+            "key_shadows", "bold_labels", "ai_tools", "clip_history", "otp_sms", "otp_notif", "otp_clip", "otp_cleanup",
+        ).forEach { put(it, "b") }
+        listOf("vibration_strength", "long_press_ms", "accent", "one_handed", "key_color", "clip_retention_h").forEach { put(it, "i") }
+        listOf(
+            "sound_volume", "swipe_sensitivity", "height", "key_gap", "label_scale", "photo_dim", "key_opacity",
+            "bottom_padding", "key_width",
+        ).forEach { put(it, "f") }
+        listOf("sinhala_layout", "sound_pack", "theme", "theme_light", "theme_dark", "emoji_style", "recent_emoji").forEach { put(it, "s") }
+    }
+
+    /** The type a backup may give [key], or null if it isn't one to restore. */
+    internal fun kindOf(key: String): String? = when {
+        key in SKIP -> null
+        key.startsWith("lang_") && key.length in 6..160 -> "b"
+        key.startsWith("tone_") && key.length in 6..40 -> "s"
+        else -> KINDS[key]
+    }
+
     class Counts(val settings: Int, val words: Int, val pairs: Int)
 
     fun fileName(): String = "sihela-backup-" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) + ".json"
@@ -58,7 +86,7 @@ object Backup {
         val settings = JSONObject()
         var n = 0
         for ((k, v) in Prefs(ctx).sp.all) {
-            if (k in SKIP || v == null) continue
+            if (v == null || kindOf(k) == null) continue
             val entry = JSONObject()
             when (v) {
                 is Boolean -> entry.put("b", v)
@@ -110,19 +138,19 @@ object Backup {
         val editor = Prefs(ctx).sp.edit()
         var n = 0
         for (k in settings.keys()) {
-            if (k in SKIP) continue
+            val kind = kindOf(k) ?: continue
             val e = settings.optJSONObject(k) ?: continue
-            when {
-                e.has("b") -> editor.putBoolean(k, e.getBoolean("b"))
-                e.has("i") -> editor.putInt(k, e.getInt("i"))
-                e.has("l") -> editor.putLong(k, e.getLong("l"))
-                e.has("f") -> editor.putFloat(k, e.getDouble("f").toFloat())
-                e.has("s") -> editor.putString(k, e.getString("s"))
-                e.has("ss") -> {
-                    val a = e.getJSONArray("ss")
-                    editor.putStringSet(k, (0 until a.length()).map { a.getString(it) }.toSet())
+            if (!e.has(kind)) continue
+            val v = e.get(kind)
+            when (kind) {
+                "b" -> editor.putBoolean(k, v as? Boolean ?: continue)
+                "i" -> editor.putInt(k, (v as? Int) ?: continue)
+                "f" -> {
+                    val f = (v as? Number)?.toFloat() ?: continue
+                    if (f.isNaN() || f.isInfinite()) continue
+                    editor.putFloat(k, f)
                 }
-                else -> continue
+                "s" -> editor.putString(k, (v as? String)?.takeIf { it.length <= 4000 } ?: continue)
             }
             n++
         }
