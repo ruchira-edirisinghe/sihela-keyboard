@@ -120,7 +120,7 @@ private fun SettingsScreen(tick: Int) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("Singlish Keyboard", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("හෙළtype", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(
                 "Type Sinhala in Singlish, with OTP codes, emoji and clipboard. Everything stays on this phone: the app has no internet access.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -237,10 +237,10 @@ private fun SetupCard(tick: Int) {
     }
 
     Section("Setup") {
-        StepRow(enabled, "1. Turn on the keyboard", "In Android's keyboard list, switch on Singlish Keyboard.", if (enabled) "Open" else "Turn on") {
+        StepRow(enabled, "1. Turn on the keyboard", "In Android's keyboard list, switch on හෙළtype.", if (enabled) "Open" else "Turn on") {
             SetupState.openKeyboardSettings(ctx)
         }
-        StepRow(selected, "2. Choose it", "Make Singlish Keyboard the keyboard you type with.", "Choose") {
+        StepRow(selected, "2. Choose it", "Make හෙළtype the keyboard you type with.", "Choose") {
             SetupState.showKeyboardPicker(ctx)
         }
         StepRow(sms, "3. OTP codes from SMS", "Reads incoming SMS on the phone to find codes.", if (sms) null else "Allow") {

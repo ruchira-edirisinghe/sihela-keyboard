@@ -88,7 +88,7 @@ class ClipboardPanel(
         val clips = history.all()
         if (clips.isEmpty() || !prefs.clipboardHistory) {
             list.addView(TextView(context).apply {
-                text = if (!prefs.clipboardHistory) "Clipboard history is off. Turn it on in Singlish Keyboard settings."
+                text = if (!prefs.clipboardHistory) "Clipboard history is off. Turn it on in හෙළtype settings."
                 else "Text you copy will show here.\nPin a clip to keep it; others are removed after ${retentionText()}."
                 setTextColor(theme.labelHint)
                 gravity = Gravity.CENTER
