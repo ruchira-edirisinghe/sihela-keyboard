@@ -15,10 +15,15 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * The strip above the keys. The EN | සිං language switch always sits on the left, followed by
- * any pinned tools (emoji), which stay put whatever else shows. After them come optional
- * "leading" chips (OTP code, recent clip) and then either the other tools (clipboard,
- * settings ...) or the word suggestions.
+ * The strip above the keys, which works like Gboard's and Samsung's.
+ *
+ * With nothing to offer it is a toolbar: the EN | සිං switch, the pinned tools (emoji), the
+ * other tools (clipboard, settings ...) and the hide arrow.
+ *
+ * When there is something to offer (word suggestions, next-word predictions, an OTP code or a
+ * fresh copy to paste) the tools step aside so it gets the whole strip: the language switch
+ * shrinks to the language in use and the tools fold into one button, which brings them back
+ * until there is something new to show. Suggestions share the width evenly.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class HeaderBar(context: Context) : LinearLayout(context) {
@@ -84,8 +89,13 @@ class HeaderBar(context: Context) : LinearLayout(context) {
     private var tools: List<Tool> = emptyList()
     private var leading: List<Chip> = emptyList()
     private var words: List<String> = emptyList()
-    /** [words] are next-word predictions: none in bold; the hide button stays. */
+    /** [words] are next-word predictions: none in bold. */
     private var predictive = false
+    /** The tools were brought back over the suggestions with the tools button. */
+    private var toolsExpanded = false
+    /** Whether the strip was folded at the last rebuild, to fade in on a change. */
+    private var wasFolded = false
+    private val expandButton = ImageView(context)
     /** Toolbar icons highlighted as "open" (e.g. emoji panel showing). */
     private var activeTool: Icon? = null
 
@@ -107,7 +117,8 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             langTouchX = -1f
             if (!langEnabled) return@setOnClickListener
             val wantSinhala = when {
-                x < 0f -> !sinhala
+                // Folded to one language (or no touch, e.g. TalkBack): a tap switches.
+                x < 0f || langCompact -> !sinhala
                 else -> {
                     val enOnLeft = langSwitch.layoutDirection == View.LAYOUT_DIRECTION_LTR
                     (x < langSwitch.width / 2f) != enOnLeft
@@ -118,6 +129,12 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         langSwitch.setOnLongClickListener { onLanguageLongPress?.invoke(); onLanguageLongPress != null }
         addView(langSwitch, LayoutParams(LayoutParams.WRAP_CONTENT, dp(34f)).apply { marginStart = dp(8f); marginEnd = dp(2f) })
         addView(pinnedBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+        expandButton.setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
+        expandButton.setOnClickListener {
+            toolsExpanded = !toolsExpanded
+            rebuild()
+        }
+        addView(expandButton, LayoutParams(dp(44f), LayoutParams.MATCH_PARENT))
         addView(scroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         addView(toolsBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         hideButton.setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
@@ -129,33 +146,27 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     val heightPx: Int get() = dp(46f)
 
-    /**
-     * On a narrow screen a chip may not fit beside the tools. Then the tools step aside, the
-     * first ones first, so the settings button next to hide is the last to go.
-     */
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        if (words.isNotEmpty() || leading.isEmpty()) return
-        var i = 0
-        while (i < toolsBox.childCount && row.measuredWidth > scroll.measuredWidth) {
-            toolsBox.getChildAt(i).visibility = View.GONE
-            i++
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        }
-    }
-
     fun setTools(list: List<Tool>) { tools = list; rebuild() }
 
     fun setActiveTool(icon: Icon?) { activeTool = icon; rebuild() }
 
-    fun setLeading(chips: List<Chip>) { leading = chips; rebuild() }
+    fun setLeading(chips: List<Chip>) {
+        // A new code or copy is something new to show: fold the tools away again.
+        if (chips.map { it.text } != leading.map { it.text } && chips.isNotEmpty()) toolsExpanded = false
+        leading = chips
+        rebuild()
+    }
 
-    fun showSuggestions(list: List<String>) { words = list; predictive = false; rebuild() }
+    fun showSuggestions(list: List<String>) {
+        if (list.isNotEmpty()) toolsExpanded = false
+        words = list; predictive = false; rebuild()
+    }
 
     /** Words that may come next, in place of the tools (the hide button stays). */
     fun showPredictions(list: List<String>) {
         if (list.isEmpty()) { showToolbar(); return }
         if (predictive && words == list) return
+        toolsExpanded = false
         words = list; predictive = true; rebuild()
     }
 
@@ -196,6 +207,8 @@ class HeaderBar(context: Context) : LinearLayout(context) {
                 orientation = GradientDrawable.Orientation.LEFT_RIGHT
             } else null
             view.setTextColor(if (on) theme.onAccent else theme.labelHint)
+            // Folded strip: only the language in use shows; a tap switches.
+            view.visibility = if (langCompact && !on) View.GONE else View.VISIBLE
         }
         langSwitch.contentDescription = when {
             !langEnabled -> "Typing English. This field only takes English."
@@ -212,21 +225,50 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         rebuild()
     }
 
+    /** The switch shows only the language in use (the strip is folded). */
+    private var langCompact = false
+
     private fun rebuild() {
         row.removeAllViews()
         toolsBox.removeAllViews()
         pinnedBox.removeAllViews()
+        val hasContent = words.isNotEmpty() || leading.isNotEmpty()
+        // A panel is open (emoji, clipboard ...): its button must stay visible to close it.
+        if (activeTool != null) toolsExpanded = false
+        val showTools = !hasContent || toolsExpanded || activeTool != null
+        val folded = hasContent && !showTools
+
         tools.filter { it.pinned }.forEach { pinnedBox.addView(toolView(it)) }
-        leading.forEach { row.addView(chipView(it)) }
-        val toolbar = words.isEmpty()
-        if (toolbar) tools.filterNot { it.pinned }.forEach { toolsBox.addView(toolView(it)) }
-        words.forEachIndexed { i, w ->
-            if (i > 0 || leading.isNotEmpty()) row.addView(divider())
-            row.addView(wordView(i, w))
+        if (showTools) tools.filterNot { it.pinned }.forEach { toolsBox.addView(toolView(it)) }
+        if (!showTools) {
+            leading.forEach { row.addView(chipView(it)) }
+            words.forEachIndexed { i, w ->
+                if (i > 0 || leading.isNotEmpty()) row.addView(divider())
+                row.addView(wordView(i, w))
+            }
         }
-        hideButton.visibility = if (toolbar || predictive) View.VISIBLE else View.GONE
-        toolsBox.visibility = if (toolbar) View.VISIBLE else View.GONE
+        pinnedBox.visibility = if (folded) View.GONE else View.VISIBLE
+        toolsBox.visibility = if (showTools) View.VISIBLE else View.GONE
+        hideButton.visibility = if (folded) View.GONE else View.VISIBLE
+        // The tools button: folds the tools away (or brings them back) while there's something to show.
+        expandButton.visibility = if (hasContent && activeTool == null) View.VISIBLE else View.GONE
+        expandButton.setImageDrawable(IconDrawable(Icon.APPS, theme.label))
+        expandButton.background = if (toolsExpanded) GradientDrawable().apply {
+            cornerRadius = dp(16.5f).toFloat()
+            setColor(theme.chip)
+        } else null
+        expandButton.contentDescription = if (toolsExpanded) "Show suggestions" else "Show tools"
+        if (langCompact != folded) { langCompact = folded; styleLanguageSwitch() }
         scroll.scrollTo(0, 0)
+        if (folded != wasFolded) {
+            // A quick fade as the strip changes between tools and suggestions (only on screen).
+            wasFolded = folded
+            if (isAttachedToWindow && isShown)
+            for (v in listOf(scroll, toolsBox, langSwitch)) {
+                v.alpha = 0f
+                v.animate().alpha(if (v === langSwitch && !langEnabled) 0.4f else 1f).setDuration(140).start()
+            }
+        }
     }
 
     private fun toolView(t: Tool): View = ImageView(context).apply {
@@ -252,10 +294,12 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         if (index == 0 && !predictive) setTypeface(typeface, Typeface.BOLD)
         gravity = Gravity.CENTER
         maxLines = 1
-        setPadding(dp(14f), 0, dp(14f), 0)
-        minWidth = dp(if (predictive) 48f else 64f)
+        setPadding(dp(12f), 0, dp(12f), 0)
+        minWidth = dp(56f)
+        ellipsize = TextUtils.TruncateAt.END
         setOnClickListener { onSuggestion?.invoke(index, w) }
-        layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
+        // Few words share the strip evenly; more than fit scroll sideways.
+        layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT, 1f)
     }
 
     private fun divider(): View = View(context).apply {
@@ -276,8 +320,8 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             contentDescription = c.description
             setOnClickListener { c.onClick() }
         }
-        val tight = words.isEmpty() && tools.any { !it.pinned }
-        // Short on room next to the tools: drop the icon, the code itself says enough.
+        val tight = words.isNotEmpty()
+        // Sharing the strip with suggestions: drop the icon, the code itself says enough.
         if (c.icon != null && !(tight && c.shortText != null)) {
             box.addView(ImageView(context).apply { setImageDrawable(IconDrawable(c.icon, fg)) }, LayoutParams(dp(18f), dp(18f)).apply { marginEnd = dp(6f) })
         }

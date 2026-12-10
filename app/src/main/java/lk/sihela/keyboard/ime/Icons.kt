@@ -8,7 +8,7 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 
-enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE, KEYBOARD, CHECK, BOOK, TEXT, GLOBE, SPARKLE, SUMMARY, MIC, SAVE }
+enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE, KEYBOARD, CHECK, BOOK, TEXT, GLOBE, SPARKLE, SUMMARY, MIC, SAVE, APPS }
 
 /** Draws simple line icons on a 24×24 grid, scaled into any rect. No image assets needed. */
 object Icons {
@@ -190,6 +190,13 @@ object Icons {
                 star(10f, 13.5f, 7.5f)
                 paint.style = Paint.Style.FILL_AND_STROKE
                 star(18.5f, 5.5f, 3f)
+            }
+            Icon.APPS -> {
+                // Four rounded squares: "the tools".
+                for ((x, y) in listOf(4f to 4f, 13.5f to 4f, 4f to 13.5f, 13.5f to 13.5f)) {
+                    rect.set(x, y, x + 6.5f, y + 6.5f)
+                    canvas.drawRoundRect(rect, 1.8f, 1.8f, paint)
+                }
             }
             Icon.SAVE -> {
                 canvas.drawLine(12f, 3.5f, 12f, 14.5f, paint)
