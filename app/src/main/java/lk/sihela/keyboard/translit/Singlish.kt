@@ -6,7 +6,7 @@ package lk.sihela.keyboard.translit
  * The scheme is the common phonetic one: `ka` → ක, `kaa` → කා, `k` → ක්, `t` → ට and `th` → ත,
  * `d` → ඩ and `dh` → ද, a second h for the aspirated letter (`thh` → ථ, `dhh` → ධ), capitals for the
  * "heavier" letters (`T` → ඨ, `D` → ඪ, `N` → ණ, `L` → ළ, `Sh` → ෂ ...), `ee` → ේ (`adee` → අඩේ),
- * `ii` → ී and `ai` → යි (`karai` → කරයි).
+ * `ii` → ී, `yi` → යි (`karayi` → කරයි), `ai` → ෛ (`karai` → කරෛ) and `Ai` → ඇයි.
  * Yansaya (ක්‍ය) and rakaransaya (ක්‍ර) are added automatically when `y` or `r` follows a consonant.
  *
  * Pure Kotlin (no Android types) so it is unit tested on the JVM. To change how a key sequence
@@ -32,9 +32,11 @@ object Singlish {
         v(listOf("e"), "එ", "ෙ")
         // "ee" is ේ, as in nee (නේ), mee (මේ) and eeka (ඒක). The long i is "ii".
         v(listOf("ee", "ea", "ei", "E"), "ඒ", "ේ")
-        // "ai" is the everyday -යි ending: karai (කරයි), lassanai (ලස්සනයි), aiyaa (අයියා).
-        v(listOf("ai"), "අයි", "යි")
-        v(listOf("Ai", "AI"), "ඓ", "ෛ")
+        // "ai" is ෛ (karai → කරෛ, vaidhya → වෛද්‍ය). The everyday -යි ending is "yi", which needs no
+        // rule: karayi → කරයි, lassanayi → ලස්සනයි, ayiyaa → අයියා.
+        v(listOf("ai"), "ඓ", "ෛ")
+        // "Ai" is ඇ with -යි: Ai → ඇයි (why), kAi → කැයි.
+        v(listOf("Ai", "AI"), "ඇයි", "ැයි")
         v(listOf("o"), "ඔ", "ො")
         v(listOf("oo", "oe", "O"), "ඕ", "ෝ")
         v(listOf("au"), "ඖ", "ෞ")

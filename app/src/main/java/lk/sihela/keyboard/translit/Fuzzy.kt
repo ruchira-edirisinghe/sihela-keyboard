@@ -21,12 +21,14 @@ object Fuzzy {
 
     private val independentVowelKey: Map<Char, String> = buildMap {
         fun m(chars: String, key: String) = chars.forEach { put(it, key) }
-        m("අආඇඈ", "a"); m("ඉඊ", "i"); m("උඌ", "u"); m("එඒඓ", "e"); m("ඔඕඖ", "o"); m("ඍඎ", "ru")
+        m("අආඇඈ", "a"); m("ඉඊ", "i"); m("උඌ", "u"); m("එඒ", "e"); m("ඔඕඖ", "o"); m("ඍඎ", "ru")
+        // ඓ / ෛ sound like -ayi, so "vaidya" finds වෛද්‍ය too and "karai" (typed out of habit) still finds කරයි.
+        m("ඓ", "ayi")
     }
 
     private val vowelSignKey: Map<Char, String> = buildMap {
         fun m(chars: String, key: String) = chars.forEach { put(it, key) }
-        m("ාැෑ", "a"); m("ිී", "i"); m("ුූ", "u"); m("ෙේෛ", "e"); m("ොෝෞ", "o"); m("ෘෲ", "ru")
+        m("ාැෑ", "a"); m("ිී", "i"); m("ුූ", "u"); m("ෙේ", "e"); m("ෛ", "ayi"); m("ොෝෞ", "o"); m("ෘෲ", "ru")
     }
 
     /** Key for a Sinhala word, e.g. "කොහොමද" → "kohomada". */

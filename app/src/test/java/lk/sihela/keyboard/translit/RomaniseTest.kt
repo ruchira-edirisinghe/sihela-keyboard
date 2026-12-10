@@ -8,7 +8,7 @@ class RomaniseTest {
     @Test fun everydayWords() {
         assertEquals(listOf("mama"), Romanise.toLatin("මම"))
         assertEquals(listOf("sinhala"), Romanise.toLatin("සිංහල"))
-        assertEquals(listOf("lassanai", "lassanayi"), Romanise.toLatin("ලස්සනයි"))
+        assertEquals(listOf("lassanayi", "lassanai"), Romanise.toLatin("ලස්සනයි"))
         assertEquals(listOf("kohomadha", "kohomada"), Romanise.toLatin("කොහොමද"))
         assertEquals(listOf("gedhara", "gedara"), Romanise.toLatin("ගෙදර"))
         assertEquals(listOf("api"), Romanise.toLatin("අපි"))

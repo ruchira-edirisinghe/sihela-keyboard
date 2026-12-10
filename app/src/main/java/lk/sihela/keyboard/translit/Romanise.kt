@@ -3,7 +3,7 @@ package lk.sihela.keyboard.translit
 /**
  * Sinhala back to the Singlish letters someone would type for it, in lower case, for swipe
  * typing (a swipe can't show capitals). Some letters are typed more than one way (ත as th or t,
- * ද as dh or d, ව as w or v, -යි as ai), so a word can have a few spellings.
+ * ද as dh or d, ව as w or v, -යි as yi or i), so a word can have a few spellings.
  */
 object Romanise {
     private val CONSONANTS: Map<Char, List<String>> = mapOf(
@@ -46,9 +46,9 @@ object Romanise {
             when {
                 cons != null -> {
                     val next = word.getOrNull(i + 1)
-                    // -යි after a vowel is typed "ai" (karai), or "ayi".
+                    // -යි after a vowel is typed "yi" (karayi); a swipe through just "ai" counts too.
                     if (c == 'ය' && next == 'ි' && i > 0 && out.all { it.endsWith("a") }) {
-                        add(listOf("i", "yi"))
+                        add(listOf("yi", "i"))
                         i += 2
                         continue
                     }

@@ -47,6 +47,8 @@ class SuggesterTest {
     }
 
     @Test fun aiEndingFindsWord() {
+        assertTrue(suggester().sinhala("karayi").toString(), "කරයි" in suggester().sinhala("karayi"))
+        // Typed the old way ("ai" is now ෛ): the -යි word is still offered.
         assertTrue(suggester().sinhala("karai").toString(), "කරයි" in suggester().sinhala("karai"))
     }
 

@@ -22,8 +22,8 @@ class SinglishTest {
         assertEquals("කෝ", t("koo"))
         assertEquals("කැ", t("kA"))
         assertEquals("කෑ", t("kae"))
-        assertEquals("කයි", t("kai"))
-        assertEquals("කෛ", t("kAi"))
+        assertEquals("කෛ", t("kai"))
+        assertEquals("කැයි", t("kAi"))
         assertEquals("කෞ", t("kau"))
         assertEquals("කෘ", t("kRu"))
     }
@@ -80,12 +80,15 @@ class SinglishTest {
         assertEquals("ඒක", t("eeka"))
         assertEquals("ඊයේ", t("iiyee"))
         assertEquals("කෝ", t("koo"))
-        assertEquals("කරයි", t("karai"))
-        assertEquals("ලස්සනයි", t("lassanai"))
-        assertEquals("අයියා", t("aiyaa"))
+        // -යි is "yi"; "ai" is ෛ; "Ai" is ඇයි.
+        assertEquals("කරයි", t("karayi"))
+        assertEquals("ලස්සනයි", t("lassanayi"))
+        assertEquals("අයියා", t("ayiyaa"))
         assertEquals("ඇයි", t("Ayi"))
-        assertEquals("අයි", t("ai"))
-        assertEquals("ඓ", t("Ai"))
+        assertEquals("ඇයි", t("Ai"))
+        assertEquals("ඓ", t("ai"))
+        assertEquals("කරෛ", t("karai"))
+        assertEquals("වෛද්‍ය", t("vaidhya"))
         assertEquals("පක්ෂය", t("pakshaya"))
     }
 

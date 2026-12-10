@@ -356,7 +356,7 @@ fun GuideScreen(onBack: () -> Unit) {
     ) {
         SectionLabel("Examples")
         Glass(Modifier.fillMaxWidth(), padding = 16.dp) {
-            listOf("kohomadha" to "කොහොමද", "hari nee" to "හරි නේ", "adee" to "අඩේ", "dhayanna" to "දයන්න", "gedhara" to "ගෙදර", "karai" to "කරයි", "mee" to "මේ",
+            listOf("kohomadha" to "කොහොමද", "hari nee" to "හරි නේ", "adee" to "අඩේ", "dhayanna" to "දයන්න", "gedhara" to "ගෙදර", "karayi" to "කරයි", "mee" to "මේ",
                 "eeka" to "ඒක", "lassana" to "ලස්සන", "laxkaava" to "ලංකාව", "sthuuthiyi" to "ස්තූතියි")
                 .forEach { (k, v) -> GuideRow(k, v) }
         }
