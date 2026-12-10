@@ -17,6 +17,9 @@ class UpdaterTest {
         assertFalse(Updater.isNewer("1.0.0", "1.0.0"))
         assertFalse(Updater.isNewer("v1.0.0", "1.0"))
         assertFalse(Updater.isNewer("0.9.9", "1.0.0"))
+        assertFalse(Updater.isNewer("1.4.0-beta.2", "1.4.0"))
+        assertTrue(Updater.isNewer("1.4.0", "1.4.0-beta.2"))
+        assertTrue(Updater.isNewer("1.4.1-beta.1", "1.4.0"))
     }
 
     @Test fun notesLoseMarkdown() {

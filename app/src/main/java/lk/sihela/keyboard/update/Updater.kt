@@ -369,15 +369,17 @@ object Updater {
 
     /** True when [latest] is a higher version than [current] ("1.10.0" > "1.9.2"). */
     fun isNewer(latest: String, current: String): Boolean {
-        fun parts(v: String) = v.removePrefix("v").split('.', '-', '+').map { it.toIntOrNull() ?: 0 }
-        val a = parts(latest)
-        val b = parts(current)
+        fun core(v: String) = v.removePrefix("v").substringBefore('+')
+        fun numbers(v: String) = core(v).substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        val a = numbers(latest)
+        val b = numbers(current)
         for (i in 0 until maxOf(a.size, b.size)) {
             val x = a.getOrElse(i) { 0 }
             val y = b.getOrElse(i) { 0 }
             if (x != y) return x > y
         }
-        return false
+        // Same numbers: a release beats a pre-release of it ("1.4.0" > "1.4.0-beta.2").
+        return !core(latest).contains('-') && core(current).contains('-')
     }
 
     /** Release notes are Markdown with images and code blocks; keep readable text only. */
