@@ -30,6 +30,16 @@ class SuggesterTest {
         assertTrue(s.toString(), "සිංහල" in s)
     }
 
+    @Test fun dTypedForDhStillFindsWord() {
+        val s = suggester().sinhala("kohomada")
+        assertEquals("කොහොමඩ", s.first())
+        assertTrue(s.toString(), "කොහොමද" in s)
+    }
+
+    @Test fun doubledHFindsAspirated() {
+        assertTrue(suggester().sinhala("dhharmaya").toString(), "ධර්මය" in suggester().sinhala("dhharmaya"))
+    }
+
     @Test fun eeAlsoOffersLongI() {
         val s = suggester().sinhala("jeewithaya")
         assertEquals("ජේවිතය", s.first())

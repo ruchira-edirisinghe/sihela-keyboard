@@ -58,6 +58,7 @@ object Fuzzy {
     private val latinRules: List<Pair<String, String>> = listOf(
         "nndh" to "nd", "nnd" to "nd", "nng" to "ng", "mmb" to "mb",
         "zdh" to "nd", "zd" to "nd", "zg" to "ng", "zb" to "mb", "zj" to "nj",
+        "thh" to "t", "dhh" to "d", "chh" to "c", "jh" to "j",
         "th" to "t", "dh" to "d", "sh" to "s", "ch" to "c", "kh" to "k", "gh" to "g",
         "ph" to "p", "bh" to "b",
         "aa" to "a", "ae" to "a", "ii" to "i", "ie" to "i", "uu" to "u", "oo" to "o",
