@@ -74,6 +74,9 @@ class SinglishTest {
         assertEquals("කරයි", t("karai"))
         assertEquals("ලස්සනයි", t("lassanai"))
         assertEquals("අයියා", t("aiyaa"))
+        assertEquals("ඇයි", t("Ayi"))
+        assertEquals("අයි", t("ai"))
+        assertEquals("ඓ", t("Ai"))
         assertEquals("පක්ෂය", t("pakshaya"))
     }
 
