@@ -60,6 +60,7 @@ class SettingsRenderTest {
             shot("09-guide", Screens.GUIDE, night, tall = true)
             shot("10-help", Screens.HELP, night, tall = true)
             shot("11-updates", Screens.UPDATES, night, tall = false)
+            shot("12-writing-tools", Screens.WRITING, night, tall = true)
         }
     }
 }

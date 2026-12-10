@@ -112,5 +112,38 @@ class KeyboardRenderTest {
             kv.visibility = View.INVISIBLE
             content.addView(ClipboardPanel(ctx, history, Prefs(ctx)).apply { applyTheme(KeyboardTheme.MIDNIGHT) })
         }
+        val aiTools = listOf(
+            HeaderBar.Tool(Icon.EMOJI, "Emoji", pinned = true) {},
+            HeaderBar.Tool(Icon.SPARKLE, "Writing tools") {},
+            HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") {},
+            HeaderBar.Tool(Icon.SETTINGS, "Settings") {},
+        )
+        shot("14-frost-writing-tools", KeyboardStyle(KeyboardTheme.FROST)) { h, content, kv ->
+            h.setTools(aiTools); h.setActiveTool(Icon.SPARKLE)
+            kv.visibility = View.INVISIBLE
+            content.addView(AiPanel(ctx).apply { applyTheme(KeyboardTheme.FROST); showMenu("Works on all the text in this box. English only.") })
+        }
+        shot("15-midnight-rewrite", KeyboardStyle(KeyboardTheme.MIDNIGHT)) { h, content, kv ->
+            h.setTools(aiTools); h.setActiveTool(Icon.SPARKLE)
+            kv.visibility = View.INVISIBLE
+            content.addView(AiPanel(ctx).apply { applyTheme(KeyboardTheme.MIDNIGHT); showMenu(""); showTones() })
+        }
+        shot("16-frost-writing-result", KeyboardStyle(KeyboardTheme.FROST)) { h, content, kv ->
+            h.setTools(aiTools); h.setActiveTool(Icon.SPARKLE)
+            kv.visibility = View.INVISIBLE
+            content.addView(AiPanel(ctx).apply {
+                applyTheme(KeyboardTheme.FROST)
+                showResult(
+                    lk.sihela.keyboard.ai.AiTask.Rewrite(lk.sihela.keyboard.ai.AiTask.Tone.PROFESSIONAL),
+                    "Thank you for the update. I will review the document and send my comments by tomorrow afternoon.",
+                )
+            })
+        }
+        shot("17-midnight-blue-keys", KeyboardStyle(KeyboardTheme.MIDNIGHT, keyColor = 0xFF3D6BFF.toInt())) { h, _, kv ->
+            h.setTools(aiTools); kv.layout = Layouts.alpha(false); kv.sinhala = true
+        }
+        shot("18-frost-narrow-keys", KeyboardStyle(KeyboardTheme.FROST, keyColor = 0xFFCFC4F5.toInt(), keyWidthScale = 0.85f)) { h, _, kv ->
+            h.setTools(aiTools); kv.layout = Layouts.alpha(false); kv.sinhala = false
+        }
     }
 }
