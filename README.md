@@ -220,8 +220,9 @@ Needs JDK 17+ and the Android SDK (set `sdk.dir` in `local.properties`).
 ./gradlew :app:testDebugUnitTest   # transliteration, suggestion and OTP tests
 ```
 
-Release builds are signed with the key named in `keystore.properties` (git-ignored), or with the debug key if
-that file is missing:
+Release builds are signed with the key named in `keystore.properties` (git-ignored). Without that file the
+release build stops, because an APK signed with another key can't update installed copies. For a debug-signed
+test build, add `-PdebugSignedRelease=true`. The file looks like this:
 
 ```properties
 storeFile=/path/to/release.jks

@@ -7,8 +7,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Optional release signing from keystore.properties (git-ignored). Without it the
-// release build is signed with the debug key, which is fine for a sideloaded personal app.
+// Release signing from keystore.properties (git-ignored). A release signed with any other key
+// can't update installed copies (and the in-app updater refuses it), so building a release
+// without it fails, unless you ask for a debug-signed one: -PdebugSignedRelease=true.
 val keystoreProps = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) file.inputStream().use { load(it) }
@@ -45,7 +46,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
+                ?: if (project.findProperty("debugSignedRelease") == "true") signingConfigs.getByName("debug") else null
         }
     }
 
@@ -72,6 +74,18 @@ android {
 
 kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+}
+
+val releaseSigningOk = keystoreProps.isNotEmpty() || project.findProperty("debugSignedRelease") == "true"
+tasks.configureEach {
+    if (name == "packageRelease" && !releaseSigningOk) {
+        doFirst {
+            throw GradleException(
+                "No keystore.properties: a release needs the release key. For a debug-signed test build, " +
+                    "add -PdebugSignedRelease=true.",
+            )
+        }
+    }
 }
 
 dependencies {
