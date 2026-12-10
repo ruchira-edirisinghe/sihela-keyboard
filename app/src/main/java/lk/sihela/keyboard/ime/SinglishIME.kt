@@ -758,6 +758,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 description = "Insert code ${otp.code.toCharArray().joinToString(" ")} from ${otp.source}",
                 onClick = { insertOtp(otp) },
                 onClose = { OtpStore.clear() },
+                shortText = otp.code,
             )
             refreshIn = otp.time + OtpStore.VALID_MS - System.currentTimeMillis()
         }

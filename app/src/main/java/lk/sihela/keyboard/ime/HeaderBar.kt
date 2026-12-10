@@ -32,6 +32,8 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         val description: String,
         val onClick: () -> Unit,
         val onClose: (() -> Unit)? = null,
+        /** Shown instead of [text] when the tool buttons leave little room (e.g. just the code). */
+        val shortText: String? = null,
     )
 
     var theme: KeyboardTheme = KeyboardTheme.FROST
@@ -245,14 +247,15 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         if (c.icon != null) {
             box.addView(ImageView(context).apply { setImageDrawable(IconDrawable(c.icon, fg)) }, LayoutParams(dp(18f), dp(18f)).apply { marginEnd = dp(6f) })
         }
+        val tight = words.isEmpty() && tools.isNotEmpty()
         box.addView(TextView(context).apply {
-            text = c.text
+            text = if (tight) c.shortText ?: c.text else c.text
             setTextColor(fg)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             setTypeface(typeface, Typeface.BOLD)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            maxWidth = if (words.isEmpty() && tools.isNotEmpty()) dp(110f) else dp(150f)
+            maxWidth = if (tight) dp(110f) else dp(150f)
         })
         val close = c.onClose
         if (close != null) {

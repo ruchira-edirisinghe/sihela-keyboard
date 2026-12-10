@@ -53,7 +53,7 @@ class KeyboardRenderTest {
         HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") {},
         HeaderBar.Tool(Icon.SETTINGS, "Settings") {},
     )
-    private val otpChip = HeaderBar.Chip("482913 · WhatsApp", Icon.KEY, true, "", {}, {})
+    private val otpChip = HeaderBar.Chip("482913 · WhatsApp", Icon.KEY, true, "", {}, {}, shortText = "482913")
 
     @Test fun render() {
         shot("01-frost-sinhala-otp", KeyboardStyle(KeyboardTheme.FROST)) { h, _, kv ->
