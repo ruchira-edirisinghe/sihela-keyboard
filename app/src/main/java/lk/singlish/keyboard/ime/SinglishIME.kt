@@ -1,10 +1,14 @@
 package lk.singlish.keyboard.ime
 
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -19,6 +23,8 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import lk.singlish.keyboard.Prefs
+import lk.singlish.keyboard.clip.ClipboardHistory
+import lk.singlish.keyboard.clip.ClipboardPanel
 import lk.singlish.keyboard.dict.Suggester
 import lk.singlish.keyboard.dict.UserWords
 import lk.singlish.keyboard.dict.WordList
@@ -35,6 +41,10 @@ import java.util.concurrent.Executors
  */
 class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
+    companion object {
+        private const val PASTE_CHIP_MS = 60_000L
+    }
+
     private lateinit var prefs: Prefs
     private var theme = KeyboardTheme.LIGHT
 
@@ -43,6 +53,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private lateinit var content: FrameLayout
     private lateinit var keyboard: KeyboardView
     private var emojiPanel: EmojiPanel? = null
+    private var clipboardPanel: ClipboardPanel? = null
     /** The view shown in [content] instead of the keys (emoji, clipboard), or null for the keys. */
     private var openPanel: View? = null
 
@@ -64,6 +75,15 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var englishSuggestions = true
     private var currentPackage = ""
 
+    private lateinit var clipHistory: ClipboardHistory
+    private lateinit var clipManager: ClipboardManager
+    private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { onClipChanged() }
+    private val mainHandler = Handler(Looper.getMainLooper())
+    /** Most recent copy, offered as a one-tap paste chip for a short while. */
+    private var recentClip: String? = null
+    private var recentClipAt = 0L
+    private val refreshLeadingRunnable = Runnable { refreshLeading() }
+
     private val rowHeightDp: Float get() = 54f * prefs.heightScale.coerceIn(0.8f, 1.3f)
 
     override fun onCreate() {
@@ -72,6 +92,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         userSi = UserWords(File(filesDir, "user_si.tsv"))
         userEn = UserWords(File(filesDir, "user_en.tsv"))
         background.execute { loadDictionaries() }
+        clipHistory = ClipboardHistory(File(filesDir, "clipboard.json"))
+        clipManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipManager.addPrimaryClipChangedListener(clipListener)
     }
 
     private fun loadDictionaries() {
@@ -85,6 +108,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onDestroy() {
+        clipManager.removePrimaryClipChangedListener(clipListener)
+        mainHandler.removeCallbacksAndMessages(null)
         background.execute { userSi.save(); userEn.save() }
         background.shutdown()
         super.onDestroy()
@@ -132,11 +157,13 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         header.theme = theme
         keyboard.theme = theme
         emojiPanel?.applyTheme(theme)
+        clipboardPanel?.applyTheme(theme)
     }
 
     /** Toolbar buttons shown when nothing is being typed. */
     private fun toolbarTools(): List<HeaderBar.Tool> = listOf(
         HeaderBar.Tool(Icon.EMOJI, "Emoji") { togglePanel(Icon.EMOJI) },
+        HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) },
         HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
     )
 
@@ -148,6 +175,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     private fun panelFor(icon: Icon): View? = when (icon) {
         Icon.EMOJI -> emojiPanel
+        Icon.CLIPBOARD -> clipboardPanel
         else -> null
     }
 
@@ -162,9 +190,17 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 p.onSpace = { onSpace() }
                 emojiPanel = p
             }
+            Icon.CLIPBOARD -> clipboardPanel ?: ClipboardPanel(this, clipHistory, prefs).also { p ->
+                p.applyTheme(theme)
+                p.onPaste = { commitText(it); showKeys() }
+                p.onBack = { showKeys() }
+                p.onDelete = { onDelete() }
+                clipboardPanel = p
+            }
             else -> return
         }
         if (panel is EmojiPanel) panel.refresh()
+        if (panel is ClipboardPanel) panel.refresh()
         openPanel?.let { content.removeView(it) }
         if (panel.parent == null) content.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         openPanel = panel
@@ -515,8 +551,54 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         updateAutoShift()
     }
 
+    // ---------------------------------------------------------------- clipboard
+
+    private fun onClipChanged() {
+        val clip = runCatching { clipManager.primaryClip }.getOrNull() ?: return
+        if (clip.itemCount == 0) return
+        val extras = clip.description.extras
+        // Password managers mark copies as sensitive; never store or show those.
+        val sensitive = extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true ||
+            (Build.VERSION.SDK_INT >= 33 && extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true)
+        if (sensitive) return
+        val text = clip.getItemAt(0).coerceToText(this)?.toString()?.trim().orEmpty()
+        if (text.isEmpty()) return
+        onCopiedText(text)
+        if (prefs.clipboardHistory) clipHistory.add(text)
+        recentClip = text
+        recentClipAt = SystemClock.uptimeMillis()
+        clipboardPanel?.takeIf { it === openPanel }?.refresh()
+        refreshLeading()
+        mainHandler.removeCallbacks(refreshLeadingRunnable)
+        mainHandler.postDelayed(refreshLeadingRunnable, PASTE_CHIP_MS + 500)
+    }
+
+    /** Hook for other features that look at copied text (OTP detection). */
+    private fun onCopiedText(text: String) = Unit
+
+    /** Chips in front of the toolbar / suggestions. */
+    private fun leadingChips(): List<HeaderBar.Chip> {
+        val chips = ArrayList<HeaderBar.Chip>()
+        val clip = recentClip
+        if (clip != null && buffer.isEmpty() && SystemClock.uptimeMillis() - recentClipAt < PASTE_CHIP_MS) {
+            chips += HeaderBar.Chip(
+                text = clip.replace('\n', ' ').take(28),
+                icon = Icon.CLIPBOARD,
+                accent = false,
+                description = "Paste copied text",
+                onClick = { recentClip = null; commitText(clip); refreshLeading() },
+            )
+        }
+        return chips
+    }
+
+    private fun refreshLeading() {
+        if (::header.isInitialized) header.setLeading(leadingChips())
+    }
+
     private fun updateSuggestions() {
         if (!::header.isInitialized) return
+        refreshLeading()
         if (buffer.isEmpty()) { header.showToolbar(); return }
         val s = suggester
         val typed = buffer.toString()
