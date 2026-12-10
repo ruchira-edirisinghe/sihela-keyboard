@@ -417,7 +417,7 @@ class KeyboardView(context: Context) : View(context) {
                 val isLetter = key.code in 'a'.code..'z'.code
                 val label = if (isLetter && shift != ShiftState.OFF) key.label.uppercase() else key.label
                 val size = when {
-                    layout.kind == LayoutKind.NUMBER || layout.kind == LayoutKind.PHONE -> sp(24f)
+                    layout.kind == LayoutKind.NUMBER || layout.kind == LayoutKind.PHONE || layout.kind == LayoutKind.DATETIME -> sp(24f)
                     label.length > 1 -> sp(16f)
                     isLetter -> sp(20f)
                     else -> sp(19f)

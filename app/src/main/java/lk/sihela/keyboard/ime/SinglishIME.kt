@@ -373,7 +373,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
         setLayout(
             when (cls) {
-                InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_DATETIME -> LayoutKind.NUMBER
+                InputType.TYPE_CLASS_NUMBER -> LayoutKind.NUMBER
+                InputType.TYPE_CLASS_DATETIME -> LayoutKind.DATETIME
                 InputType.TYPE_CLASS_PHONE -> LayoutKind.PHONE
                 else -> LayoutKind.ALPHA
             }
@@ -465,6 +466,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             LayoutKind.SYMBOLS2 -> Layouts.symbols2()
             LayoutKind.NUMBER -> Layouts.number()
             LayoutKind.PHONE -> Layouts.phone()
+            LayoutKind.DATETIME -> Layouts.datetime()
         }
         keyboard.shift = shift
     }
@@ -653,7 +655,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         commitBuffer()
         sinhala = !sinhala
         if (prefs.perAppLanguage && currentPackage.isNotEmpty()) prefs.setAppLanguage(currentPackage, sinhala)
-        if (layoutKind != LayoutKind.ALPHA && layoutKind != LayoutKind.NUMBER && layoutKind != LayoutKind.PHONE) setLayout(LayoutKind.ALPHA)
+        if (layoutKind == LayoutKind.SYMBOLS || layoutKind == LayoutKind.SYMBOLS2) setLayout(LayoutKind.ALPHA)
         shift = ShiftState.OFF
         autoShifted = false
         keyboard.shift = shift

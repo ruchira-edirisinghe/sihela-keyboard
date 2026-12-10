@@ -32,7 +32,7 @@ class Key(
 /** [height] is relative to a normal row; the number row above the letters is a little shorter. */
 class Row(val keys: List<Key>, val height: Float = 1f)
 
-enum class LayoutKind { ALPHA, SYMBOLS, SYMBOLS2, NUMBER, PHONE }
+enum class LayoutKind { ALPHA, SYMBOLS, SYMBOLS2, NUMBER, PHONE, DATETIME }
 
 class KeyboardLayout(val kind: LayoutKind, val rows: List<Row>) {
     val units: Float = rows.maxOf { r -> r.keys.sumOf { it.width.toDouble() }.toFloat() }
@@ -109,6 +109,17 @@ object Layouts {
             Row(chars("456") + Key('.'.code)),
             Row(chars("789") + Key(Code.DELETE)),
             Row(listOf(Key(Code.ALPHA, "ABC"), Key('0'.code), Key(','.code), Key(Code.ENTER))),
+        )
+    )
+
+    /** Dates and times: the number pad with / and : instead of - and . */
+    fun datetime(): KeyboardLayout = KeyboardLayout(
+        LayoutKind.DATETIME,
+        listOf(
+            Row(chars("123") + Key('/'.code)),
+            Row(chars("456") + Key(':'.code)),
+            Row(chars("789") + Key(Code.DELETE)),
+            Row(listOf(Key(Code.ALPHA, "ABC"), Key('0'.code), Key('-'.code), Key(Code.ENTER))),
         )
     )
 
