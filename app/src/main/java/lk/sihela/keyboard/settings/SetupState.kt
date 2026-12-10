@@ -2,11 +2,13 @@ package lk.sihela.keyboard.settings
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.companion.AssociationRequest
 import android.companion.BluetoothDeviceFilter
 import android.companion.CompanionDeviceManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentSender
 import android.content.pm.PackageManager
@@ -32,6 +34,21 @@ object SetupState {
 
     fun smsAllowed(ctx: Context): Boolean =
         ctx.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Call right after Android refused SMS access: true when it won't show its dialog again
+     * (the user said no twice, or "Restricted setting"), so only App info can allow it.
+     */
+    fun smsBlocked(ctx: Context): Boolean {
+        val activity = ctx.findActivity() ?: return false
+        return !smsAllowed(ctx) && !activity.shouldShowRequestPermissionRationale(Manifest.permission.RECEIVE_SMS)
+    }
+
+    private tailrec fun Context.findActivity(): Activity? = when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
 
     fun notificationAccess(ctx: Context): Boolean =
         NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)

@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -63,7 +64,7 @@ private val TYPING = listOf(
 private val CODES = listOf(
     Faq(
         "Where do OTP codes appear?",
-        "In the bar above the keys, as a dark chip with a key icon, for 10 minutes. Tap it to type the code into the box you're in.",
+        "In the bar above the keys, as a highlighted chip with a key icon, for 10 minutes. Tap it to type the code into the box you're in.",
     ),
     Faq(
         "Codes from SMS aren't showing.",
@@ -81,7 +82,8 @@ private val CODES = listOf(
 private val OTHER = listOf(
     Faq(
         "How do I change how the keyboard looks?",
-        "Open Themes and keys here, or tap the gear button in the keyboard's top bar. You can pick a theme for light " +
+        "Open Themes and keys here. From the keyboard, tap the gear button in its top bar to open the app, then tap " +
+            "Themes and keys. You can pick a theme for light " +
             "and dark mode, an accent colour, key size and height, or your own photo.",
         "Open Themes and keys", Screens.CUSTOMIZE,
     ),
@@ -137,7 +139,7 @@ private fun FaqItem(faq: Faq, open: (String) -> Unit) {
     var expanded by rememberSaveable(faq.question) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().animateContentSize()) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { expanded = !expanded }
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(14.dp)).clickable { expanded = !expanded }
                 .padding(horizontal = 10.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -43,7 +43,9 @@ import lk.sihela.keyboard.Shared
 import lk.sihela.keyboard.ime.Icon
 import lk.sihela.keyboard.otp.OtpLog
 import lk.sihela.keyboard.otp.OtpStore
+import androidx.core.content.edit
 import lk.sihela.keyboard.settings.ui.CodeBox
+import lk.sihela.keyboard.settings.ui.ConfirmDialog
 import lk.sihela.keyboard.settings.ui.Glass
 import lk.sihela.keyboard.settings.ui.LineIcon
 import lk.sihela.keyboard.settings.ui.LocalSihela
@@ -70,6 +72,16 @@ fun OtpScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
     val linkLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
         linked = CompanionLink.linkedCount(ctx)
     }
+    var smsOn by remember { mutableStateOf(prefs.otpFromSms) }
+    var notifOn by remember { mutableStateOf(prefs.otpFromNotifications) }
+    var smsAllowed by remember(tick) { mutableStateOf(SetupState.smsAllowed(ctx)) }
+    val notifAllowed = remember(tick) { SetupState.notificationAccess(ctx) }
+    // Android stops asking after the user says no twice; then only App info can allow it.
+    var smsBlocked by remember { mutableStateOf(false) }
+    val smsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        smsAllowed = ok
+        smsBlocked = !ok && SetupState.smsBlocked(ctx)
+    }
 
     ScreenFrame(
         "Codes, right where\nyou ", "type",
@@ -78,8 +90,27 @@ fun OtpScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
     ) {
         SectionLabel("Where to look")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            ToggleRow("SMS", initial = prefs.otpFromSms) { prefs.otpFromSms = it }
-            ToggleRow("Notifications", "WhatsApp, Gmail, Outlook, banking apps and others", prefs.otpFromNotifications) { prefs.otpFromNotifications = it }
+            ToggleRow("SMS", initial = prefs.otpFromSms) { prefs.otpFromSms = it; smsOn = it }
+            if (smsOn && !smsAllowed) {
+                if (smsBlocked) {
+                    PermissionNote(
+                        "Android won't ask again. Open App info, then Permissions, then SMS, and choose Allow.",
+                        "Open App info",
+                    ) { SetupState.openAppInfo(ctx) }
+                } else {
+                    PermissionNote("SMS access is off, so codes from texts can't show.", "Allow") {
+                        smsLauncher.launch(Manifest.permission.RECEIVE_SMS)
+                    }
+                }
+            }
+            ToggleRow("Notifications", "WhatsApp, Gmail, Outlook, banking apps and others", prefs.otpFromNotifications) {
+                prefs.otpFromNotifications = it; notifOn = it
+            }
+            if (notifOn && !notifAllowed) {
+                PermissionNote("Notification access is off, so codes from notifications can't show.", "Allow") {
+                    SetupState.openNotificationAccess(ctx)
+                }
+            }
             ToggleRow("Copied text", "Tap \"Copy code\" on a notification and the code shows in the keyboard", prefs.otpFromClipboard) { prefs.otpFromClipboard = it }
             Rule()
             ToggleRow("Clean up after use", "Dismiss the code's notification after you type it", prefs.otpCleanup) { prefs.otpCleanup = it }
@@ -165,14 +196,37 @@ fun OtpScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
 @Composable
 fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
     val ctx = LocalContext.current
+    var confirmForget by remember { mutableStateOf(false) }
+    if (confirmForget) {
+        ConfirmDialog(
+            "Forget all learned words?",
+            "Words the keyboard learned from your typing are deleted from this phone. This can't be undone.",
+            "Forget",
+            onConfirm = {
+                Shared.userSinhala(ctx).clear()
+                Shared.userEnglish(ctx).clear()
+                Toast.makeText(ctx, "Learned words cleared", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { confirmForget = false },
+        )
+    }
     ScreenFrame("Typing, your ", "way", onBack = onBack) {
         SectionLabel("Start in")
         var sinhala by remember { mutableStateOf(prefs.sinhalaByDefault) }
         Segmented(listOf(true to "සිංහල (Singlish)", false to "English"), sinhala) { sinhala = it; prefs.sinhalaByDefault = it }
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            ToggleRow("Remember language per app", "e.g. Sinhala in WhatsApp, English in Gmail", prefs.perAppLanguage) { prefs.perAppLanguage = it }
+            ToggleRow(
+                "Remember language per app",
+                "Apps where you switched language keep their own choice. \"Start in\" is for the other apps.",
+                prefs.perAppLanguage,
+            ) { prefs.perAppLanguage = it }
             ToggleRow("Sinhala letters on keys", "Small hint showing what each key types", prefs.showHints) { prefs.showHints = it }
             ToggleRow("Number row", initial = prefs.numberRow) { prefs.numberRow = it }
+            Rule()
+            TextLink("Forget per-app choices") {
+                forgetAppLanguages(prefs)
+                Toast.makeText(ctx, "Every app now starts in " + (if (sinhala) "Sinhala" else "English"), Toast.LENGTH_SHORT).show()
+            }
         }
         SectionLabel("Words")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
@@ -181,11 +235,7 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
             ToggleRow("Auto-capitalise (English)", initial = prefs.autoCaps) { prefs.autoCaps = it }
             ToggleRow("Double-space types a full stop", initial = prefs.doubleSpacePeriod) { prefs.doubleSpacePeriod = it }
             Rule()
-            TextLink("Forget learned words") {
-                Shared.userSinhala(ctx).clear()
-                Shared.userEnglish(ctx).clear()
-                Toast.makeText(ctx, "Learned words cleared", Toast.LENGTH_SHORT).show()
-            }
+            TextLink("Forget learned words") { confirmForget = true }
         }
     }
 }
@@ -195,6 +245,19 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
 @Composable
 fun ClipboardScreen(prefs: Prefs, onBack: () -> Unit) {
     val ctx = LocalContext.current
+    var confirmClear by remember { mutableStateOf(false) }
+    if (confirmClear) {
+        ConfirmDialog(
+            "Clear clipboard history?",
+            "Unpinned clips are deleted. Pinned clips are kept.",
+            "Clear",
+            onConfirm = {
+                Shared.clipboard(ctx).clearUnpinned()
+                Toast.makeText(ctx, "Unpinned clips cleared", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { confirmClear = false },
+        )
+    }
     ScreenFrame(
         "Everything you\n", "copied",
         subtitle = "Open it from the clipboard button above the keys. Pin a clip to keep it.",
@@ -207,12 +270,26 @@ fun ClipboardScreen(prefs: Prefs, onBack: () -> Unit) {
         var hours by remember { mutableIntStateOf(prefs.clipRetentionHours) }
         Segmented(listOf(1 to "1 hour", 24 to "1 day", 168 to "7 days"), hours) { hours = it; prefs.clipRetentionHours = it }
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            TextLink("Clear clipboard history") {
-                Shared.clipboard(ctx).clearUnpinned()
-                Toast.makeText(ctx, "Unpinned clips cleared", Toast.LENGTH_SHORT).show()
-            }
+            TextLink("Clear clipboard history") { confirmClear = true }
             Soft("Pinned clips are kept.", size = 12, modifier = Modifier.padding(start = 14.dp))
         }
+    }
+}
+
+/** Removes every app's remembered language (Prefs keeps them as "lang_<package>"). */
+private fun forgetAppLanguages(prefs: Prefs) {
+    val keys = prefs.sp.all.keys.filter { it.startsWith("lang_") }
+    if (keys.isNotEmpty()) prefs.sp.edit { keys.forEach { remove(it) } }
+}
+
+/** A short warning under a switch whose Android permission is missing, with a button to fix it. */
+@Composable
+private fun PermissionNote(text: String, action: String, onClick: () -> Unit) {
+    val c = LocalSihela.current
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, color = c.warning, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(10.dp))
+        SmallPill(action, filled = true, onClick = onClick)
     }
 }
 

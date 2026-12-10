@@ -62,10 +62,15 @@ class SetupProgress(
     val otpSkipped: Boolean,
     /** Android refused SMS or notification access: show the "restricted setting" help. */
     val needsRestrictedHelp: Boolean,
+    /** Android won't ask for SMS access again: only App info can allow it. */
+    val smsBlocked: Boolean,
     val skipOtp: () -> Unit,
     val resumeOtp: () -> Unit,
 ) {
     val keyboardReady get() = steps[0].done && steps[1].done
+    /** A step can be started once every required step before it is done (optional steps any time). */
+    fun canStart(step: SetupStep): Boolean =
+        step.optional || steps.takeWhile { it !== step }.all { it.done || it.optional }
     /** The step to do now, or null when setup is finished (or only skipped steps remain). */
     val next: SetupStep? get() = steps.firstOrNull { !it.done && !(it.optional && otpSkipped) }
     val doneCount get() = steps.count { it.done }
@@ -81,11 +86,13 @@ fun rememberSetup(tick: Int, prefs: Prefs): SetupProgress {
     var sms by remember(tick) { mutableStateOf(SetupState.smsAllowed(ctx)) }
     val notif = remember(tick) { SetupState.notificationAccess(ctx) }
     var smsDenied by remember { mutableStateOf(false) }
+    var smsBlocked by remember { mutableStateOf(false) }
     var askedNotif by remember { mutableStateOf(false) }
     var skipped by remember { mutableStateOf(prefs.otpSetupSkipped) }
     val smsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         sms = ok
         smsDenied = !ok
+        smsBlocked = !ok && SetupState.smsBlocked(ctx)
     }
     val steps = listOf(
         SetupStep(
@@ -114,7 +121,8 @@ fun rememberSetup(tick: Int, prefs: Prefs): SetupProgress {
     return SetupProgress(
         steps = steps,
         otpSkipped = skipped,
-        needsRestrictedHelp = smsDenied || (askedNotif && !notif),
+        needsRestrictedHelp = (smsDenied && !sms) || (askedNotif && !notif),
+        smsBlocked = smsBlocked && !sms,
         skipOtp = { skipped = true; prefs.otpSetupSkipped = true },
         resumeOtp = { skipped = false; prefs.otpSetupSkipped = false },
     )
@@ -143,7 +151,10 @@ fun SetupScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
                         fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 6.dp),
                     )
                 }
-                StepItem(step, current = step === next, skipped = step.optional && setup.otpSkipped && !step.done)
+                StepItem(
+                    step, current = step === next, skipped = step.optional && setup.otpSkipped && !step.done,
+                    canStart = setup.canStart(step),
+                )
             }
         }
         if (next != null && next.optional) {
@@ -151,7 +162,7 @@ fun SetupScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
         } else if (setup.otpSkipped && setup.steps.any { it.optional && !it.done }) {
             TextLink("Set up OTP codes", Modifier.align(Alignment.CenterHorizontally)) { setup.resumeOtp() }
         }
-        if (setup.needsRestrictedHelp) RestrictedHelp()
+        if (setup.needsRestrictedHelp) RestrictedHelp(setup.smsBlocked)
         if (setup.keyboardReady) {
             SectionLabel("Try it")
             TryField()
@@ -160,7 +171,7 @@ fun SetupScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
 }
 
 @Composable
-private fun StepItem(step: SetupStep, current: Boolean, skipped: Boolean) {
+private fun StepItem(step: SetupStep, current: Boolean, skipped: Boolean, canStart: Boolean) {
     val c = LocalSihela.current
     Column(Modifier.fillMaxWidth().animateContentSize().alpha(if (!step.done && !current) 0.6f else 1f)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -186,7 +197,7 @@ private fun StepItem(step: SetupStep, current: Boolean, skipped: Boolean) {
                     size = 12,
                 )
             }
-            if (!current && !step.done && !skipped) {
+            if (!current && !step.done && !skipped && canStart) {
                 SmallPill(step.action, onClick = step.run)
             } else if (step.done && step.number <= 2) {
                 SmallPill("Change", onClick = step.run)
@@ -201,16 +212,27 @@ private fun StepItem(step: SetupStep, current: Boolean, skipped: Boolean) {
 }
 
 @Composable
-fun RestrictedHelp() {
+fun RestrictedHelp(smsBlocked: Boolean = false) {
     val ctx = LocalContext.current
     Glass(Modifier.fillMaxWidth(), padding = 16.dp) {
-        Title("Android says \"Restricted setting\"?", size = 15)
-        Spacer(Modifier.height(6.dp))
-        Soft(
-            "Android blocks these permissions for apps installed from a file. To allow them: open App info, " +
-                "tap ⋮ at the top right, choose \"Allow restricted settings\", then come back and try again.",
-            size = 13,
-        )
+        if (smsBlocked) {
+            Title("Android won't ask for SMS again", size = 15)
+            Spacer(Modifier.height(6.dp))
+            Soft(
+                "You can still allow it yourself: open App info, then Permissions, then SMS, and choose Allow. " +
+                    "If Android says \"Restricted setting\", first tap ⋮ at the top right of App info and choose " +
+                    "\"Allow restricted settings\".",
+                size = 13,
+            )
+        } else {
+            Title("Android says \"Restricted setting\"?", size = 15)
+            Spacer(Modifier.height(6.dp))
+            Soft(
+                "Android blocks these permissions for apps installed from a file. To allow them: open App info, " +
+                    "tap ⋮ at the top right, choose \"Allow restricted settings\", then come back and try again.",
+                size = 13,
+            )
+        }
         Spacer(Modifier.height(10.dp))
         SmallPill("Open App info", filled = true) { SetupState.openAppInfo(ctx) }
     }

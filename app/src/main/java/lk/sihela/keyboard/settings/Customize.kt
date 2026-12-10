@@ -8,7 +8,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -40,6 +41,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,6 +53,7 @@ import lk.sihela.keyboard.ime.Haptics
 import lk.sihela.keyboard.ime.Icon
 import lk.sihela.keyboard.ime.KeyboardStyle
 import lk.sihela.keyboard.ime.KeyboardTheme
+import lk.sihela.keyboard.settings.ui.ConfirmDialog
 import lk.sihela.keyboard.settings.ui.Glass
 import lk.sihela.keyboard.settings.ui.KeyboardPreview
 import lk.sihela.keyboard.settings.ui.LineIcon
@@ -73,8 +78,17 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
     // Bumped by Reset so every control re-reads its pref.
     var generation by remember { mutableIntStateOf(0) }
 
-    // Which keyboard is being edited: the one used in light mode or in dark mode.
-    var editDark by remember { mutableStateOf(KeyboardStyle.isNight(ctx)) }
+    // Which keyboard is being edited: the one in use now (forced light/dark, or the phone's mode).
+    var editDark by remember {
+        mutableStateOf(
+            when (prefs.theme) {
+                "light" -> false
+                "dark" -> true
+                else -> KeyboardStyle.isNight(ctx)
+            }
+        )
+    }
+    var confirmReset by remember { mutableStateOf(false) }
     var lightId by remember(generation) { mutableStateOf(prefs.lightThemeId) }
     var darkId by remember(generation) { mutableStateOf(prefs.darkThemeId) }
     var accent by remember(generation) { mutableIntStateOf(prefs.accentColor) }
@@ -131,7 +145,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         "Themes and ", "keys",
         onBack = onBack,
         sticky = {
-            KeyboardPreview(style, height, showOtp = true)
+            KeyboardPreview(style, height, showOtp = true, numberRow = prefs.numberRow, showHints = prefs.showHints)
             Spacer(Modifier.height(10.dp))
             Segmented(listOf(false to "Light keyboard", true to "Dark keyboard"), editDark) { editDark = it }
         },
@@ -169,9 +183,12 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         // ------------------------------------------------------------ accent
         SectionLabel("Accent colour")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            Soft("Colours the action key and the selection.", size = 13)
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Soft("Colours the action key and the selection. Applies to both keyboards.", size = 13)
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 KeyboardTheme.ACCENTS.forEach { a ->
                     Swatch(a, baseTheme, a == accent) { accent = a; prefs.accentColor = a }
                 }
@@ -268,16 +285,25 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             ToggleRow("Sound on key press", initial = prefs.sound) { prefs.sound = it }
         }
 
-        Glass(Modifier.fillMaxWidth(), padding = 14.dp, onClick = {
-            prefs.resetLook()
-            generation++
-            photoStamp++
-            Toast.makeText(ctx, "Look reset to the defaults", Toast.LENGTH_SHORT).show()
-        }) {
+        if (confirmReset) {
+            ConfirmDialog(
+                "Reset the look?",
+                "Themes, keys, photo settings and height go back to the defaults.",
+                "Reset",
+                onConfirm = {
+                    prefs.resetLook()
+                    generation++
+                    photoStamp++
+                    Toast.makeText(ctx, "Look reset to the defaults", Toast.LENGTH_SHORT).show()
+                },
+                onDismiss = { confirmReset = false },
+            )
+        }
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp, onClick = { confirmReset = true }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LineIcon(Icon.BACK, Modifier.size(20.dp))
                 Spacer(Modifier.width(12.dp))
-                Column {
+                Column(Modifier.weight(1f)) {
                     Title("Reset look", size = 15)
                     Soft("Themes, keys, photo settings and height go back to the defaults.", size = 12)
                 }
@@ -286,20 +312,41 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
     }
 }
 
-/** An accent swatch. 0 shows the theme's own accent with a small dot. */
+/** Spoken names for the accent swatches (TalkBack). */
+private fun accentName(color: Int): String = when (color.toLong() and 0xFFFFFFFFL) {
+    0L -> "Theme's own colour"
+    0xFF141418L -> "Black"
+    0xFF7C5CFFL -> "Purple"
+    0xFF3D6BFFL -> "Blue"
+    0xFF0F8A8AL -> "Teal"
+    0xFF2E9E5BL -> "Green"
+    0xFFFFC531L -> "Yellow"
+    0xFFFF7A45L -> "Orange"
+    0xFFE0457BL -> "Pink"
+    0xFFFFFFFFL -> "White"
+    else -> "Colour"
+}
+
+/** An accent swatch: a 48dp tap area around the 42dp circle. 0 shows the theme's own accent with a small dot. */
 @Composable
 private fun Swatch(color: Int, theme: KeyboardTheme, selected: Boolean, onClick: () -> Unit) {
     val c = LocalSihela.current
     val brush = if (color == 0) Brush.linearGradient(listOf(Color(theme.accent), Color(theme.accentEnd)))
     else androidx.compose.ui.graphics.SolidColor(Color(color))
     Box(
-        Modifier.size(42.dp).clip(CircleShape)
-            .border(BorderStroke(if (selected) 2.5.dp else 1.dp, if (selected) c.cta else c.rim), CircleShape)
-            .padding(if (selected) 5.dp else 3.dp).clip(CircleShape).background(brush)
-            .clickable(onClickLabel = if (color == 0) "Theme colour" else "Accent colour", onClick = onClick),
+        Modifier.size(48.dp).clip(CircleShape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = accentName(color) },
         contentAlignment = Alignment.Center,
     ) {
-        if (color == 0) Box(Modifier.size(8.dp).clip(CircleShape).background(Color(theme.onAccent)))
+        Box(
+            Modifier.size(42.dp).clip(CircleShape)
+                .border(BorderStroke(if (selected) 2.5.dp else 1.dp, if (selected) c.cta else c.rim), CircleShape)
+                .padding(if (selected) 5.dp else 3.dp).clip(CircleShape).background(brush),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (color == 0) Box(Modifier.size(8.dp).clip(CircleShape).background(Color(theme.onAccent)))
+        }
     }
 }
 

@@ -1,12 +1,13 @@
 package lk.sihela.keyboard.settings.ui
 
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -24,6 +25,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -39,31 +43,46 @@ import lk.sihela.keyboard.ime.Layouts
 
 /**
  * The real keyboard views, drawn with [style], so every customisation shows exactly as it
- * will on the keyboard. [heightScale] matches the keyboard height setting.
+ * will on the keyboard. [heightScale] matches the keyboard height setting, and
+ * [numberRow] / [showHints] match the typing settings.
  */
 @Composable
-fun KeyboardPreview(style: KeyboardStyle, heightScale: Float, modifier: Modifier = Modifier, showOtp: Boolean = true) {
+fun KeyboardPreview(
+    style: KeyboardStyle,
+    heightScale: Float,
+    modifier: Modifier = Modifier,
+    showOtp: Boolean = true,
+    numberRow: Boolean = false,
+    showHints: Boolean = true,
+) {
     val rowDp = KeyboardView.ROW_HEIGHT_DP * heightScale
-    val totalDp = 46f + KeyboardView.PAD_TOP_DP + KeyboardView.PAD_BOTTOM_DP + 4 * rowDp + style.bottomPaddingDp
+    val rows = if (numberRow) 4 + Layouts.NUMBER_ROW_HEIGHT else 4f
+    val totalDp = 46f + KeyboardView.PAD_TOP_DP + KeyboardView.PAD_BOTTOM_DP + rows * rowDp + style.bottomPaddingDp
     AndroidView(
-        modifier = modifier.fillMaxWidth().height(totalDp.dp).clip(RoundedCornerShape(22.dp)),
+        modifier = modifier.fillMaxWidth().height(totalDp.dp).clip(RoundedCornerShape(22.dp))
+            .semantics { contentDescription = "Keyboard preview" },
         factory = { ctx ->
-            val root = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            val root = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                // A picture only: TalkBack shouldn't walk the sample keys and chips.
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            }
             val header = HeaderBar(ctx)
             val content = FrameLayout(ctx)
             val kv = KeyboardView(ctx)
-            kv.layout = Layouts.alpha(false)
+            kv.layout = Layouts.alpha(numberRow)
+            kv.showHints = showHints
             kv.sinhala = true
             content.addView(kv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             root.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, header.heightPx))
             root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            root.tag = Triple(header, kv, content)
+            root.tag = Triple(header, kv, booleanArrayOf(numberRow))
             root
         },
         update = { root ->
             @Suppress("UNCHECKED_CAST")
-            val views = root.tag as Triple<HeaderBar, KeyboardView, FrameLayout>
-            val (header, kv, _) = views
+            val views = root.tag as Triple<HeaderBar, KeyboardView, BooleanArray>
+            val (header, kv, shownNumberRow) = views
             root.background = KeyboardBackground(style)
             val density = root.resources.displayMetrics.density
             root.setPadding(0, 0, 0, (style.bottomPaddingDp * density).toInt())
@@ -77,6 +96,11 @@ fun KeyboardPreview(style: KeyboardStyle, heightScale: Float, modifier: Modifier
                 )
             )
             header.setLeading(if (showOtp) listOf(HeaderBar.Chip("482913 · SMS", Icon.KEY, true, "Sample code", {})) else emptyList())
+            if (shownNumberRow[0] != numberRow) {
+                shownNumberRow[0] = numberRow
+                kv.layout = Layouts.alpha(numberRow)
+            }
+            kv.showHints = showHints
             kv.style = style
         },
     )
@@ -84,13 +108,16 @@ fun KeyboardPreview(style: KeyboardStyle, heightScale: Float, modifier: Modifier
 
 /** A small drawing of a theme: its gradient, glows, a few keys and the action key. */
 @Composable
-fun ThemeTile(theme: KeyboardTheme, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ThemeTile(theme: KeyboardTheme, selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val c = LocalSihela.current
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    // The tile and its name are one choice for TalkBack. Without [onClick] it is just a picture.
+    val choice = if (onClick != null) {
+        Modifier.clip(RoundedCornerShape(16.dp)).selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+    } else Modifier
+    Column(modifier.then(choice), horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(
             Modifier.fillMaxWidth().aspectRatio(1.35f).clip(RoundedCornerShape(16.dp))
-                .border(BorderStroke(if (selected) 2.5.dp else 1.dp, if (selected) c.cta else c.rim), RoundedCornerShape(16.dp))
-                .clickable(onClick = onClick),
+                .border(BorderStroke(if (selected) 2.5.dp else 1.dp, if (selected) c.cta else c.rim), RoundedCornerShape(16.dp)),
         ) {
             drawRect(Brush.verticalGradient(listOf(Color(theme.bgTop), Color(theme.bgBottom))))
             theme.glows.forEach { g ->

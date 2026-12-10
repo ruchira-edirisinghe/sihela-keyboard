@@ -141,7 +141,7 @@ private fun ThemesArt() {
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(KeyboardTheme.MIDNIGHT, KeyboardTheme.NEON, KeyboardTheme.SUNSET, KeyboardTheme.OCEAN).forEachIndexed { i, t ->
-                ThemeTile(t, false, {}, Modifier.weight(1f).offset(y = if (i % 2 == 0) 0.dp else 10.dp))
+                ThemeTile(t, false, null, Modifier.weight(1f).offset(y = if (i % 2 == 0) 0.dp else 10.dp))
             }
         }
     }

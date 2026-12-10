@@ -86,11 +86,14 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
 
         if (next != null) {
             NextStepCard(setup, next) { open(Screens.SETUP) }
-            if (setup.needsRestrictedHelp) RestrictedHelp()
+            if (setup.needsRestrictedHelp) RestrictedHelp(setup.smsBlocked)
         }
 
         Glass(Modifier.fillMaxWidth(), strong = true, padding = 12.dp) {
-            KeyboardPreview(style, prefs.heightScale.coerceAtMost(1f), showOtp = true)
+            KeyboardPreview(
+                style, prefs.heightScale.coerceAtMost(1f), showOtp = true,
+                numberRow = prefs.numberRow, showHints = prefs.showHints,
+            )
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(start = 4.dp)) {

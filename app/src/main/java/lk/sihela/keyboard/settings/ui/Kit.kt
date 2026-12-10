@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,15 +24,20 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -48,6 +54,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -204,23 +214,35 @@ fun PillButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = t
 @Composable
 fun SmallPill(text: String, filled: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = LocalSihela.current
+    // The tap area is at least 48dp tall; the pill itself stays slim inside it.
     Box(
-        modifier.clip(CircleShape)
-            .background(if (filled) c.cta else c.glassStrong)
-            .border(BorderStroke(1.dp, if (filled) Color.Transparent else c.rim), CircleShape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+        modifier.defaultMinSize(minHeight = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (filled) c.onCta else c.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
+    ) {
+        Box(
+            Modifier.clip(CircleShape)
+                .background(if (filled) c.cta else c.glassStrong)
+                .border(BorderStroke(1.dp, if (filled) Color.Transparent else c.rim), CircleShape)
+                .padding(horizontal = 16.dp, vertical = 9.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text, color = if (filled) c.onCta else c.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
 }
 
 @Composable
 fun TextLink(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Text(
-        text,
-        modifier = modifier.clip(CircleShape).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        color = LocalSihela.current.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
-    )
+    Box(
+        modifier.defaultMinSize(minHeight = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = LocalSihela.current.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+    }
 }
 
 /** Page indicator: the current page is a tall dark pill, others small grey dots. */
@@ -287,7 +309,9 @@ fun ToggleRow(title: String, subtitle: String? = null, initial: Boolean, onChang
     var checked by remember { mutableStateOf(initial) }
     val c = LocalSihela.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { checked = !checked; onChange(checked) }.padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .toggleable(value = checked, role = Role.Switch) { checked = it; onChange(it) }
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -297,7 +321,8 @@ fun ToggleRow(title: String, subtitle: String? = null, initial: Boolean, onChang
         Spacer(Modifier.width(12.dp))
         Switch(
             checked = checked,
-            onCheckedChange = { checked = it; onChange(it) },
+            // The whole row is the switch, so TalkBack reads the title with it.
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = c.cta, checkedThumbColor = c.onCta,
                 uncheckedTrackColor = c.glassStrong, uncheckedBorderColor = c.textSoft.copy(alpha = 0.4f),
@@ -322,9 +347,14 @@ fun SliderRow(
             Text(title, color = c.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Text(label(value), color = c.textSoft, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
+        val stateText = label(value)
         Slider(
             value = value,
             onValueChange = onChange,
+            modifier = Modifier.semantics {
+                contentDescription = title
+                stateDescription = stateText
+            },
             onValueChangeFinished = { onDone(value) },
             valueRange = range,
             steps = steps,
@@ -342,15 +372,23 @@ fun SliderRow(
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val c = LocalSihela.current
     Row(
-        Modifier.fillMaxWidth().clip(CircleShape).background(c.glass).border(BorderStroke(1.dp, c.rim), CircleShape).padding(4.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.glass)
+            .border(BorderStroke(1.dp, c.rim), RoundedCornerShape(28.dp)).padding(4.dp).selectableGroup(),
     ) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(
-                Modifier.weight(1f).clip(CircleShape).background(if (on) c.cta else Color.Transparent)
-                    .clickable { onSelect(value) }.padding(vertical = 10.dp),
+                Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(24.dp))
+                    .background(if (on) c.cta else Color.Transparent)
+                    .selectable(selected = on, role = Role.RadioButton) { onSelect(value) }
+                    .padding(horizontal = 6.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(label, color = if (on) c.onCta else c.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+            ) {
+                Text(
+                    label, color = if (on) c.onCta else c.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
@@ -371,12 +409,18 @@ fun SectionLabel(text: String) {
 @Composable
 fun RoundButton(icon: Icon, description: String, onClick: () -> Unit) {
     val c = LocalSihela.current
+    // 48dp tap area around the 44dp circle.
     Box(
-        Modifier.size(44.dp).clip(CircleShape).background(c.glassStrong)
-            .border(BorderStroke(1.dp, c.rim), CircleShape)
-            .clickable(onClickLabel = description, onClick = onClick),
+        Modifier.size(48.dp).clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) { LineIcon(icon, Modifier.size(22.dp)) }
+    ) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(c.glassStrong).border(BorderStroke(1.dp, c.rim), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { LineIcon(icon, Modifier.size(22.dp)) }
+    }
 }
 
 /**
@@ -433,4 +477,29 @@ fun CodeBox(text: String) {
 @Composable
 fun Rule() {
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(1.dp).background(LocalSihela.current.rim))
+}
+
+/**
+ * Asks before something that can't be undone. [confirm] is the button that goes ahead,
+ * e.g. "Forget"; Cancel just closes the dialog.
+ */
+@Composable
+fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val c = LocalSihela.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, fontWeight = FontWeight.SemiBold) },
+        text = { Text(text, fontSize = 15.sp, lineHeight = 21.sp) },
+        confirmButton = {
+            TextButton(onClick = { onDismiss(); onConfirm() }) {
+                Text(confirm, color = c.warning, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = c.text, fontWeight = FontWeight.SemiBold) }
+        },
+        containerColor = if (c.dark) Color(0xFF1C1B23) else Color(0xFFFAF9FD),
+        titleContentColor = c.text,
+        textContentColor = c.textSoft,
+    )
 }
