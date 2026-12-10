@@ -14,6 +14,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,6 +75,7 @@ import lk.sihela.keyboard.settings.ui.Title
 import lk.sihela.keyboard.settings.ui.ToggleRow
 
 /** Everything about how the keyboard looks, with a live preview of the real keyboard on top. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -292,8 +295,8 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             }
         }
 
-        // ------------------------------------------------------------ feel
-        SectionLabel("Feel")
+        // ------------------------------------------------------------ sound and vibration
+        SectionLabel("Sound and vibration")
         var vibrateOn by remember { mutableStateOf(prefs.vibrate) }
         var strength by remember { mutableStateOf(prefs.vibrationStrength) }
         val haptics = remember { Haptics(ctx) }
@@ -316,9 +319,11 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
                 var volume by remember { mutableStateOf(prefs.soundVolume) }
                 val sounds = remember(pack) { KeySounds(ctx, pack) }
                 DisposableEffect(sounds) { onDispose { sounds.release() } }
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
+                // Every sound on show (no sideways scrolling to find the last ones).
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     KeySounds.PACKS.forEach { (id, name) ->
                         SmallPill(name, filled = id == pack) {

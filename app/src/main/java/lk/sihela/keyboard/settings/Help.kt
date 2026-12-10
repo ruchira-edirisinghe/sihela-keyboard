@@ -39,6 +39,13 @@ private class Faq(val question: String, val answer: String, val action: String? 
 
 private val TYPING = listOf(
     Faq(
+        "How do I change the key sounds or their volume?",
+        "Open Themes and keys and go to Sound and vibration. Turn on Sound on key press, then pick a sound (the phone's " +
+            "own, click, soft, typewriter, mechanical or bubble) and set the volume. Each choice plays a sample. " +
+            "Vibration strength is there too.",
+        "Open sound settings", Screens.CUSTOMIZE,
+    ),
+    Faq(
         "How do I switch between Sinhala and English?",
         "Tap the EN | සිං switch at the top left of the keyboard. The highlighted side is the language you're typing. " +
             "Each app remembers its own language, so WhatsApp can stay in Sinhala while Gmail stays in English.",
