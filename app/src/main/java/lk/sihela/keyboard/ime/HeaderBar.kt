@@ -254,10 +254,11 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             contentDescription = c.description
             setOnClickListener { c.onClick() }
         }
-        if (c.icon != null) {
+        val tight = words.isEmpty() && tools.any { !it.pinned }
+        // Short on room next to the tools: drop the icon, the code itself says enough.
+        if (c.icon != null && !(tight && c.shortText != null)) {
             box.addView(ImageView(context).apply { setImageDrawable(IconDrawable(c.icon, fg)) }, LayoutParams(dp(18f), dp(18f)).apply { marginEnd = dp(6f) })
         }
-        val tight = words.isEmpty() && tools.any { !it.pinned }
         box.addView(TextView(context).apply {
             text = if (tight) c.shortText ?: c.text else c.text
             setTextColor(fg)
@@ -278,7 +279,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             }, LayoutParams(dp(38f), LayoutParams.MATCH_PARENT))
         }
         box.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, dp(34f)).apply {
-            marginStart = dp(6f); marginEnd = dp(4f)
+            marginStart = dp(4f); marginEnd = dp(4f)
         }
         return box
     }
