@@ -61,6 +61,7 @@ class KeyboardRenderTest {
             kv.layout = Layouts.alpha(false); kv.sinhala = true
         }
         shot("02-frost-suggestions", KeyboardStyle(KeyboardTheme.FROST)) { h, _, kv ->
+            h.setTools(tools)
             h.showSuggestions(listOf("කොහොමද", "කොහොම", "කොහෙද", "කොහේද"))
             kv.layout = Layouts.alpha(false); kv.sinhala = true; kv.shift = ShiftState.ON
         }
