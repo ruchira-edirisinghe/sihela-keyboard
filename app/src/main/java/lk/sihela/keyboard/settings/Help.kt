@@ -86,6 +86,13 @@ private val OTHER = listOf(
         "Open Themes and keys", Screens.CUSTOMIZE,
     ),
     Faq(
+        "Can I get Samsung or Apple emoji?",
+        "On a Samsung phone, \"Phone default\" already shows Samsung's emoji. Apple's emoji can't be included in the app " +
+            "because Apple doesn't allow it, but you can load an emoji font file you have under Emoji style. You can also " +
+            "pick Twemoji or Noto. The style only changes the keyboard: the people you message see their own phone's emoji.",
+        "Open Emoji style", Screens.CUSTOMIZE,
+    ),
+    Faq(
         "Where is what I copied?",
         "Tap the clipboard button in the keyboard's top bar. Pin a clip to keep it. Something you just copied also shows as a paste chip.",
     ),

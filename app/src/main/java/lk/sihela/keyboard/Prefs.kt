@@ -111,6 +111,10 @@ class Prefs(context: Context) {
     var keyOpacity: Float
         get() = sp.getFloat("key_opacity", 0.7f)
         set(v) = sp.edit { putFloat("key_opacity", v) }
+    /** How emoji look in the emoji panel: "system", "twemoji", "noto" or "custom" (see EmojiStyle). */
+    var emojiStyle: String
+        get() = sp.getString("emoji_style", "system") ?: "system"
+        set(v) = sp.edit { putString("emoji_style", v) }
     /** 0 = off, 1 = left, 2 = right. */
     var oneHanded: Int
         get() = sp.getInt("one_handed", 0)

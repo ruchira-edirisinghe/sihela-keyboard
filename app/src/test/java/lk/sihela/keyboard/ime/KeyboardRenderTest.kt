@@ -90,6 +90,15 @@ class KeyboardRenderTest {
             kv.visibility = View.INVISIBLE
             content.addView(EmojiPanel(ctx, Prefs(ctx)).apply { applyTheme(KeyboardTheme.FROST) })
         }
+        for ((n, id) in listOf("11-midnight-emoji-twemoji" to EmojiStyle.TWEMOJI, "12-frost-emoji-noto" to EmojiStyle.NOTO)) {
+            val theme = if (id == EmojiStyle.NOTO) KeyboardTheme.FROST else KeyboardTheme.MIDNIGHT
+            println("emoji style $id draws colour: ${EmojiStyle.works(ctx, id)}")
+            shot(n, KeyboardStyle(theme)) { h, content, kv ->
+                h.setTools(tools); h.setActiveTool(Icon.EMOJI)
+                kv.visibility = View.INVISIBLE
+                content.addView(EmojiPanel(ctx, Prefs(ctx)).apply { applyTheme(theme); emojiTypeface = EmojiStyle.typeface(ctx, id) })
+            }
+        }
         shot("10-midnight-clipboard", KeyboardStyle(KeyboardTheme.MIDNIGHT)) { h, content, kv ->
             h.setTools(tools); h.setActiveTool(Icon.CLIPBOARD)
             val history = Shared.clipboard(ctx)

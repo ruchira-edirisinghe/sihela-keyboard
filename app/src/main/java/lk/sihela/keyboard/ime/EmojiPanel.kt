@@ -89,6 +89,15 @@ class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(cont
     private val bottom = LinearLayout(context).apply { orientation = HORIZONTAL }
     private var items: List<EmojiData.Emoji> = emptyList()
 
+    /** The emoji style's font, or null for the phone's own emoji. */
+    var emojiTypeface: Typeface? = null
+        set(v) {
+            if (field === v) return
+            field = v
+            adapter.notifyDataSetChanged()
+            buildTabs()
+        }
+
     private val adapter = object : BaseAdapter() {
         override fun getCount() = items.size
         override fun getItem(position: Int) = items[position]
@@ -100,6 +109,7 @@ class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(cont
                 layoutParams = AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48f))
             }
             val e = items[position]
+            tv.typeface = emojiTypeface ?: Typeface.DEFAULT
             tv.text = shown(e)
             return tv
         }
@@ -189,6 +199,7 @@ class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(cont
         labels.forEachIndexed { i, label ->
             tabs.addView(TextView(context).apply {
                 text = label
+                if (i > 0) emojiTypeface?.let { typeface = it }
                 gravity = Gravity.CENTER
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
                 alpha = if (i == tab) 1f else 0.55f
@@ -206,6 +217,7 @@ class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(cont
         (listOf(e.base) + e.variants).forEach { v ->
             variantStrip.addView(TextView(context).apply {
                 text = v
+                emojiTypeface?.let { typeface = it }
                 gravity = Gravity.CENTER
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 27f)
                 setOnClickListener {

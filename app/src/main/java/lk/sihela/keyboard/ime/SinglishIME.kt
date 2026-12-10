@@ -178,6 +178,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         header.theme = theme
         keyboard.style = style
         emojiPanel?.applyTheme(theme)
+        emojiPanel?.emojiTypeface = EmojiStyle.current(this, prefs)
         clipboardPanel?.applyTheme(theme)
     }
 
@@ -206,6 +207,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         val panel: View = when (icon) {
             Icon.EMOJI -> emojiPanel ?: EmojiPanel(this, prefs).also { p ->
                 p.applyTheme(theme)
+                p.emojiTypeface = EmojiStyle.current(this, prefs)
                 p.onEmoji = { commitText(it) }
                 p.onBack = { showKeys() }
                 p.onDelete = { onDelete() }

@@ -177,6 +177,10 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             }
         }
 
+        // ------------------------------------------------------------ emoji
+        SectionLabel("Emoji style")
+        EmojiStyleSection(prefs)
+
         // ------------------------------------------------------------ keys
         SectionLabel("Keys")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
