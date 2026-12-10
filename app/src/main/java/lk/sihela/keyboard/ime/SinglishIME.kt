@@ -417,6 +417,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
         if (!restarting) showKeys()
         keyboard.showHints = prefs.showHints
+        keyboard.deleteSwipe = prefs.deleteSwipe
         // No letter pop-ups in password fields: they show each character to anyone watching.
         keyboard.showPreview = prefs.keyPreview && !password
         setEnterKey(info)
@@ -611,6 +612,40 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         spaceJustAdded = false
         val keyCode = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
         repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(keyCode) }
+    }
+
+    /** The cursor where a delete swipe started, and the text before it. */
+    private var swipeCursor = -1
+    private var swipeBefore = ""
+
+    override fun onDeleteSwipe(words: Int) {
+        val ic = currentInputConnection ?: return
+        if (swipeCursor < 0) {
+            commitBuffer()
+            lastCorrection = null
+            spaceJustAdded = false
+            val et = ic.getExtractedText(ExtractedTextRequest().apply { hintMaxChars = 0 }, 0) ?: return
+            if (et.startOffset < 0 || et.selectionStart < 0) return
+            swipeCursor = et.startOffset + minOf(et.selectionStart, et.selectionEnd)
+            swipeBefore = ic.getTextBeforeCursor(2000, 0)?.toString() ?: ""
+        }
+        var cut = swipeBefore.length
+        repeat(words) {
+            while (cut > 0 && swipeBefore[cut - 1].isWhitespace()) cut--
+            while (cut > 0 && !swipeBefore[cut - 1].isWhitespace()) cut--
+        }
+        ic.setSelection(swipeCursor - (swipeBefore.length - cut), swipeCursor)
+    }
+
+    override fun onDeleteSwipeEnd(delete: Boolean) {
+        val ic = currentInputConnection
+        val cursor = swipeCursor
+        swipeCursor = -1
+        swipeBefore = ""
+        if (ic == null || cursor < 0) return
+        if (delete && !ic.getSelectedText(0).isNullOrEmpty()) ic.commitText("", 1) else ic.setSelection(cursor, cursor)
+        updateSuggestions()
+        updateAutoShift()
     }
 
     private fun onChar(code: Int) {

@@ -61,6 +61,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("autocorrect", true)
         set(v) = sp.edit { putBoolean("autocorrect", v) }
     /** A full stop, comma, ? or ! typed after a space moves before it ("word ." -> "word. "). */
+    /** Slide left from the delete key to delete whole words. */
+    var deleteSwipe: Boolean
+        get() = sp.getBoolean("delete_swipe", true)
+        set(v) = sp.edit { putBoolean("delete_swipe", v) }
     var smartPunctuation: Boolean
         get() = sp.getBoolean("smart_punctuation", true)
         set(v) = sp.edit { putBoolean("smart_punctuation", v) }

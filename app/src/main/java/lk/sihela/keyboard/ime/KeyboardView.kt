@@ -40,6 +40,10 @@ class KeyboardView(context: Context) : View(context) {
         fun onSlide() {}
         /** One-handed side strip: 1 = move keys to the other side, 2 = back to full width. */
         fun onOneHanded(action: Int) {}
+        /** Sliding left from delete: select this many words before the cursor (0 = none). */
+        fun onDeleteSwipe(words: Int) {}
+        /** The finger lifted after [onDeleteSwipe]: delete the selected words, or put the cursor back. */
+        fun onDeleteSwipeEnd(delete: Boolean) {}
     }
 
     var listener: Listener? = null
@@ -61,6 +65,8 @@ class KeyboardView(context: Context) : View(context) {
     /** Text on the enter key ("Go", "Next" ...) or null for the icon. */
     var enterLabel: String? = null
     var enterIcon: Icon = Icon.ENTER
+    /** Slide left from delete to delete whole words. */
+    var deleteSwipe = true
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
     /** Text follows the phone's font size, but only up to 115%: the keys themselves don't grow. */
@@ -182,8 +188,9 @@ class KeyboardView(context: Context) : View(context) {
         var popup: List<String>? = null
         var popupIndex = 0
         var popupRect = RectF()
-        var dragging = false         // space-bar cursor drag
+        var dragging = false         // space-bar cursor drag, or delete-key word swipe
         var dragAnchorX = downX
+        var swipeWords = 0           // words selected by a delete-key swipe
     }
 
     private val pointers = LinkedHashMap<Int, Pointer>()
@@ -576,6 +583,7 @@ class KeyboardView(context: Context) : View(context) {
                     val popup = p.popup
                     when {
                         popup != null -> popup.getOrNull(p.popupIndex)?.let { listener?.onPopupText(it) }
+                        p.dragging && p.box?.key?.code == Code.DELETE -> listener?.onDeleteSwipeEnd(p.swipeWords > 0)
                         p.dragging || p.handled -> Unit
                         else -> p.box?.let { listener?.onKey(it.key) }
                     }
@@ -611,6 +619,24 @@ class KeyboardView(context: Context) : View(context) {
                     listener?.onCursorMove(steps)
                     listener?.onSlide()
                     p.dragAnchorX += steps * step
+                }
+            }
+            return
+        }
+        if (key.code == Code.DELETE && deleteSwipe) {
+            val start = dp(22f)
+            if (!p.dragging && p.downX - x > start) {
+                p.dragging = true
+                if (longPressPointer === p) cancelTimers()
+                redraw()
+            }
+            if (p.dragging) {
+                // One more word for every ~3/4 of a key the finger slides.
+                val words = ((p.downX - x - start) / dp(26f) + 1).toInt().coerceAtLeast(0)
+                if (words != p.swipeWords) {
+                    p.swipeWords = words
+                    listener?.onDeleteSwipe(words)
+                    listener?.onSlide()
                 }
             }
             return
@@ -681,6 +707,10 @@ class KeyboardView(context: Context) : View(context) {
 
     fun cancelAll() {
         cancelTimers()
+        // A delete swipe cut short (rotation, keyboard hidden) puts the cursor back.
+        if (pointers.values.any { it.dragging && it.swipeWords > 0 && it.box?.key?.code == Code.DELETE }) {
+            listener?.onDeleteSwipeEnd(false)
+        }
         pointers.clear()
         effects.clear()
         redraw()
