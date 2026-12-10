@@ -28,6 +28,10 @@ import lk.singlish.keyboard.clip.ClipboardPanel
 import lk.singlish.keyboard.dict.Suggester
 import lk.singlish.keyboard.dict.UserWords
 import lk.singlish.keyboard.dict.WordList
+import lk.singlish.keyboard.otp.OtpExtractor
+import lk.singlish.keyboard.otp.OtpIntake
+import lk.singlish.keyboard.otp.OtpNotificationListener
+import lk.singlish.keyboard.otp.OtpStore
 import lk.singlish.keyboard.translit.Fuzzy
 import lk.singlish.keyboard.translit.Singlish
 import java.io.File
@@ -83,6 +87,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var recentClip: String? = null
     private var recentClipAt = 0L
     private val refreshLeadingRunnable = Runnable { refreshLeading() }
+    private val otpListener: () -> Unit = { mainHandler.post { refreshLeading() } }
 
     private val rowHeightDp: Float get() = 54f * prefs.heightScale.coerceIn(0.8f, 1.3f)
 
@@ -95,6 +100,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         clipHistory = ClipboardHistory(File(filesDir, "clipboard.json"))
         clipManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipManager.addPrimaryClipChangedListener(clipListener)
+        OtpStore.addListener(otpListener)
     }
 
     private fun loadDictionaries() {
@@ -109,6 +115,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     override fun onDestroy() {
         clipManager.removePrimaryClipChangedListener(clipListener)
+        OtpStore.removeListener(otpListener)
         mainHandler.removeCallbacksAndMessages(null)
         background.execute { userSi.save(); userEn.save() }
         background.shutdown()
@@ -569,18 +576,32 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         recentClipAt = SystemClock.uptimeMillis()
         clipboardPanel?.takeIf { it === openPanel }?.refresh()
         refreshLeading()
-        mainHandler.removeCallbacks(refreshLeadingRunnable)
-        mainHandler.postDelayed(refreshLeadingRunnable, PASTE_CHIP_MS + 500)
     }
 
     /** Hook for other features that look at copied text (OTP detection). */
-    private fun onCopiedText(text: String) = Unit
+    private fun onCopiedText(text: String) {
+        if (prefs.otpFromClipboard) OtpIntake.processClipboard(this, text)
+    }
 
     /** Chips in front of the toolbar / suggestions. */
     private fun leadingChips(): List<HeaderBar.Chip> {
         val chips = ArrayList<HeaderBar.Chip>()
+        var refreshIn = Long.MAX_VALUE // when a chip expires, refresh the header
+        val otp = OtpStore.current()
+        if (otp != null) {
+            chips += HeaderBar.Chip(
+                text = "${otp.code} · ${otp.source}",
+                icon = Icon.KEY,
+                accent = true,
+                description = "Insert code ${otp.code.toCharArray().joinToString(" ")} from ${otp.source}",
+                onClick = { insertOtp(otp) },
+                onClose = { OtpStore.clear() },
+            )
+            refreshIn = otp.time + OtpStore.VALID_MS - System.currentTimeMillis()
+        }
         val clip = recentClip
-        if (clip != null && buffer.isEmpty() && SystemClock.uptimeMillis() - recentClipAt < PASTE_CHIP_MS) {
+        val clipIsTheOtp = otp != null && clip != null && OtpExtractor.bareCode(clip) == otp.code
+        if (clip != null && !clipIsTheOtp && buffer.isEmpty() && SystemClock.uptimeMillis() - recentClipAt < PASTE_CHIP_MS) {
             chips += HeaderBar.Chip(
                 text = clip.replace('\n', ' ').take(28),
                 icon = Icon.CLIPBOARD,
@@ -588,8 +609,19 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 description = "Paste copied text",
                 onClick = { recentClip = null; commitText(clip); refreshLeading() },
             )
+            refreshIn = minOf(refreshIn, PASTE_CHIP_MS - (SystemClock.uptimeMillis() - recentClipAt))
         }
+        mainHandler.removeCallbacks(refreshLeadingRunnable)
+        if (refreshIn != Long.MAX_VALUE) mainHandler.postDelayed(refreshLeadingRunnable, refreshIn.coerceAtLeast(500L) + 300)
         return chips
+    }
+
+    private fun insertOtp(otp: OtpStore.Otp) {
+        commitBuffer()
+        currentInputConnection?.commitText(otp.code, 1)
+        OtpStore.clear()
+        if (prefs.otpCleanup) otp.notificationKey?.let { OtpNotificationListener.dismiss(it) }
+        updateAutoShift()
     }
 
     private fun refreshLeading() {
