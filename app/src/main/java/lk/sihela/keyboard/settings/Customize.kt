@@ -96,7 +96,6 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
     var labelSize by remember(generation) { mutableFloatStateOf(prefs.labelScale) }
     var height by remember(generation) { mutableFloatStateOf(prefs.heightScale) }
     var bottom by remember(generation) { mutableFloatStateOf(prefs.bottomPadding) }
-    var borders by remember(generation) { mutableStateOf(prefs.keyBorders) }
     var shadows by remember(generation) { mutableStateOf(prefs.keyShadows) }
     var bold by remember(generation) { mutableStateOf(prefs.boldLabels) }
     var oneHanded by remember(generation) { mutableIntStateOf(prefs.oneHanded) }
@@ -113,7 +112,6 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         theme = theme,
         gapScale = gap,
         labelScale = labelSize,
-        borders = borders,
         shadows = shadows,
         boldLabels = bold,
         keyOpacity = if (photo != null) opacity else 1f,
@@ -213,7 +211,6 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             Rule()
             key(generation) {
                 ToggleRow("Bold letters", initial = bold) { bold = it; prefs.boldLabels = it }
-                ToggleRow("Key outlines", "A thin light rim around each key", borders) { borders = it; prefs.keyBorders = it }
                 ToggleRow("Key shadows", initial = shadows) { shadows = it; prefs.keyShadows = it }
             }
         }

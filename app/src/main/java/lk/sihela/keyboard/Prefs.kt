@@ -95,9 +95,6 @@ class Prefs(context: Context) {
     var labelScale: Float
         get() = sp.getFloat("label_scale", 1f)
         set(v) = sp.edit { putFloat("label_scale", v) }
-    var keyBorders: Boolean
-        get() = sp.getBoolean("key_borders", true)
-        set(v) = sp.edit { putBoolean("key_borders", v) }
     var keyShadows: Boolean
         get() = sp.getBoolean("key_shadows", true)
         set(v) = sp.edit { putBoolean("key_shadows", v) }

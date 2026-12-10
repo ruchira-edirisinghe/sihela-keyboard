@@ -172,7 +172,6 @@ class KeyboardView(context: Context) : View(context) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1f) }
     private val tmp = RectF()
 
     // ---- touch state ----
@@ -387,12 +386,6 @@ class KeyboardView(context: Context) : View(context) {
             fill.color = withAlpha(over, amount)
             canvas.drawRoundRect(b.face, radius, radius, fill)
             drawRipple(canvas, b, isEnter, t)
-        }
-        if (style.borders && !isEnter) {
-            stroke.color = if (theme.keyBorder != 0) theme.keyBorder else theme.divider
-            val h = stroke.strokeWidth / 2
-            tmp.set(b.face.left + h, b.face.top + h, b.face.right - h, b.face.bottom - h)
-            canvas.drawRoundRect(tmp, radius, radius, stroke)
         }
 
         val fg = if (isEnter) theme.onAccent else theme.label

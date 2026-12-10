@@ -21,8 +21,8 @@ import java.io.File
 class Glow(val x: Float, val y: Float, val radius: Float, val color: Int)
 
 /**
- * Colours for one keyboard theme. Keys are usually translucent so the glowing background
- * shows through them (the frosted-glass look); [popup] is the opaque colour for previews.
+ * Colours for one keyboard theme. Keys are solid colour-filled shapes with no outline; the
+ * background (gradient and glows) shows in the gaps between them. [popup] is for previews.
  */
 data class KeyboardTheme(
     val id: String,
@@ -34,7 +34,6 @@ data class KeyboardTheme(
     val key: Int,
     val keyFunction: Int,
     val keyPressed: Int,
-    val keyBorder: Int,
     val label: Int,
     val labelHint: Int,
     val accent: Int,
@@ -65,7 +64,7 @@ data class KeyboardTheme(
                 Glow(0.95f, 0.15f, 0.7f, c(0xA0B7CDF6)),
                 Glow(0.55f, 1.15f, 0.8f, c(0x90F2C2DE)),
             ),
-            key = c(0xB8FFFFFF), keyFunction = c(0x70FFFFFF), keyPressed = c(0xFFDCD6F0), keyBorder = c(0xE6FFFFFF),
+            key = c(0xFFFFFFFF), keyFunction = c(0xFFDDD8EE), keyPressed = c(0xFFCFC8E8),
             label = c(0xFF1A1A22), labelHint = c(0xFF6E6A80),
             accent = c(0xFF141418), accentEnd = c(0xFF2A2A33), onAccent = c(0xFFFFFFFF),
             chip = c(0xC8FFFFFF), popup = c(0xFFFFFFFF), divider = c(0x1F000000), shadow = c(0x14301A60),
@@ -80,7 +79,7 @@ data class KeyboardTheme(
                 Glow(0.95f, 0.15f, 0.7f, c(0x592D5BD6)),
                 Glow(0.55f, 1.15f, 0.8f, c(0x4DB0408A)),
             ),
-            key = c(0x24FFFFFF), keyFunction = c(0x12FFFFFF), keyPressed = c(0x4DFFFFFF), keyBorder = c(0x1FFFFFFF),
+            key = c(0xFF2C2A38), keyFunction = c(0xFF1F1E29), keyPressed = c(0xFF45434F),
             label = c(0xFFF4F3FA), labelHint = c(0xFF9D99B2),
             accent = c(0xFFFFFFFF), accentEnd = c(0xFFE6E3F5), onAccent = c(0xFF121216),
             chip = c(0x24FFFFFF), popup = c(0xFF2A2833), divider = c(0x26FFFFFF), shadow = c(0x40000000),
@@ -90,8 +89,7 @@ data class KeyboardTheme(
         val SLATE = KeyboardTheme(
             id = "slate", name = "Slate", dark = true,
             bgTop = c(0xFF0F1418), bgBottom = c(0xFF0F1418), glows = emptyList(),
-            // keyBorder is all but invisible (0 would fall back to the divider colour): flat keys.
-            key = c(0xFF2A3640), keyFunction = c(0xFF1D262E), keyPressed = c(0xFF3D4C58), keyBorder = c(0x01000000),
+            key = c(0xFF2A3640), keyFunction = c(0xFF1D262E), keyPressed = c(0xFF3D4C58),
             label = c(0xFFF1F4F7), labelHint = c(0xFF8E9CA8),
             accent = c(0xFF4D8FD6), accentEnd = c(0xFF4D8FD6), onAccent = c(0xFFFFFFFF),
             chip = c(0xFF222C35), popup = c(0xFF34424E), divider = c(0x26FFFFFF), shadow = 0,
@@ -106,7 +104,7 @@ data class KeyboardTheme(
                 Glow(0.98f, 0.25f, 0.75f, c(0x669B3DFF)),
                 Glow(0.5f, 1.2f, 0.7f, c(0x403A2AA8)),
             ),
-            key = c(0xCC1E2468), keyFunction = c(0xB3141A4F), keyPressed = c(0xFF34408F), keyBorder = c(0x804F6BFF),
+            key = c(0xFF1E2468), keyFunction = c(0xFF141A4F), keyPressed = c(0xFF34408F),
             label = c(0xFFFFFFFF), labelHint = c(0xFFA9B6FF),
             accent = c(0xFFFFC531), accentEnd = c(0xFFFF9F1C), onAccent = c(0xFF1C1300),
             chip = c(0xCC1E2468), popup = c(0xFF232B78), divider = c(0x33FFFFFF), shadow = c(0x66000000),
@@ -120,7 +118,7 @@ data class KeyboardTheme(
                 Glow(0.95f, 0.2f, 0.7f, c(0x909CC8FA)),
                 Glow(0.5f, 1.15f, 0.8f, c(0x80B6F0D2)),
             ),
-            key = c(0xB8FFFFFF), keyFunction = c(0x70FFFFFF), keyPressed = c(0xFFCFE8EC), keyBorder = c(0xE6FFFFFF),
+            key = c(0xFFFFFFFF), keyFunction = c(0xFFD3E6EA), keyPressed = c(0xFFBFDDE3),
             label = c(0xFF10252B), labelHint = c(0xFF6E8A91),
             accent = c(0xFF0F8A8A), accentEnd = c(0xFF2F6BD8), onAccent = c(0xFFFFFFFF),
             chip = c(0xC8FFFFFF), popup = c(0xFFFFFFFF), divider = c(0x1F000000), shadow = c(0x140A3A40),
@@ -134,7 +132,7 @@ data class KeyboardTheme(
                 Glow(0.95f, 0.15f, 0.7f, c(0x90E2C0F5)),
                 Glow(0.5f, 1.15f, 0.8f, c(0x80FFD6B8)),
             ),
-            key = c(0xBDFFFFFF), keyFunction = c(0x70FFFFFF), keyPressed = c(0xFFF2D7E2), keyBorder = c(0xE6FFFFFF),
+            key = c(0xFFFFFFFF), keyFunction = c(0xFFEFD9E2), keyPressed = c(0xFFE6C6D3),
             label = c(0xFF2A1520), labelHint = c(0xFF9A7A88),
             accent = c(0xFFE0457B), accentEnd = c(0xFFB04FE0), onAccent = c(0xFFFFFFFF),
             chip = c(0xC8FFFFFF), popup = c(0xFFFFFFFF), divider = c(0x1F000000), shadow = c(0x14501030),
@@ -148,7 +146,7 @@ data class KeyboardTheme(
                 Glow(0.98f, 0.2f, 0.75f, c(0x66E0457B)),
                 Glow(0.5f, 1.2f, 0.7f, c(0x40FFB238)),
             ),
-            key = c(0x26FFFFFF), keyFunction = c(0x14FFFFFF), keyPressed = c(0x4DFFFFFF), keyBorder = c(0x1FFFFFFF),
+            key = c(0xFF3A2C33), keyFunction = c(0xFF2A1F25), keyPressed = c(0xFF4F3D46),
             label = c(0xFFFFF4EE), labelHint = c(0xFFC7A79A),
             accent = c(0xFFFF7A45), accentEnd = c(0xFFE0457B), onAccent = c(0xFFFFFFFF),
             chip = c(0x26FFFFFF), popup = c(0xFF3A2630), divider = c(0x26FFFFFF), shadow = c(0x40000000),
@@ -157,7 +155,7 @@ data class KeyboardTheme(
         val AMOLED = KeyboardTheme(
             id = "amoled", name = "Pure black", dark = true,
             bgTop = c(0xFF000000), bgBottom = c(0xFF000000), glows = emptyList(),
-            key = c(0xFF161618), keyFunction = c(0xFF0E0E10), keyPressed = c(0xFF2C2C30), keyBorder = c(0xFF232327),
+            key = c(0xFF1C1C1F), keyFunction = c(0xFF131315), keyPressed = c(0xFF333338),
             label = c(0xFFF2F2F5), labelHint = c(0xFF8A8A92),
             accent = c(0xFF7C5CFF), accentEnd = c(0xFF3D6BFF), onAccent = c(0xFFFFFFFF),
             chip = c(0xFF161618), popup = c(0xFF242428), divider = c(0x26FFFFFF), shadow = 0,
@@ -166,7 +164,7 @@ data class KeyboardTheme(
         val CLASSIC_LIGHT = KeyboardTheme(
             id = "classic_light", name = "Classic light", dark = false,
             bgTop = c(0xFFE9EBEF), bgBottom = c(0xFFE9EBEF), glows = emptyList(),
-            key = c(0xFFFFFFFF), keyFunction = c(0xFFD5D8DE), keyPressed = c(0xFFBFC4CC), keyBorder = 0,
+            key = c(0xFFFFFFFF), keyFunction = c(0xFFD5D8DE), keyPressed = c(0xFFBFC4CC),
             label = c(0xFF1B1C1F), labelHint = c(0xFF62666E),
             accent = c(0xFF2A6AF5), accentEnd = c(0xFF2A6AF5), onAccent = c(0xFFFFFFFF),
             chip = c(0xFFFFFFFF), popup = c(0xFFFFFFFF), divider = c(0x22000000), shadow = c(0x33000000),
@@ -175,7 +173,7 @@ data class KeyboardTheme(
         val CLASSIC_DARK = KeyboardTheme(
             id = "classic_dark", name = "Classic dark", dark = true,
             bgTop = c(0xFF141416), bgBottom = c(0xFF141416), glows = emptyList(),
-            key = c(0xFF3A3A3E), keyFunction = c(0xFF29292D), keyPressed = c(0xFF55555B), keyBorder = 0,
+            key = c(0xFF3A3A3E), keyFunction = c(0xFF29292D), keyPressed = c(0xFF55555B),
             label = c(0xFFF2F2F5), labelHint = c(0xFF9A9AA2),
             accent = c(0xFF4C8DFF), accentEnd = c(0xFF4C8DFF), onAccent = c(0xFFFFFFFF),
             chip = c(0xFF2C2C30), popup = c(0xFF46464B), divider = c(0x33FFFFFF), shadow = c(0x66000000),
@@ -198,7 +196,6 @@ class KeyboardStyle(
     val theme: KeyboardTheme,
     val gapScale: Float = 1f,
     val labelScale: Float = 1f,
-    val borders: Boolean = true,
     val shadows: Boolean = true,
     val boldLabels: Boolean = false,
     /** Multiplies key opacity; lower it to let a photo show through. */
@@ -240,7 +237,6 @@ class KeyboardStyle(
                 theme = themeOverride ?: themeFor(context, prefs),
                 gapScale = prefs.keyGap,
                 labelScale = prefs.labelScale,
-                borders = prefs.keyBorders,
                 shadows = prefs.keyShadows,
                 boldLabels = prefs.boldLabels,
                 keyOpacity = if (photo != null) prefs.keyOpacity else 1f,

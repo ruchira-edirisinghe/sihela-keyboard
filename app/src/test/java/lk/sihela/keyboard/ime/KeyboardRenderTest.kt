@@ -78,7 +78,7 @@ class KeyboardRenderTest {
         shot("06-ocean-one-handed", KeyboardStyle(KeyboardTheme.OCEAN, oneHanded = 1)) { h, _, kv ->
             h.setTools(tools); kv.layout = Layouts.alpha(false); kv.sinhala = true
         }
-        shot("07-rose-noborder", KeyboardStyle(KeyboardTheme.ROSE, borders = false)) { h, _, kv ->
+        shot("07-rose-symbols", KeyboardStyle(KeyboardTheme.ROSE)) { h, _, kv ->
             h.setTools(tools); kv.layout = Layouts.symbols()
         }
         shot("08-amoled-number", KeyboardStyle(KeyboardTheme.AMOLED)) { h, _, kv ->
