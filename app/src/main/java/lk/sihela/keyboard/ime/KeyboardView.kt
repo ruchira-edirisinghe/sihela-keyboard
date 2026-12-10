@@ -62,7 +62,7 @@ class KeyboardView(context: Context) : View(context) {
     private val padBottom = dp(4f)
     private var gapH = dp(2.6f)
     private var gapV = dp(4.5f)
-    private var radius = dp(10f)
+    private val radius = dp(KeyboardStyle.KEY_RADIUS_DP)
     /** One-handed mode: the strip beside the keys with "switch side" and "full width" buttons. */
     private val sideRect = RectF()
     private val sideSwap = RectF()
@@ -73,7 +73,6 @@ class KeyboardView(context: Context) : View(context) {
     private fun applyMetrics() {
         gapH = dp(2.6f * style.gapScale)
         gapV = dp(4.5f * style.gapScale)
-        radius = dp(style.radiusDp)
     }
 
     init { applyMetrics() }

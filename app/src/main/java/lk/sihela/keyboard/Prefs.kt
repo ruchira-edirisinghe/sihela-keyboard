@@ -69,10 +69,6 @@ class Prefs(context: Context) {
     var accentColor: Int
         get() = sp.getInt("accent", 0)
         set(v) = sp.edit { putInt("accent", v) }
-    /** Key corner radius in dp, 0 – 22. */
-    var keyRadius: Float
-        get() = sp.getFloat("key_radius", 10f)
-        set(v) = sp.edit { putFloat("key_radius", v) }
     /** Space between keys, 0.4 – 1.8 × the default. */
     var keyGap: Float
         get() = sp.getFloat("key_gap", 1f)

@@ -77,7 +77,6 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
     var lightId by remember(generation) { mutableStateOf(prefs.lightThemeId) }
     var darkId by remember(generation) { mutableStateOf(prefs.darkThemeId) }
     var accent by remember(generation) { mutableIntStateOf(prefs.accentColor) }
-    var radius by remember(generation) { mutableFloatStateOf(prefs.keyRadius) }
     var gap by remember(generation) { mutableFloatStateOf(prefs.keyGap) }
     var labelSize by remember(generation) { mutableFloatStateOf(prefs.labelScale) }
     var height by remember(generation) { mutableFloatStateOf(prefs.heightScale) }
@@ -97,7 +96,6 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
     val theme = if (accent != 0) baseTheme.withAccent(accent) else baseTheme
     val style = KeyboardStyle(
         theme = theme,
-        radiusDp = radius,
         gapScale = gap,
         labelScale = labelSize,
         borders = borders,
@@ -182,8 +180,6 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         // ------------------------------------------------------------ keys
         SectionLabel("Keys")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            SliderRow("Corner roundness", radius, 0f..22f, label = { if (it < 1f) "Square" else "${it.toInt()} dp" },
-                onChange = { radius = it }, onDone = { prefs.keyRadius = radius })
             SliderRow("Space between keys", gap, 0.4f..1.8f, label = { "${(it * 100).toInt()}%" },
                 onChange = { gap = it }, onDone = { prefs.keyGap = gap })
             SliderRow("Letter size", labelSize, 0.8f..1.3f, label = { "${(it * 100).toInt()}%" },

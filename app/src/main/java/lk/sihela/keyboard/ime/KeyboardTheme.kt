@@ -185,7 +185,6 @@ data class KeyboardTheme(
 /** A theme plus the user's customisations: everything the keyboard needs to draw itself. */
 class KeyboardStyle(
     val theme: KeyboardTheme,
-    val radiusDp: Float = 10f,
     val gapScale: Float = 1f,
     val labelScale: Float = 1f,
     val borders: Boolean = true,
@@ -200,6 +199,11 @@ class KeyboardStyle(
     val bottomPaddingDp: Float = 0f,
 ) {
     companion object {
+        /**
+         * Keys keep a small fixed corner. Large corners cut into the Sinhala hint letters in
+         * the top corner of each key, so roundness is not a setting.
+         */
+        const val KEY_RADIUS_DP = 4f
         const val PHOTO_FILE = "keyboard_photo.jpg"
 
         private var photoCache: Pair<Long, Bitmap>? = null
@@ -223,7 +227,6 @@ class KeyboardStyle(
             val photo = if (prefs.photoBackground) loadPhoto(context) else null
             return KeyboardStyle(
                 theme = themeOverride ?: themeFor(context, prefs),
-                radiusDp = prefs.keyRadius,
                 gapScale = prefs.keyGap,
                 labelScale = prefs.labelScale,
                 borders = prefs.keyBorders,

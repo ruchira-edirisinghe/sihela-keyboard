@@ -104,7 +104,7 @@ fun ThemeTile(theme: KeyboardTheme, selected: Boolean, onClick: () -> Unit, modi
             val keyH = (size.height - pad * 2 - gap * (rows)) / (rows + 1)
             val cols = 5
             val keyW = (size.width - pad * 2 - gap * (cols - 1)) / cols
-            val radius = CornerRadius(keyH * 0.3f)
+            val radius = CornerRadius(keyH * 0.12f)
             for (r in 0 until rows) {
                 for (col in 0 until cols) {
                     drawRoundRect(

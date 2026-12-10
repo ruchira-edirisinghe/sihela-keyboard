@@ -73,13 +73,13 @@ class KeyboardRenderTest {
         shot("04-neon", KeyboardStyle(KeyboardTheme.NEON)) { h, _, kv ->
             h.setTools(tools); kv.layout = Layouts.alpha(false); kv.sinhala = true
         }
-        shot("05-sunset-pill-keys", KeyboardStyle(KeyboardTheme.SUNSET, radiusDp = 22f, gapScale = 1.4f, labelScale = 1.1f, boldLabels = true)) { h, _, kv ->
+        shot("05-sunset-big-keys", KeyboardStyle(KeyboardTheme.SUNSET, gapScale = 1.4f, labelScale = 1.1f, boldLabels = true)) { h, _, kv ->
             h.setTools(tools); kv.layout = Layouts.alpha(false); kv.sinhala = true
         }
         shot("06-ocean-one-handed", KeyboardStyle(KeyboardTheme.OCEAN, oneHanded = 1)) { h, _, kv ->
             h.setTools(tools); kv.layout = Layouts.alpha(false); kv.sinhala = true
         }
-        shot("07-rose-square-noborder", KeyboardStyle(KeyboardTheme.ROSE, radiusDp = 3f, borders = false)) { h, _, kv ->
+        shot("07-rose-noborder", KeyboardStyle(KeyboardTheme.ROSE, borders = false)) { h, _, kv ->
             h.setTools(tools); kv.layout = Layouts.symbols()
         }
         shot("08-amoled-number", KeyboardStyle(KeyboardTheme.AMOLED)) { h, _, kv ->
