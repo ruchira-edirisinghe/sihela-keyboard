@@ -5,9 +5,9 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Copied text, newest first, stored in the app's private files on the phone (nothing leaves
- * the device: the app has no internet permission). Pinned clips are kept until removed;
- * others expire after the retention time and the list is capped.
+ * Copied text, newest first, stored in the app's private files on the phone. It is never sent
+ * anywhere and is excluded from backups. Pinned clips are kept until removed; others expire
+ * after the retention time (pruned on every copy) and the list is capped.
  */
 class ClipboardHistory(private val file: File) {
     class Clip(val id: Long, val text: String, val time: Long, var pinned: Boolean)

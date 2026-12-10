@@ -723,7 +723,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         val text = clip.getItemAt(0).coerceToText(this)?.toString()?.trim().orEmpty()
         if (text.isEmpty()) return
         onCopiedText(text)
-        if (prefs.clipboardHistory) clipHistory.add(text)
+        // Old clips go on every copy, not only when the panel opens. Copied codes are offered
+        // once as a chip but never kept in the history.
+        clipHistory.prune(prefs.clipRetentionHours * 3_600_000L)
+        if (prefs.clipboardHistory && OtpExtractor.bareCode(text) == null) clipHistory.add(text)
         recentClip = text
         recentClipAt = SystemClock.uptimeMillis()
         clipboardPanel?.takeIf { it === openPanel }?.refresh()
