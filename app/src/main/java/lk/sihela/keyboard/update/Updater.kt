@@ -3,7 +3,9 @@ package lk.sihela.keyboard.update
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -35,6 +37,11 @@ object Updater {
     private const val LATEST_API = "https://api.github.com/repos/$REPO/releases/latest"
     /** Automatic checks run at most this often, so returning from system settings doesn't re-check. */
     private const val AUTO_INTERVAL_MS = 2 * 60 * 1000L
+    private const val MAX_APK_BYTES = 100L * 1024 * 1024
+    private const val MAX_JSON_BYTES = 1024 * 1024
+    private const val SIGNED_BY_SOMEONE_ELSE =
+        "This download isn't signed by the developer of සිhela, so it wasn't installed. Please don't uninstall " +
+            "the app to get around this. Check the release page or try again later."
 
     class Release(
         val version: String,
@@ -124,7 +131,12 @@ object Updater {
                     dir.listFiles()?.forEach { it.delete() }
                     val out = File(dir, "sihela-${release.version}.apk")
                     fetchFile(url, out, release.apkSize) { p -> scope.launch { state = State.Downloading(release, p) } }
-                    release.shaUrl?.let { verify(out, it) }
+                    val sha = release.shaUrl ?: run {
+                        out.delete()
+                        throw SecurityException("This release has no checksum file, so the download can't be checked. Try again later.")
+                    }
+                    verify(out, sha)
+                    checkSigner(app, out)
                     out
                 }
                 State.ReadyToInstall(release, file)
@@ -192,20 +204,48 @@ object Updater {
 
     // ---------------------------------------------------------------- network
 
-    private fun open(url: String): HttpURLConnection =
-        (URL(url).openConnection() as HttpURLConnection).apply {
+    /** Only GitHub, only over HTTPS (also after redirects, see [checkHost]). */
+    private fun open(url: String): HttpURLConnection {
+        val u = URL(url)
+        if (u.protocol != "https" || !trustedHost(u.host)) throw IOException("Untrusted address")
+        return (u.openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 20_000
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "sihela-keyboard-updater")
         }
+    }
+
+    private fun trustedHost(host: String): Boolean =
+        host == "github.com" || host == "api.github.com" || host.endsWith(".githubusercontent.com")
+
+    /** Call after the response code: the final URL, after redirects, must still be GitHub over HTTPS. */
+    private fun checkHost(conn: HttpURLConnection) {
+        if (conn.url.protocol != "https" || !trustedHost(conn.url.host)) throw IOException("Redirected away from GitHub")
+    }
+
+    private fun readLimited(conn: HttpURLConnection, max: Int): String {
+        val bytes = conn.inputStream.use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(16 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                out.write(buf, 0, n)
+                if (out.size() > max) throw IOException("Response too large")
+            }
+            out.toByteArray()
+        }
+        return String(bytes, Charsets.UTF_8)
+    }
 
     private fun fetchLatest(): Release {
         val conn = open(LATEST_API)
         conn.setRequestProperty("Accept", "application/vnd.github+json")
         try {
             if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode}")
-            val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            checkHost(conn)
+            val json = JSONObject(readLimited(conn, MAX_JSON_BYTES))
             val tag = json.getString("tag_name")
             var apk: String? = null
             var size = 0L
@@ -238,7 +278,9 @@ object Updater {
         val conn = open(url)
         try {
             if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode}")
+            checkHost(conn)
             val total = conn.contentLengthLong.takeIf { it > 0 } ?: expected
+            if (total > MAX_APK_BYTES) throw IOException("Download too large")
             var done = 0L
             var lastReport = 0L
             conn.inputStream.use { input ->
@@ -249,6 +291,7 @@ object Updater {
                         if (n < 0) break
                         output.write(buf, 0, n)
                         done += n
+                        if (done > MAX_APK_BYTES) throw IOException("Download too large")
                         if (total > 0 && done - lastReport > 96 * 1024) {
                             lastReport = done
                             onProgress((done.toFloat() / total).coerceIn(0f, 1f))
@@ -256,6 +299,7 @@ object Updater {
                     }
                 }
             }
+            if (expected > 0 && done != expected) throw IOException("Incomplete download")
             onProgress(1f)
         } finally {
             conn.disconnect()
@@ -265,7 +309,9 @@ object Updater {
     private fun verify(file: File, shaUrl: String) {
         val conn = open(shaUrl)
         val expected = try {
-            conn.inputStream.bufferedReader().use { it.readText() }.trim().split(Regex("\\s+")).first().lowercase()
+            if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode}")
+            checkHost(conn)
+            readLimited(conn, 4096).trim().split(Regex("\\s+")).first().lowercase()
         } finally {
             conn.disconnect()
         }
@@ -283,6 +329,40 @@ object Updater {
             file.delete()
             throw SecurityException("The download didn't match its published checksum, so it was deleted. Try again later.")
         }
+    }
+
+    /**
+     * The checksum only proves the file arrived intact; it comes from the same place as the APK.
+     * What proves who made it is the signature: it must be this app, signed with the same key
+     * as the copy that is installed now, and newer. Anything else is deleted, not installed.
+     */
+    private fun checkSigner(ctx: Context, apk: File) {
+        val pm = ctx.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
+        else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
+        val archive = pm.getPackageArchiveInfo(apk.path, flags)
+        val installed = pm.getPackageInfo(ctx.packageName, flags)
+        val ok = archive != null && archive.packageName == ctx.packageName &&
+            longVersion(archive) > longVersion(installed) &&
+            signers(archive).let { it.isNotEmpty() && it == signers(installed) }
+        if (!ok) {
+            apk.delete()
+            throw SecurityException(SIGNED_BY_SOMEONE_ELSE)
+        }
+    }
+
+    private fun longVersion(p: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else @Suppress("DEPRECATION") p.versionCode.toLong()
+
+    private fun signers(p: PackageInfo): Set<String> {
+        val sigs = if (Build.VERSION.SDK_INT >= 28) {
+            val info = p.signingInfo ?: return emptySet()
+            if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
+        } else {
+            @Suppress("DEPRECATION") p.signatures
+        } ?: return emptySet()
+        val md = MessageDigest.getInstance("SHA-256")
+        return sigs.map { s -> md.digest(s.toByteArray()).joinToString("") { "%02x".format(it) } }.toSet()
     }
 
     // ---------------------------------------------------------------- helpers

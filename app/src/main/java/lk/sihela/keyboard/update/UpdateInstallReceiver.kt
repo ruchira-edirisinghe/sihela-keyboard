@@ -25,7 +25,8 @@ class UpdateInstallReceiver : BroadcastReceiver() {
             else -> {
                 val reason = when (status) {
                     PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                        "This update is signed differently from the installed app. Uninstall සිhela, then install the new version from the release page."
+                        "This update isn't signed by the developer of සිhela, so Android refused it. Please don't uninstall " +
+                            "the app to get around this."
                     PackageInstaller.STATUS_FAILURE_STORAGE -> "There isn't enough free space for the update."
                     else -> intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)?.let { "The update wasn't installed: $it" }
                 }
