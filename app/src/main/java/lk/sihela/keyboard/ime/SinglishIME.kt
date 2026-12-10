@@ -391,6 +391,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (panel is EmojiPanel) panel.refresh()
         if (panel is ClipboardPanel) panel.refresh()
         if (panel is AiPanel) panel.showMenu(writingNote(captureAiText()))
+        // Leaving voice typing for another panel: stop listening (keep what was heard).
+        if (openPanel != null && openPanel === voicePanel && panel !== voicePanel) { voicePanel?.release(); finishVoiceText() }
         if (panel is VoicePanel) { panel.sinhala = sinhala && !englishOnly; voicePrefix = null }
         openPanel?.let { content.removeView(it) }
         if (panel.parent == null) content.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
