@@ -43,6 +43,19 @@ class UserWords(private val file: File?, private val maxLength: Int = 40) {
 
     @Synchronized fun snapshot(): Map<String, Int> = HashMap(counts)
 
+    /** Adds words from a backup: each keeps the higher of the two counts. */
+    @Synchronized fun mergeFrom(other: Map<String, Int>) {
+        for ((w, c) in other) {
+            if (w.isBlank() || w.length > maxLength || c <= 0) continue
+            if (c > (counts[w] ?: 0)) { counts[w] = c; dirty = true }
+        }
+        if (counts.size > 5000) {
+            val keep = counts.entries.sortedByDescending { it.value }.take(5000)
+            counts.clear()
+            keep.forEach { counts[it.key] = it.value }
+        }
+    }
+
     @Synchronized fun save() {
         val target = file
         if (!dirty || target == null) return

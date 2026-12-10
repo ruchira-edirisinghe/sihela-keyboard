@@ -107,7 +107,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
         SectionLabel("Make it yours")
         Glass(Modifier.fillMaxWidth(), padding = 10.dp) {
             NavRow(Icon.PALETTE, "Themes and keys", "Colours, key size, photo background, one-handed") { open(Screens.CUSTOMIZE) }
-            NavRow(Icon.TEXT, "Typing", "Start language, suggestions, learning words") { open(Screens.TYPING) }
+            NavRow(Icon.TEXT, "Typing", "Prediction, autocorrect, swipe, Wijesekara, voice") { open(Screens.TYPING) }
         }
         SectionLabel("Features")
         Glass(Modifier.fillMaxWidth(), padding = 10.dp) {
@@ -121,6 +121,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
             NavRow(Icon.KEYBOARD, "Setup", if (setup.complete) "All steps done" else "${setup.doneCount} of ${setup.steps.size} steps done",
                 if (setup.complete) null else "${setup.doneCount}/${setup.steps.size}") { open(Screens.SETUP) }
             NavRow(Icon.SEARCH, "Help", "Answers to common questions") { open(Screens.HELP) }
+            NavRow(Icon.SAVE, "Backup and restore", "Move settings and learned words to a new phone") { open(Screens.BACKUP) }
             NavRow(Icon.FORWARD, "Updates and about", "Version ${lk.sihela.keyboard.update.Updater.currentVersion(ctx)}",
                 if (lk.sihela.keyboard.update.Updater.available != null) "New" else null) { open(Screens.UPDATES) }
         }
