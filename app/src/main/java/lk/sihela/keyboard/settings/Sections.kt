@@ -1,6 +1,7 @@
 package lk.sihela.keyboard.settings
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -248,6 +249,35 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
             ToggleRow("Double-space types a full stop", initial = prefs.doubleSpacePeriod) { prefs.doubleSpacePeriod = it }
             Rule()
             TextLink("Forget learned words") { confirmForget = true }
+        }
+        SectionLabel("Voice typing")
+        var voiceOn by remember { mutableStateOf(prefs.voiceTyping) }
+        var micAllowed by remember { mutableStateOf(ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
+        var micAsked by remember { mutableStateOf(false) }
+        val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            micAllowed = ok
+            micAsked = true
+        }
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            ToggleRow(
+                "Voice typing",
+                "A mic button in the keyboard's toolbar: speak Sinhala or English and the words are typed. " +
+                    "It uses the phone's speech service (usually Google's), which may send your voice to Google to recognise it.",
+                prefs.voiceTyping,
+            ) {
+                prefs.voiceTyping = it
+                voiceOn = it
+                if (it && !micAllowed) micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+            if (voiceOn && !micAllowed) {
+                if (micAsked) {
+                    PermissionNote("The microphone isn't allowed. Open App info, then Permissions, then Microphone.", "App info") {
+                        SetupState.openAppInfo(ctx)
+                    }
+                } else {
+                    PermissionNote("Voice typing needs the microphone.", "Allow") { micLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+                }
+            }
         }
         SectionLabel("Typing aids")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {

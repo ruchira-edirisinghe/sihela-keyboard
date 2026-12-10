@@ -44,6 +44,7 @@ import lk.sihela.keyboard.otp.OtpIntake
 import lk.sihela.keyboard.otp.OtpNotificationListener
 import lk.sihela.keyboard.otp.OtpStore
 import lk.sihela.keyboard.translit.Fuzzy
+import lk.sihela.keyboard.settings.Screens
 import lk.sihela.keyboard.translit.Singlish
 import lk.sihela.keyboard.translit.Wijesekara
 import java.util.concurrent.Executors
@@ -73,6 +74,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var emojiPanel: EmojiPanel? = null
     private var clipboardPanel: ClipboardPanel? = null
     private var aiPanel: AiPanel? = null
+    private var voicePanel: VoicePanel? = null
+    /** Voice typing: words heard so far are composing text, after this space (or none). */
+    private var voicePrefix: String? = null
     /** Started the first time the writing tools are used. */
     private var writing: WritingEngine? = null
     /** The view shown in [content] instead of the keys (emoji, clipboard), or null for the keys. */
@@ -217,6 +221,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         (emojiPanel?.parent as? ViewGroup)?.removeView(emojiPanel)
         (clipboardPanel?.parent as? ViewGroup)?.removeView(clipboardPanel)
         (aiPanel?.parent as? ViewGroup)?.removeView(aiPanel)
+        voicePanel?.release()
+        (voicePanel?.parent as? ViewGroup)?.removeView(voicePanel)
+        voicePanel = null
         openPanel = null
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -316,6 +323,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         HeaderBar.Tool(Icon.EMOJI, "Emoji", pinned = true) { togglePanel(Icon.EMOJI) },
         // Writing tools: only when turned on, never on the lock screen or in password fields.
         if (prefs.aiTools && !locked && !password) HeaderBar.Tool(Icon.SPARKLE, "Writing tools") { togglePanel(Icon.SPARKLE) } else null,
+        if (prefs.voiceTyping && !locked && !password) HeaderBar.Tool(Icon.MIC, "Voice typing") { togglePanel(Icon.MIC) } else null,
         if (locked) null else HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) },
         if (locked) null else HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
     )
@@ -333,6 +341,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         Icon.EMOJI -> emojiPanel
         Icon.CLIPBOARD -> clipboardPanel
         Icon.SPARKLE -> aiPanel
+        Icon.MIC -> voicePanel
         else -> null
     }
 
@@ -366,21 +375,33 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 p.onReplace = { replaceWithAi(it) }
                 aiPanel = p
             }
+            Icon.MIC -> voicePanel ?: VoicePanel(this).also { p ->
+                p.applyTheme(theme)
+                p.onBack = { showKeys() }
+                p.onPartial = { voiceText(it, final = false) }
+                p.onFinal = { voiceText(it, final = true) }
+                p.onDelete = { finishVoiceText(); onDelete() }
+                p.onNeedPermission = { openSettings(Screens.TYPING) }
+                voicePanel = p
+            }
             else -> return
         }
         if (panel is EmojiPanel) panel.refresh()
         if (panel is ClipboardPanel) panel.refresh()
         if (panel is AiPanel) panel.showMenu(writingNote(captureAiText()))
+        if (panel is VoicePanel) { panel.sinhala = sinhala && !englishOnly; voicePrefix = null }
         openPanel?.let { content.removeView(it) }
         if (panel.parent == null) content.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         openPanel = panel
         keyboard.cancelAll()
         keyboard.visibility = View.INVISIBLE
         header.setActiveTool(icon)
+        if (panel is VoicePanel) panel.open()
     }
 
     private fun showKeys() {
         if (openPanel != null && openPanel === aiPanel) writing?.cancel()
+        if (openPanel != null && openPanel === voicePanel) { voicePanel?.release(); finishVoiceText() }
         openPanel?.let { content.removeView(it) }
         openPanel = null
         keyboard.visibility = View.VISIBLE
@@ -415,7 +436,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
         currentPackage = info.packageName ?: ""
         locked = phoneLocked()
-        if (locked && openPanel != null && (openPanel === clipboardPanel || openPanel === aiPanel)) showKeys()
+        if (locked && openPanel != null && (openPanel === clipboardPanel || openPanel === aiPanel || openPanel === voicePanel)) showKeys()
 
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
@@ -436,7 +457,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
         fieldIsNumeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME
         englishOnly = password || emailOrUrl || fieldIsNumeric
-        if (password && openPanel != null && openPanel === aiPanel) showKeys()
+        if (password && openPanel != null && (openPanel === aiPanel || openPanel === voicePanel)) showKeys()
         header.setTools(toolbarTools())
         header.setLanguageEnabled(!englishOnly)
         emojiPanel?.incognito = incognito
@@ -485,6 +506,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        if (openPanel != null && openPanel === voicePanel) { voicePanel?.release(); finishVoiceText() }
         currentInputConnection?.finishComposingText()
         buffer.clear()
         if (::keyboard.isInitialized) keyboard.cancelAll()
@@ -1177,6 +1199,33 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             onSuccess = { panel.showResult(job.task, it) },
             onFailure = { panel.showMessage(job.task, it.message ?: "The AI couldn't do that. Try again.") },
         )
+    }
+
+    /** Voice typing: [text] heard so far (or, when [final], the words to keep). */
+    private fun voiceText(text: String, final: Boolean) {
+        val ic = currentInputConnection ?: return
+        if (text.isEmpty()) {
+            if (voicePrefix != null) ic.setComposingText("", 1)
+            voicePrefix = null
+            return
+        }
+        val prefix = voicePrefix ?: run {
+            val before = ic.getTextBeforeCursor(1, 0)
+            (if (!before.isNullOrEmpty() && !before[0].isWhitespace()) " " else "").also { voicePrefix = it }
+        }
+        if (final) {
+            ic.commitText(prefix + text, 1)
+            voicePrefix = null
+            if (!incognito && prefs.learnWords) text.split(' ').forEach { if (it.isNotBlank()) learn(it) }
+        } else {
+            ic.setComposingText(prefix + text, 1)
+        }
+    }
+
+    /** Keeps whatever was heard so far (the panel is closing or the user deletes). */
+    private fun finishVoiceText() {
+        if (voicePrefix != null) currentInputConnection?.finishComposingText()
+        voicePrefix = null
     }
 
     private fun copyText(text: String) {

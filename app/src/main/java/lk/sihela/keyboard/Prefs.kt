@@ -69,6 +69,10 @@ class Prefs(context: Context) {
     var sinhalaLayout: String
         get() = sp.getString("sinhala_layout", "singlish") ?: "singlish"
         set(v) = sp.edit { putString("sinhala_layout", v) }
+    /** A mic button in the toolbar for speaking instead of typing. Off until turned on. */
+    var voiceTyping: Boolean
+        get() = sp.getBoolean("voice_typing", false)
+        set(v) = sp.edit { putBoolean("voice_typing", v) }
     /** Slide across the letters to type a word. */
     var swipeTyping: Boolean
         get() = sp.getBoolean("swipe_typing", true)
