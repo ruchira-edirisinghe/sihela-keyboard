@@ -20,6 +20,7 @@
   <img alt="Android 8.0 and newer" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white">
   <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-141418?style=for-the-badge">
   <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white">
+  <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-2F6FEB?style=for-the-badge"></a>
 </p>
 
 ---
@@ -32,6 +33,7 @@ for dark mode, or put your own photo behind the keys.
 GitHub, and you can switch it off. The optional writing tools run on the phone's own AI too; when you turn them on,
 Google's ML Kit sends Google basic usage diagnostics (never your text). Voice typing is off until you turn it on;
 it uses the phone's speech service (usually Google's), which may send your voice to Google to recognise it.
+The [privacy policy](PRIVACY.md) has the details. සිhela is free and open source under the [GPL-3.0](LICENSE).
 
 ## Highlights
 
@@ -94,7 +96,8 @@ it uses the phone's speech service (usually Google's), which may send your voice
       <h3>⚡ Type faster</h3>
       <b>Swipe typing</b> in English and Singlish (slide over <code>kohomada</code> for කොහොමද), <b>next-word
       prediction</b> after each space, <b>autocorrect</b> (<code>teh</code> → the, <code>dont</code> → don't; backspace
-      undoes it), <b>smart punctuation</b> and <b>slide left from delete</b> to delete whole words. Each one can be turned off.
+      undoes it), <b>smart punctuation</b> and <b>slide left from delete</b> to delete whole words. Press and hold a
+      suggestion to make the keyboard forget a word it learned. Each one can be turned off.
     </td>
     <td valign="top">
       <h3>ශ Wijesekara and 🎤 voice</h3>
@@ -103,8 +106,9 @@ it uses the phone's speech service (usually Google's), which may send your voice
     </td>
     <td valign="top">
       <h3>💾 Backup, sounds and timing</h3>
-      Save your settings and learned words to one file and restore them on a new phone. Choose a key sound
-      (Click, Soft, Typewriter, Mechanical, Bubble) and its volume, how long a long press takes and how easily a swipe starts.
+      Save your settings and learned words to one file and restore them on a new phone. Under
+      <b>Sound and vibration</b>, choose a key sound (the phone's own, Click, Soft, Typewriter, Mechanical, Bubble) and its
+      volume. Set how long a long press takes and how easily a swipe starts.
     </td>
   </tr>
   <tr>
@@ -234,7 +238,7 @@ hidden". The **Recent activity** list on the app's OTP screen shows when this ha
 | `Ta` · `Da` | ඨ · ඪ | |
 | `Na` · `La` · `Sha` | ණ · ළ · ෂ | Capitals make the heavier letter |
 | `kaa` · `kii` · `kee` · `koo` | කා · කී · කේ · කෝ | Double the vowel to make it long |
-| `karai` · `lassanai` | කරයි · ලස්සනයි | `ai` is the `-යි` ending (`Ai` is ෛ) |
+| `karayi` · `lassanayi` | කරයි · ලස්සනයි | `yi` is the `-යි` ending (`ai` is ෛ: `karai` → කරෛ, and `Ai` is ඇයි) |
 | `kA` · `kae` | කැ · කෑ | |
 | `laxkaava` | ලංකාව | `x` is ං, `H` is ඃ |
 | `kya` | ක්‍ය | Yansaya and rakaransaya are automatic |
@@ -247,8 +251,11 @@ Needs JDK 17+ and the Android SDK (set `sdk.dir` in `local.properties`).
 
 ```sh
 ./gradlew :app:assembleRelease     # app/build/outputs/apk/release/app-release.apk
-./gradlew :app:testDebugUnitTest   # transliteration, suggestion and OTP tests
+./gradlew :app:testDebugUnitTest   # transliteration, suggestion, OTP and backup tests
+./gradlew :app:lintRelease         # Android lint, must report no errors
 ```
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Release builds are signed with the key named in `keystore.properties` (git-ignored). Without that file the
 release build stops, because an APK signed with another key can't update installed copies. For a debug-signed
@@ -297,4 +304,25 @@ Emoji styles:
 - **Noto Color Emoji**: by Google, from [googlefonts/noto-emoji](https://github.com/googlefonts/noto-emoji),
   [SIL Open Font License 1.1](https://openfontlicense.org).
 
-Their licence texts ship in the app under `assets/licenses/`.
+Their licence texts ship in the app under `assets/licenses/`. The full list, with the libraries, is in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Licence
+
+Copyright © 2026 Ruchira Edirisinghe.
+
+සිhela is free software: you can redistribute it and/or modify it under the terms of the
+[GNU General Public License v3.0](LICENSE) as published by the Free Software Foundation. It is distributed in the
+hope that it will be useful, but **without any warranty**; see the licence for details. Because the optional
+writing tools use Google ML Kit, which isn't open source, the licence comes with an
+[additional permission](THIRD_PARTY_NOTICES.md#additional-permission-for-ml-kit) to combine the app with it.
+
+| Document | What it covers |
+|---|---|
+| [LICENSE](LICENSE) | The GNU GPL v3.0 |
+| [PRIVACY.md](PRIVACY.md) | What stays on the phone and what can leave it |
+| [TERMS.md](TERMS.md) | Terms of use |
+| [SECURITY.md](SECURITY.md) | Supported versions and how to report a security problem privately |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Reporting bugs, Singlish fixes and pull requests |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | The Contributor Covenant 2.1 |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Word lists, emoji fonts and libraries, with their licences |
