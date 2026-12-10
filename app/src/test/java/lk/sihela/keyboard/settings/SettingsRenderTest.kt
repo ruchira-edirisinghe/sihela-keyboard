@@ -34,7 +34,8 @@ class SettingsRenderTest {
         )
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         Prefs(ctx).onboardingDone = screen != null
-        Prefs(ctx).autoUpdateCheck = false // no network in tests
+        // No network in tests: a check "just now" makes the automatic check wait.
+        Prefs(ctx).lastUpdateCheck = System.currentTimeMillis()
         val intent = Intent(ctx, MainActivity::class.java)
         if (screen != null && screen != Screens.HOME) intent.putExtra("screen", screen)
         val controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup()
