@@ -148,6 +148,33 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     val heightPx: Int get() = dp(46f)
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        fitTools(MeasureSpec.getSize(widthMeasureSpec))
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    /**
+     * Narrow phones, or the tools brought back next to the tools button: the buttons get
+     * narrower (down to 36dp) so they all fit and the hide arrow stays on screen.
+     */
+    private fun fitTools(total: Int) {
+        if (total <= 0) return
+        val buttons = (0 until pinnedBox.childCount).map { pinnedBox.getChildAt(it) } +
+            (0 until toolsBox.childCount).map { toolsBox.getChildAt(it) }
+        if (buttons.isEmpty()) return
+        langSwitch.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.makeMeasureSpec(dp(34f), MeasureSpec.EXACTLY))
+        var fixed = langSwitch.measuredWidth + dp(10f)
+        if (expandButton.visibility == View.VISIBLE) fixed += dp(44f)
+        if (hideButton.visibility == View.VISIBLE) fixed += dp(46f)
+        val each = ((total - fixed) / buttons.size).coerceIn(dp(36f), dp(48f))
+        val pad = ((each - dp(26f)) / 2).coerceIn(dp(5f), dp(11f))
+        for (b in buttons) {
+            val lp = b.layoutParams ?: continue
+            if (lp.width != each) lp.width = each
+            if (b.paddingLeft != pad) b.setPadding(pad, dp(11f), pad, dp(11f))
+        }
+    }
+
     fun setTools(list: List<Tool>) { tools = list; rebuild() }
 
     fun setActiveTool(icon: Icon?) { activeTool = icon; rebuild() }
