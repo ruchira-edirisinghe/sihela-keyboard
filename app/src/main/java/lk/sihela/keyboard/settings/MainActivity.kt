@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
     /** Bumped on resume so setup statuses are re-checked after visiting system settings. */
     private val resumeTick = mutableIntStateOf(0)
 
-    /** A screen asked for by the keyboard (e.g. its palette button opens "customize"). */
+    /** A screen asked for by the keyboard (e.g. its gear button opens "home"). */
     private val requested = mutableStateOf<Pair<String, Long>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,22 +93,28 @@ class MainActivity : ComponentActivity() {
 private fun App(tick: Int, requested: Pair<String, Long>?) {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
-    // A small back stack: Help can open a screen, and Back returns to Help.
-    var stack by rememberSaveable {
-        val first = requested?.first ?: if (prefs.onboardingDone) Screens.HOME else Screens.ONBOARDING
-        mutableStateOf(if (first == Screens.HOME || first == Screens.ONBOARDING) listOf(first) else listOf(Screens.HOME, first))
+    // A screen asked for from outside (the keyboard, or any app) only opens that screen. It never
+    // marks onboarding done: Back from it lands on onboarding until the user has been through it.
+    fun stackFor(screen: String?): List<String> {
+        val base = if (prefs.onboardingDone) Screens.HOME else Screens.ONBOARDING
+        return when (screen) {
+            null -> listOf(base)
+            Screens.HOME, Screens.ONBOARDING -> listOf(screen)
+            else -> listOf(base, screen)
+        }
     }
+    // A small back stack: Help can open a screen, and Back returns to Help.
+    var stack by rememberSaveable { mutableStateOf(stackFor(requested?.first)) }
     var forward by remember { mutableStateOf(true) }
     val screen = stack.last()
     LaunchedEffect(requested) {
         if (requested != null) {
-            prefs.onboardingDone = true
             forward = true
-            stack = if (requested.first == Screens.HOME) listOf(Screens.HOME) else listOf(Screens.HOME, requested.first)
+            stack = stackFor(requested.first)
         }
     }
     val open: (String) -> Unit = { forward = true; stack = stack + it }
-    val back: () -> Unit = { forward = false; stack = stack.dropLast(1).ifEmpty { listOf(Screens.HOME) } }
+    val back: () -> Unit = { forward = false; stack = stack.dropLast(1).ifEmpty { stackFor(null) } }
     BackHandler(enabled = stack.size > 1) { back() }
 
     AnimatedContent(
