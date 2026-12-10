@@ -84,7 +84,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
     private var tools: List<Tool> = emptyList()
     private var leading: List<Chip> = emptyList()
     private var words: List<String> = emptyList()
-    /** [words] are next-word predictions: shown beside the tools, none in bold. */
+    /** [words] are next-word predictions: none in bold; the hide button stays. */
     private var predictive = false
     /** Toolbar icons highlighted as "open" (e.g. emoji panel showing). */
     private var activeTool: Icon? = null
@@ -152,7 +152,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     fun showSuggestions(list: List<String>) { words = list; predictive = false; rebuild() }
 
-    /** Words that may come next, shown in front of the tools (which stay). */
+    /** Words that may come next, in place of the tools (the hide button stays). */
     fun showPredictions(list: List<String>) {
         if (list.isEmpty()) { showToolbar(); return }
         if (predictive && words == list) return
@@ -218,13 +218,13 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         pinnedBox.removeAllViews()
         tools.filter { it.pinned }.forEach { pinnedBox.addView(toolView(it)) }
         leading.forEach { row.addView(chipView(it)) }
-        val toolbar = words.isEmpty() || predictive
+        val toolbar = words.isEmpty()
         if (toolbar) tools.filterNot { it.pinned }.forEach { toolsBox.addView(toolView(it)) }
         words.forEachIndexed { i, w ->
             if (i > 0 || leading.isNotEmpty()) row.addView(divider())
             row.addView(wordView(i, w))
         }
-        hideButton.visibility = if (toolbar) View.VISIBLE else View.GONE
+        hideButton.visibility = if (toolbar || predictive) View.VISIBLE else View.GONE
         toolsBox.visibility = if (toolbar) View.VISIBLE else View.GONE
         scroll.scrollTo(0, 0)
     }
