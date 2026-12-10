@@ -60,6 +60,10 @@ class Prefs(context: Context) {
     var autocorrect: Boolean
         get() = sp.getBoolean("autocorrect", true)
         set(v) = sp.edit { putBoolean("autocorrect", v) }
+    /** A full stop, comma, ? or ! typed after a space moves before it ("word ." -> "word. "). */
+    var smartPunctuation: Boolean
+        get() = sp.getBoolean("smart_punctuation", true)
+        set(v) = sp.edit { putBoolean("smart_punctuation", v) }
 
     // Feel
     var vibrate: Boolean

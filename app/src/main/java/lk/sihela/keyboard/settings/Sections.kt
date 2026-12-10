@@ -243,6 +243,7 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
             ToggleRow("Next-word prediction", "After a space, offers the words you are likely to type next", prefs.prediction) { prefs.prediction = it }
             ToggleRow("Autocorrect", "Fixes slips like teh or dont when you press space. Backspace right after puts your word back.", prefs.autocorrect) { prefs.autocorrect = it }
+            ToggleRow("Smart punctuation", "A full stop, comma, ? or ! typed after a space goes right after the word, then the space", prefs.smartPunctuation) { prefs.smartPunctuation = it }
         }
     }
 }

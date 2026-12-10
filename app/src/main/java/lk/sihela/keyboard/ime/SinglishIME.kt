@@ -101,6 +101,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var lastSpaceTap = 0L
     private var layoutKind = LayoutKind.ALPHA
     private var fieldIsNumeric = false
+    private var emailOrUrl = false
+    /** The last thing typed was a space (pressed, or added after a word or punctuation). */
+    private var spaceJustAdded = false
     private var password = false
     private var incognito = false
     private var englishSuggestions = true
@@ -391,7 +394,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
             else -> false
         }
-        val emailOrUrl = cls == InputType.TYPE_CLASS_TEXT && (
+        emailOrUrl = cls == InputType.TYPE_CLASS_TEXT && (
             variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
                 variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS ||
                 variation == InputType.TYPE_TEXT_VARIATION_URI)
@@ -421,6 +424,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             shift = ShiftState.OFF
             autoShifted = false
         }
+        spaceJustAdded = false
         setLayout(
             when (cls) {
                 InputType.TYPE_CLASS_NUMBER -> LayoutKind.NUMBER
@@ -584,7 +588,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
     }
 
-    override fun onPopupText(text: String) = commitText(text)
+    override fun onPopupText(text: String) {
+        // ? and ! from the full stop's pop-up get the same treatment as a key (smart punctuation).
+        if (text.length == 1 && text[0] in ".,?!;:") onChar(text[0].code) else commitText(text)
+    }
 
     override fun onOneHanded(action: Int) {
         prefs.oneHanded = if (action == 1) (if (prefs.oneHanded == 1) 2 else 1) else 0
@@ -601,6 +608,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     override fun onCursorMove(steps: Int) {
         commitBuffer()
         lastCorrection = null
+        spaceJustAdded = false
         val keyCode = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
         repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(keyCode) }
     }
@@ -609,6 +617,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         lastSpaceTap = 0
         val isLetter = code in 'a'.code..'z'.code
         val punctuation = code.toChar() in ".,?!;:"
+        val swapSpace = punctuation && spaceJustAdded && buffer.isEmpty() && prefs.smartPunctuation &&
+            !emailOrUrl && !fieldIsNumeric && !password
+        spaceJustAdded = false
+        if (swapSpace && smartPunctuation(String(Character.toChars(code)))) return
         var ch = String(Character.toChars(code))
         if (isLetter && shift != ShiftState.OFF) ch = ch.uppercase()
         val compose = layoutKind == LayoutKind.ALPHA && isLetter && !password && (sinhala || englishSuggestions)
@@ -634,6 +646,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun commitText(text: String) {
         commitBuffer()
         lastCorrection = null
+        spaceJustAdded = false
         currentInputConnection?.commitText(text, 1)
         lastSpaceTap = 0
         if (shift == ShiftState.ON) {
@@ -661,6 +674,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun onDelete() {
         lastSpaceTap = 0
         val ic = currentInputConnection ?: return
+        spaceJustAdded = false
         if (buffer.isEmpty() && undoCorrection()) return
         lastCorrection = null
         if (buffer.isNotEmpty()) {
@@ -700,6 +714,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
         ic.commitText(" ", 1)
         lastCorrection?.let { it.tail += " " }
+        spaceJustAdded = true
         lastSpaceTap = now
         updateAutoShift()
     }
@@ -707,6 +722,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun onEnter() {
         commitBuffer(correct = true)
         lastCorrection = null
+        spaceJustAdded = false
         val ic = currentInputConnection ?: return
         val info = currentInputEditorInfo
         val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
@@ -830,6 +846,23 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         return true
     }
 
+    /** "word |" + "." -> "word. |". False if the space isn't there any more. */
+    private fun smartPunctuation(mark: String): Boolean {
+        val ic = currentInputConnection ?: return false
+        if (ic.getTextBeforeCursor(1, 0)?.toString() != " ") return false
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(1, 0)
+        ic.commitText("$mark ", 1)
+        ic.endBatchEdit()
+        lastCorrection?.let { it.tail = it.tail.dropLast(1) + mark + " " }
+        spaceJustAdded = true
+        lastSpaceTap = 0
+        if (shift == ShiftState.ON) { shift = ShiftState.OFF; autoShifted = false; keyboard.shift = shift }
+        updateSuggestions()
+        updateAutoShift()
+        return true
+    }
+
     private fun pickSuggestion(word: String) {
         lastCorrection = null
         val ic = currentInputConnection ?: return
@@ -839,6 +872,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         learnPair(prev, word)
         buffer.clear()
         ic.commitText(" ", 1)
+        spaceJustAdded = true
         updateSuggestions()
         updateAutoShift()
     }
