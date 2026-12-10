@@ -3,6 +3,7 @@ package lk.sihela.keyboard.ime
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.app.KeyguardManager
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.media.AudioManager
@@ -83,6 +84,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var incognito = false
     private var englishSuggestions = true
     private var currentPackage = ""
+    /**
+     * The phone is locked (the keyboard is typing a PIN or password on the lock screen). Nothing
+     * copied or received is shown then: no clipboard, paste chip or OTP code.
+     */
+    private var locked = false
 
     private lateinit var clipHistory: ClipboardHistory
     private lateinit var clipManager: ClipboardManager
@@ -227,11 +233,14 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     /** Toolbar buttons shown when nothing is being typed. */
-    private fun toolbarTools(): List<HeaderBar.Tool> = listOf(
+    private fun toolbarTools(): List<HeaderBar.Tool> = listOfNotNull(
         HeaderBar.Tool(Icon.EMOJI, "Emoji") { togglePanel(Icon.EMOJI) },
-        HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) },
-        HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
+        if (locked) null else HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) },
+        if (locked) null else HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
     )
+
+    private fun phoneLocked(): Boolean =
+        (getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
 
     // ---------------------------------------------------------------- panels
 
@@ -246,6 +255,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun showPanel(icon: Icon) {
+        if (icon == Icon.CLIPBOARD && phoneLocked()) return
         commitBuffer()
         val panel: View = when (icon) {
             Icon.EMOJI -> emojiPanel ?: EmojiPanel(this, prefs).also { p ->
@@ -310,6 +320,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             buffer.clear()
         }
         currentPackage = info.packageName ?: ""
+        val wasLocked = locked
+        locked = phoneLocked()
+        if (locked != wasLocked) header.setTools(toolbarTools())
+        if (locked && openPanel === clipboardPanel && openPanel != null) showKeys()
 
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
@@ -338,7 +352,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
         if (!restarting) showKeys()
         keyboard.showHints = prefs.showHints
-        keyboard.showPreview = prefs.keyPreview
+        // No letter pop-ups in password fields: they show each character to anyone watching.
+        keyboard.showPreview = prefs.keyPreview && !password
         setEnterKey(info)
         if (!keepWord) {
             shift = ShiftState.OFF
@@ -696,6 +711,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     /** Chips in front of the toolbar / suggestions. */
     private fun leadingChips(): List<HeaderBar.Chip> {
         val chips = ArrayList<HeaderBar.Chip>()
+        if (locked) {
+            locked = phoneLocked()
+            if (locked) return chips
+            header.setTools(toolbarTools())
+        }
         var refreshIn = Long.MAX_VALUE // when a chip expires, refresh the header
         val otp = OtpStore.current()
         if (otp != null) {
