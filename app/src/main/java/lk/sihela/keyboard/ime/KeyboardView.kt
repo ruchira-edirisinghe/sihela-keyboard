@@ -69,7 +69,7 @@ class KeyboardView(context: Context) : View(context) {
 
     // Spacing follows the clean One UI look: compact, nearly square keys with clear air
     // between them, more between rows than between keys.
-    private val padH = dp(6f)
+    private val padH = dp(5.6f)
     private val padTop = dp(PAD_TOP_DP)
     private val padBottom = dp(PAD_BOTTOM_DP)
     private var gapH = dp(GAP_H_DP)
@@ -690,12 +690,16 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     companion object {
-        /** Height of one normal row, key plus the gap around it. */
-        const val ROW_HEIGHT_DP = 58f
+        /**
+         * Height of one normal row, key plus the gap around it. Rows, gaps and side margins
+         * match the Samsung keyboard measured on a Galaxy S25 Ultra: 39dp tall keys, 6.6dp
+         * apart, 11.3dp between rows.
+         */
+        const val ROW_HEIGHT_DP = 50.4f
         const val PAD_TOP_DP = 6f
         const val PAD_BOTTOM_DP = 6f
-        private const val GAP_H_DP = 5.5f
-        private const val GAP_V_DP = 11f
+        private const val GAP_H_DP = 6.6f
+        private const val GAP_V_DP = 11.3f
         private const val RELEASE_MS = 140L
         private const val SIDE_SWAP_ID = 10_000
         private const val SIDE_EXPAND_ID = 10_001

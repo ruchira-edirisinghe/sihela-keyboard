@@ -40,7 +40,7 @@ class KeyboardLayout(val kind: LayoutKind, val rows: List<Row>) {
 }
 
 object Layouts {
-    const val NUMBER_ROW_HEIGHT = 0.8f
+    const val NUMBER_ROW_HEIGHT = 0.87f
     private val topRowDigits = "1234567890"
     private val accents = mapOf(
         'a' to "àáâäãåāæ", 'e' to "èéêëēę", 'i' to "ìíîïī", 'o' to "òóôöõøōœ",
