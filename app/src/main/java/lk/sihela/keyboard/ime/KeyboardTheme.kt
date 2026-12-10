@@ -211,7 +211,7 @@ class KeyboardStyle(
          * Keys keep a small fixed corner. Large corners cut into the Sinhala hint letters in
          * the top corner of each key, so roundness is not a setting.
          */
-        const val KEY_RADIUS_DP = 4f
+        const val KEY_RADIUS_DP = 4.4f
         const val PHOTO_FILE = "keyboard_photo.jpg"
 
         private var photoCache: Pair<Long, Bitmap>? = null

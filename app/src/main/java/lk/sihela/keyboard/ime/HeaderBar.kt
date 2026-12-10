@@ -213,7 +213,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         // The open panel's button sits on a pill, which shows in every theme (accent colours can
         // be as dark or light as the labels).
         background = if (active) GradientDrawable().apply {
-            cornerRadius = dp(15f).toFloat()
+            cornerRadius = dp(16.5f).toFloat()
             setColor(theme.chip)
         } else null
         isSelected = active
