@@ -220,9 +220,11 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private fun drawPreview(canvas: Canvas, b: KeyBox) {
+        // Overlaps the top of the key so even top-row previews stay inside the keyboard window.
         val w = b.face.width() * 1.25f
-        val h = b.face.height() * 1.2f
-        tmp.set(b.face.centerX() - w / 2, b.face.top - h - dp(4f), b.face.centerX() + w / 2, b.face.top - dp(4f))
+        val h = b.face.height() * 1.05f
+        val bottom = b.face.top + b.face.height() * 0.35f
+        tmp.set(b.face.centerX() - w / 2, bottom - h, b.face.centerX() + w / 2, bottom)
         if (tmp.left < 0) tmp.offset(-tmp.left, 0f)
         if (tmp.right > width) tmp.offset(width - tmp.right, 0f)
         fill.color = theme.shadow
@@ -377,10 +379,11 @@ class KeyboardView(context: Context) : View(context) {
                 val maxW = (width - 2 * padH) / options.size
                 val cellW = minOf(b.face.width() * 1.05f, maxW)
                 val total = cellW * options.size
-                val h = b.face.height() * 1.05f
+                val h = b.face.height() * 0.95f
                 var left = b.face.centerX() - cellW / 2
                 left = left.coerceIn(padH, width - padH - total)
-                p.popupRect = RectF(left, b.face.top - h - dp(6f), left + total, b.face.top - dp(6f))
+                val bottom = b.face.top + b.face.height() * 0.2f
+                p.popupRect = RectF(left, bottom - h, left + total, bottom)
                 p.popup = options
                 p.popupIndex = 0
                 listener?.onPress(key)
