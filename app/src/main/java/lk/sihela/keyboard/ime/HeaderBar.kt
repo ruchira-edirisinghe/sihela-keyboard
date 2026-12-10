@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -18,7 +19,7 @@ import android.widget.TextView
  * optional "leading" chips (OTP code, recent clip) and then either the toolbar (emoji,
  * clipboard, settings ...) or the word suggestions.
  */
-@SuppressLint("ViewConstructor")
+@SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class HeaderBar(context: Context) : LinearLayout(context) {
 
     class Tool(val icon: Icon, val description: String, val onClick: () -> Unit)
@@ -54,7 +55,15 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
     }
+    /** The tool buttons sit outside the scrolling part, so chips can never push them away. */
+    private val toolsBox = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
     private val hideButton = ImageView(context)
+    /** Where the last finger went down on the language switch, to tell which half was tapped. */
+    private var langTouchX = -1f
+    private var langEnabled = true
     private val langSwitch = LinearLayout(context).apply {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -76,10 +85,29 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         langSwitch.addView(langSi, LayoutParams(dp(42f), LayoutParams.MATCH_PARENT))
         langSwitch.addView(langEn, LayoutParams(dp(42f), LayoutParams.MATCH_PARENT))
         langSwitch.setPadding(dp(3f), dp(3f), dp(3f), dp(3f))
-        langSwitch.setOnClickListener { onLanguage?.invoke() }
+        // Each half picks its own language; tapping the side that is already on does nothing.
+        // A click without a touch (TalkBack double-tap) toggles.
+        langSwitch.setOnTouchListener { _, e ->
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) langTouchX = e.x
+            false
+        }
+        langSwitch.setOnClickListener {
+            val x = langTouchX
+            langTouchX = -1f
+            if (!langEnabled) return@setOnClickListener
+            val wantSinhala = when {
+                x < 0f -> !sinhala
+                else -> {
+                    val siOnLeft = langSwitch.layoutDirection == View.LAYOUT_DIRECTION_LTR
+                    (x < langSwitch.width / 2f) == siOnLeft
+                }
+            }
+            if (wantSinhala != sinhala) onLanguage?.invoke()
+        }
         langSwitch.setOnLongClickListener { onLanguageLongPress?.invoke(); onLanguageLongPress != null }
         addView(langSwitch, LayoutParams(LayoutParams.WRAP_CONTENT, dp(34f)).apply { marginStart = dp(8f); marginEnd = dp(2f) })
         addView(scroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+        addView(toolsBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         hideButton.setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
         hideButton.contentDescription = "Hide keyboard"
         hideButton.setOnClickListener { onHide?.invoke() }
@@ -102,6 +130,13 @@ class HeaderBar(context: Context) : LinearLayout(context) {
     /** Shows which language the keyboard types. */
     fun setLanguage(sinhala: Boolean) {
         this.sinhala = sinhala
+        styleLanguageSwitch()
+    }
+
+    /** Off in fields that can only take English (passwords, email, numbers): shown dimmed. */
+    fun setLanguageEnabled(enabled: Boolean) {
+        langEnabled = enabled
+        langSwitch.alpha = if (enabled) 1f else 0.4f
         styleLanguageSwitch()
     }
 
@@ -128,9 +163,11 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             } else null
             view.setTextColor(if (on) theme.onAccent else theme.labelHint)
         }
-        langSwitch.contentDescription =
-            (if (sinhala) "Typing Sinhala. Double-tap for English." else "Typing English. Double-tap for Sinhala.") +
-                " Press and hold to switch keyboards."
+        langSwitch.contentDescription = when {
+            !langEnabled -> "Typing English. This field only takes English."
+            sinhala -> "Typing Sinhala. Double-tap for English."
+            else -> "Typing English. Double-tap for Sinhala."
+        } + " Press and hold to switch keyboards."
     }
 
     private fun applyTheme() {
@@ -143,9 +180,10 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     private fun rebuild() {
         row.removeAllViews()
+        toolsBox.removeAllViews()
         leading.forEach { row.addView(chipView(it)) }
         if (words.isEmpty()) {
-            tools.forEach { row.addView(toolView(it)) }
+            tools.forEach { toolsBox.addView(toolView(it)) }
         } else {
             words.forEachIndexed { i, w ->
                 if (i > 0 || leading.isNotEmpty()) row.addView(divider())
@@ -153,12 +191,20 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             }
         }
         hideButton.visibility = if (words.isEmpty()) View.VISIBLE else View.GONE
+        toolsBox.visibility = if (words.isEmpty()) View.VISIBLE else View.GONE
         scroll.scrollTo(0, 0)
     }
 
     private fun toolView(t: Tool): View = ImageView(context).apply {
         val active = t.icon == activeTool
-        setImageDrawable(IconDrawable(t.icon, if (active) theme.accent else theme.label))
+        setImageDrawable(IconDrawable(t.icon, theme.label))
+        // The open panel's button sits on a pill, which shows in every theme (accent colours can
+        // be as dark or light as the labels).
+        background = if (active) GradientDrawable().apply {
+            cornerRadius = dp(15f).toFloat()
+            setColor(theme.chip)
+        } else null
+        isSelected = active
         setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
         contentDescription = t.description
         setOnClickListener { t.onClick() }
@@ -206,16 +252,17 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             setTypeface(typeface, Typeface.BOLD)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            maxWidth = dp(150f)
+            maxWidth = if (words.isEmpty() && tools.isNotEmpty()) dp(110f) else dp(150f)
         })
         val close = c.onClose
         if (close != null) {
+            // A wide target, so dismissing doesn't type the code by mistake.
             box.addView(ImageView(context).apply {
                 setImageDrawable(IconDrawable(Icon.CLOSE, fg))
-                setPadding(dp(7f), dp(7f), dp(7f), dp(7f))
+                setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
                 contentDescription = "Dismiss"
                 setOnClickListener { close() }
-            }, LayoutParams(dp(30f), dp(30f)))
+            }, LayoutParams(dp(38f), LayoutParams.MATCH_PARENT))
         }
         box.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, dp(34f)).apply {
             marginStart = dp(6f); marginEnd = dp(4f)
