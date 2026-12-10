@@ -42,6 +42,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private lateinit var header: HeaderBar
     private lateinit var content: FrameLayout
     private lateinit var keyboard: KeyboardView
+    private var emojiPanel: EmojiPanel? = null
+    /** The view shown in [content] instead of the keys (emoji, clipboard), or null for the keys. */
+    private var openPanel: View? = null
 
     private val background = Executors.newSingleThreadExecutor()
     @Volatile private var suggester: Suggester? = null
@@ -128,12 +131,54 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         root.setBackgroundColor(theme.background)
         header.theme = theme
         keyboard.theme = theme
+        emojiPanel?.applyTheme(theme)
     }
 
     /** Toolbar buttons shown when nothing is being typed. */
     private fun toolbarTools(): List<HeaderBar.Tool> = listOf(
+        HeaderBar.Tool(Icon.EMOJI, "Emoji") { togglePanel(Icon.EMOJI) },
         HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
     )
+
+    // ---------------------------------------------------------------- panels
+
+    private fun togglePanel(icon: Icon) {
+        if (openPanel != null && openPanel === panelFor(icon)) showKeys() else showPanel(icon)
+    }
+
+    private fun panelFor(icon: Icon): View? = when (icon) {
+        Icon.EMOJI -> emojiPanel
+        else -> null
+    }
+
+    private fun showPanel(icon: Icon) {
+        commitBuffer()
+        val panel: View = when (icon) {
+            Icon.EMOJI -> emojiPanel ?: EmojiPanel(this, prefs).also { p ->
+                p.applyTheme(theme)
+                p.onEmoji = { commitText(it) }
+                p.onBack = { showKeys() }
+                p.onDelete = { onDelete() }
+                p.onSpace = { onSpace() }
+                emojiPanel = p
+            }
+            else -> return
+        }
+        if (panel is EmojiPanel) panel.refresh()
+        openPanel?.let { content.removeView(it) }
+        if (panel.parent == null) content.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        openPanel = panel
+        keyboard.cancelAll()
+        keyboard.visibility = View.INVISIBLE
+        header.setActiveTool(icon)
+    }
+
+    private fun showKeys() {
+        openPanel?.let { content.removeView(it) }
+        openPanel = null
+        keyboard.visibility = View.VISIBLE
+        header.setActiveTool(null)
+    }
 
     private fun openSettings() {
         val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
@@ -177,6 +222,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             else -> prefs.sinhalaByDefault
         }
 
+        showKeys()
         keyboard.showHints = prefs.showHints
         keyboard.showPreview = prefs.keyPreview
         setEnterKey(info)
@@ -294,7 +340,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 updateAutoShift()
             }
             Code.LANG -> toggleLanguage()
-            Code.EMOJI -> onLongPressAction(Code.EMOJI)
+            Code.EMOJI -> showPanel(Icon.EMOJI)
             else -> {
                 val text = key.text
                 if (text != null) commitText(text) else onChar(key.code)
@@ -307,6 +353,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     override fun onLongPressAction(code: Int) {
         when (code) {
             Code.LANG -> (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+            Code.EMOJI -> showPanel(Icon.EMOJI)
         }
     }
 
