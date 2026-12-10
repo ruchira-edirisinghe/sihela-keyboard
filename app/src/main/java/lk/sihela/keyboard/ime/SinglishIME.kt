@@ -1122,7 +1122,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         words.forget(key)
         keptWords -= word
         if (!background.isShutdown) background.execute { words.save(); pairs.save() }
-        keyboard.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        if (prefs.vibrate) haptics.key(prefs.vibrationStrength)
         header.dropWord(word)
         android.widget.Toast.makeText(this, "Forgot “$word”", android.widget.Toast.LENGTH_SHORT).show()
         return true
