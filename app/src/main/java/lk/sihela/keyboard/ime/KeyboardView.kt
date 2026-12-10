@@ -99,6 +99,31 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private val pointers = LinkedHashMap<Int, Pointer>()
+
+    // ---- press animation ----
+    /**
+     * One touch on one key: drives the ripple from the finger and the fade back after release.
+     * Keys answer on the very first frame (no fade in), then ease out over [RELEASE_MS].
+     */
+    private class Fx(val box: KeyBox, val x: Float, val y: Float, val downAt: Long) {
+        var upAt = 0L
+    }
+    private val effects = ArrayList<Fx>()
+    private var previewBox: KeyBox? = null
+    private var previewAt = 0L
+
+    private fun pressFx(box: KeyBox, x: Float, y: Float) {
+        effects.removeAll { it.box === box && it.upAt != 0L }
+        effects += Fx(box, x, y, now())
+    }
+
+    private fun releaseFx(box: KeyBox?) {
+        if (box == null) return
+        val t = now()
+        effects.forEach { if (it.box === box && it.upAt == 0L) it.upAt = t }
+    }
+
+    private fun now() = android.os.SystemClock.uptimeMillis()
     private val handler = Handler(Looper.getMainLooper())
     private var longPressPointer: Pointer? = null
     private var repeatCount = 0
@@ -165,15 +190,41 @@ class KeyboardView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         // The background (gradient, glows or photo) is drawn by the keyboard's root view.
         if (!sideRect.isEmpty) drawSideStrip(canvas)
+        val t = now()
         val pressed = pointers.values.mapNotNull { if (it.dragging) null else it.box }.toSet()
-        for (b in boxes) drawKey(canvas, b, b in pressed)
+        effects.removeAll { it.upAt != 0L && t - it.upAt > RELEASE_MS }
+        var animating = false
+        for (b in boxes) {
+            val amount = if (b in pressed) 1f else {
+                val fx = effects.lastOrNull { it.box === b }
+                if (fx == null) 0f else 1f - easeOut(((t - fx.upAt).toFloat() / RELEASE_MS).coerceIn(0f, 1f))
+            }
+            if (amount > 0f && b !in pressed) animating = true
+            drawKey(canvas, b, amount, t)
+        }
+        for (fx in effects) if (t - fx.downAt < RIPPLE_MS) animating = true
         val active = pointers.values.lastOrNull()
         if (active != null) {
             val popup = active.popup
             if (popup != null) drawPopup(canvas, active, popup)
-            else if (showPreview && !active.dragging) active.box?.let { if (it.key.isChar && it.key.code != Code.SPACE) drawPreview(canvas, it) }
+            else if (showPreview && !active.dragging) active.box?.let {
+                if (it.key.isChar && it.key.code != Code.SPACE) {
+                    if (previewBox !== it) { previewBox = it; previewAt = t }
+                    val grow = easeOut(((t - previewAt).toFloat() / PREVIEW_MS).coerceIn(0f, 1f))
+                    if (grow < 1f) animating = true
+                    drawPreview(canvas, it, grow)
+                }
+            }
+        } else {
+            previewBox = null
+        }
+        if (animating) {
+            postInvalidateOnAnimation()
+            if (active != null) (rootView ?: this).postInvalidateOnAnimation()
         }
     }
+
+    private fun easeOut(x: Float): Float = 1f - (1f - x) * (1f - x) * (1f - x)
 
     private fun drawSideStrip(canvas: Canvas) {
         val size = minOf(sideRect.width() * 0.62f, dp(40f))
@@ -205,7 +256,7 @@ class KeyboardView(context: Context) : View(context) {
         return enterShader
     }
 
-    private fun drawKey(canvas: Canvas, b: KeyBox, pressed: Boolean) {
+    private fun drawKey(canvas: Canvas, b: KeyBox, amount: Float, t: Long) {
         val key = b.key
         val isEnter = key.code == Code.ENTER
         val base = when {
@@ -221,10 +272,20 @@ class KeyboardView(context: Context) : View(context) {
             tmp.set(b.face); tmp.offset(0f, dp(1.2f))
             canvas.drawRoundRect(tmp, radius, radius, fill)
         }
-        fill.color = if (pressed) (if (isEnter) darken(theme.accent) else theme.keyPressed) else base
-        fill.shader = if (isEnter && !pressed) enterShaderFor(b.face) else null
+        // A pressed key sinks onto its shadow, so it feels pushed in rather than just recoloured.
+        val sink = if (style.shadows && theme.shadow != 0) dp(1.2f) * amount else 0f
+        canvas.save()
+        canvas.translate(0f, sink)
+        fill.color = base
+        fill.shader = if (isEnter) enterShaderFor(b.face) else null
         canvas.drawRoundRect(b.face, radius, radius, fill)
         fill.shader = null
+        if (amount > 0f) {
+            val over = if (isEnter) darken(theme.accent) else theme.keyPressed
+            fill.color = withAlpha(over, amount)
+            canvas.drawRoundRect(b.face, radius, radius, fill)
+            drawRipple(canvas, b, isEnter, t)
+        }
         if (style.borders && !isEnter) {
             stroke.color = if (theme.keyBorder != 0) theme.keyBorder else theme.divider
             val h = stroke.strokeWidth / 2
@@ -268,6 +329,28 @@ class KeyboardView(context: Context) : View(context) {
                 }
             }
         }
+        canvas.restore()
+    }
+
+    /** A soft circle that spreads from where the finger landed and fades with the key. */
+    private fun drawRipple(canvas: Canvas, b: KeyBox, onAccent: Boolean, t: Long) {
+        val fx = effects.lastOrNull { it.box === b } ?: return
+        val grow = easeOut(((t - fx.downAt).toFloat() / RIPPLE_MS).coerceIn(0f, 1f))
+        val fade = if (fx.upAt == 0L) 1f else 1f - ((t - fx.upAt).toFloat() / RELEASE_MS).coerceIn(0f, 1f)
+        if (fade <= 0f) return
+        val cx = fx.x.coerceIn(b.face.left, b.face.right)
+        val cy = fx.y.coerceIn(b.face.top, b.face.bottom)
+        val far = maxOf(
+            kotlin.math.hypot(cx - b.face.left, cy - b.face.top), kotlin.math.hypot(b.face.right - cx, cy - b.face.top),
+            kotlin.math.hypot(cx - b.face.left, b.face.bottom - cy), kotlin.math.hypot(b.face.right - cx, b.face.bottom - cy),
+        )
+        val r = far * (0.3f + 0.7f * grow)
+        val color = if (onAccent) theme.onAccent else theme.accent
+        fill.color = withAlpha(color, (if (onAccent) 0.22f else 0.26f) * fade)
+        canvas.save()
+        canvas.clipRect(b.face)
+        canvas.drawCircle(cx, cy, r, fill)
+        canvas.restore()
     }
 
     private fun hintFor(key: Key, isLetter: Boolean): String? {
@@ -289,10 +372,12 @@ class KeyboardView(context: Context) : View(context) {
         canvas.drawText(label, box.centerX(), y, text)
     }
 
-    private fun drawPreview(canvas: Canvas, b: KeyBox) {
+    private fun drawPreview(canvas: Canvas, b: KeyBox, grow: Float) {
         // Overlaps the top of the key so even top-row previews stay inside the keyboard window.
-        val w = b.face.width() * 1.25f
-        val h = b.face.height() * 1.05f
+        // It rises out of the key: starts a little smaller and settles at full size.
+        val scale = 0.82f + 0.18f * grow
+        val w = b.face.width() * 1.25f * scale
+        val h = b.face.height() * 1.05f * scale
         val bottom = b.face.top + b.face.height() * 0.35f
         tmp.set(b.face.centerX() - w / 2, bottom - h, b.face.centerX() + w / 2, bottom)
         if (tmp.left < 0) tmp.offset(-tmp.left, 0f)
@@ -304,7 +389,7 @@ class KeyboardView(context: Context) : View(context) {
         val key = b.key
         val isLetter = key.code in 'a'.code..'z'.code
         val label = if (isLetter && shift != ShiftState.OFF) key.label.uppercase() else key.label
-        drawLabel(canvas, label, tmp, sp(30f), theme.label)
+        drawLabel(canvas, label, tmp, sp(30f) * scale, theme.label)
     }
 
     private fun drawPopup(canvas: Canvas, p: Pointer, options: List<String>) {
@@ -345,6 +430,7 @@ class KeyboardView(context: Context) : View(context) {
                 for (p in pointers.values.toList()) {
                     if (!p.handled && p.popup == null && !p.dragging && p.box?.key?.code != Code.SHIFT) {
                         p.box?.let { listener?.onKey(it.key) }
+                        releaseFx(p.box)
                         pointers.remove(p.id)
                     }
                 }
@@ -356,6 +442,7 @@ class KeyboardView(context: Context) : View(context) {
                 val p = Pointer(e.getPointerId(i), boxAt(e.getX(i), e.getY(i)), e.getX(i), e.getY(i))
                 pointers[p.id] = p
                 p.box?.let {
+                    pressFx(it, p.downX, p.downY)
                     listener?.onPress(it.key)
                     if (it.key.code == Code.SHIFT) {
                         // Shift acts on press so it can be held while typing a capital.
@@ -376,6 +463,7 @@ class KeyboardView(context: Context) : View(context) {
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 val p = pointers.remove(e.getPointerId(e.actionIndex))
                 if (p != null) {
+                    releaseFx(p.box)
                     if (longPressPointer === p) cancelTimers()
                     val popup = p.popup
                     when {
@@ -423,6 +511,8 @@ class KeyboardView(context: Context) : View(context) {
         val now = boxAt(x, y)
         if (now != null && now !== p.box && key.code != Code.DELETE && !now.cell.contains(p.downX, p.downY)) {
             if (abs(x - p.downX) > dp(8f) || abs(y - p.downY) > dp(8f)) {
+                releaseFx(p.box)
+                pressFx(now, x, y)
                 p.box = now
                 if (longPressPointer === p) cancelTimers()
                 scheduleLongPress(p)
@@ -481,6 +571,7 @@ class KeyboardView(context: Context) : View(context) {
     fun cancelAll() {
         cancelTimers()
         pointers.clear()
+        effects.clear()
         redraw()
     }
 
@@ -489,6 +580,12 @@ class KeyboardView(context: Context) : View(context) {
         invalidate()
         (parent as? View)?.invalidate()
         rootView?.invalidate()
+    }
+
+    private companion object {
+        const val RELEASE_MS = 140L
+        const val RIPPLE_MS = 260L
+        const val PREVIEW_MS = 70L
     }
 
     override fun onDetachedFromWindow() {
