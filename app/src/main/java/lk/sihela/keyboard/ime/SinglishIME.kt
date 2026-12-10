@@ -201,6 +201,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     override fun onDestroy() {
         clipManager.removePrimaryClipChangedListener(clipListener)
         OtpStore.removeListener(otpListener)
+        AiRelay.onFinished = null
+        AiRelay.job?.cancelled = true
+        AiRelay.job = null
         // super.onDestroy() can still call onFinishInputView, which uses the executors: shut
         // them down only after it.
         super.onDestroy()
@@ -1247,6 +1250,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         val job = relayJob ?: return
         if (!job.finished || job.packageName != currentPackage || !isInputViewShown || !::content.isInitialized) return
         relayJob = null
+        // The text and the answer don't stay in memory once shown.
+        if (AiRelay.job === job) AiRelay.job = null
         if (job.cancelled) {
             if (openPanel === aiPanel) aiPanel?.showMenu(writingNote(captureAiText()))
             return
