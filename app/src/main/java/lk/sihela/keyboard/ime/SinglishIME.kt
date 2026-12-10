@@ -47,6 +47,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     companion object {
         private const val PASTE_CHIP_MS = 60_000L
+        /** Height of the system keyboard nav bar (back, switcher, hide) in AOSP and One UI. */
+        private const val IME_NAV_BAR_DP = 48f
     }
 
     private lateinit var prefs: Prefs
@@ -151,7 +153,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         root.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, header.heightPx))
         root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, contentHeight()))
         root.setOnApplyWindowInsetsListener { v, insets ->
-            val bottom = if (Build.VERSION.SDK_INT >= 30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            val bottom = if (Build.VERSION.SDK_INT >= 30) imeNavBarSpace(insets)
             else @Suppress("DEPRECATION") insets.systemWindowInsetBottom
             navInset = bottom
             v.setPadding(0, 0, 0, bottom + extraBottomPx())
@@ -168,6 +170,25 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private var navInset = 0
+
+    /**
+     * Space to keep free under the keys for the system's keyboard bar.
+     *
+     * With gesture navigation the keyboard window reaches the bottom of the screen, and
+     * the system (One UI in particular) draws its keyboard switcher and hide button there.
+     * The navigation bar inset alone only covers the thin gesture handle, so the bottom
+     * row ended up under those buttons. Reserve the largest bottom inset the system
+     * reports, and at least the standard 48dp keyboard nav bar whenever there is one.
+     */
+    @androidx.annotation.RequiresApi(30)
+    private fun imeNavBarSpace(insets: WindowInsets): Int {
+        val nav = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+        if (nav <= 0) return 0
+        val gestures = insets.getInsets(WindowInsets.Type.mandatorySystemGestures()).bottom
+        val tappable = insets.getInsets(WindowInsets.Type.tappableElement()).bottom
+        val minBar = (IME_NAV_BAR_DP * resources.displayMetrics.density).toInt()
+        return maxOf(nav, gestures, tappable, minBar)
+    }
 
     private fun extraBottomPx(): Int = (style.bottomPaddingDp * resources.displayMetrics.density).toInt()
 
