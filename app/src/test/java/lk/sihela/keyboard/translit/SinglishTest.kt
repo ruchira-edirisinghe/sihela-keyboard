@@ -113,5 +113,13 @@ class SinglishTest {
 
     @Test fun unknownCapitalFallsBackToLowercase() = assertEquals("කි", t("kI"))
 
+    @Test fun signsNeedALetterBefore() {
+        assertEquals("කං", t("kx"))
+        assertEquals("අං", t("ax"))
+        assertEquals("x", t("x"))
+        assertEquals("හරි", t("Hari"))
+        assertEquals("දුඃඛ", t("dhuHKa"))
+    }
+
     @Test fun guideHasRows() = assertTrue(Singlish.guide().size > 30)
 }

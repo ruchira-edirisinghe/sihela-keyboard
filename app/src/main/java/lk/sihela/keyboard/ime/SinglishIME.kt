@@ -83,6 +83,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var password = false
     private var incognito = false
     private var englishSuggestions = true
+    /** Passwords, email, web addresses and numbers: English only, the switch is dimmed. */
+    private var englishOnly = false
     private var currentPackage = ""
     /**
      * The phone is locked (the keyboard is typing a PIN or password on the lock screen). Nothing
@@ -267,6 +269,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             Icon.EMOJI -> emojiPanel ?: EmojiPanel(this, prefs).also { p ->
                 p.applyTheme(theme)
                 p.emojiTypeface = EmojiStyle.current(this, prefs)
+                p.incognito = incognito
                 p.onEmoji = { commitText(it) }
                 p.onBack = { showKeys() }
                 p.onDelete = { onDelete() }
@@ -349,6 +352,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             (info.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0
 
         fieldIsNumeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME
+        englishOnly = password || emailOrUrl || fieldIsNumeric
+        header.setLanguageEnabled(!englishOnly)
+        emojiPanel?.incognito = incognito
         sinhala = when {
             keepWord -> sinhala
             password || emailOrUrl || fieldIsNumeric -> false
@@ -538,6 +544,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun onChar(code: Int) {
+        lastSpaceTap = 0
         val isLetter = code in 'a'.code..'z'.code
         var ch = String(Character.toChars(code))
         if (isLetter && shift != ShiftState.OFF) ch = ch.uppercase()
@@ -560,6 +567,13 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun commitText(text: String) {
         commitBuffer()
         currentInputConnection?.commitText(text, 1)
+        lastSpaceTap = 0
+        if (shift == ShiftState.ON) {
+            // A one-shot shift also ends after a long-press character such as É.
+            shift = ShiftState.OFF
+            autoShifted = false
+            keyboard.shift = shift
+        }
         updateAutoShift()
     }
 
@@ -577,6 +591,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun onDelete() {
+        lastSpaceTap = 0
         val ic = currentInputConnection ?: return
         if (buffer.isNotEmpty()) {
             buffer.deleteCharAt(buffer.length - 1)
@@ -601,7 +616,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         val now = SystemClock.uptimeMillis()
         if (!hadWord && prefs.doubleSpacePeriod && now - lastSpaceTap < 600 && layoutKind == LayoutKind.ALPHA) {
             val before = ic.getTextBeforeCursor(2, 0)
-            if (before != null && before.length == 2 && before[1] == ' ' && before[0].isLetterOrDigit()) {
+            // Sinhala words mostly end in a vowel sign, hal or ං, which aren't "letters" to Java.
+            if (before != null && before.length == 2 && before[1] == ' ' &&
+                (before[0].isLetterOrDigit() || before[0] in '\u0D80'..'\u0DFF')
+            ) {
                 ic.deleteSurroundingText(1, 0)
                 ic.commitText(". ", 1)
                 lastSpaceTap = 0
@@ -629,6 +647,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun toggleLanguage() {
+        // These fields can only take English; switching (and remembering it for the app) would
+        // only show Sinhala letters on keys that type English.
+        if (englishOnly) return
         commitBuffer()
         sinhala = !sinhala
         if (prefs.perAppLanguage && currentPackage.isNotEmpty()) prefs.setAppLanguage(currentPackage, sinhala)

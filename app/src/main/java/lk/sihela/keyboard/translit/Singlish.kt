@@ -116,8 +116,15 @@ object Singlish {
                     pending = true
                 }
                 is Token.S -> {
-                    if (pending) out.setLength(out.length - 1)
-                    out.append(token.c)
+                    val last = out.lastOrNull()
+                    when {
+                        pending -> { out.setLength(out.length - 1); out.append(token.c) }
+                        // ං and ඃ need a letter before them.
+                        last != null && last in '\u0D80'..'\u0DFF' -> out.append(token.c)
+                        // "H" at the start of a word (shift or caps lock on) means හ.
+                        token.c == 'ඃ' -> { out.append('හ').append(HAL); pending = true; i += used; continue }
+                        else -> out.append(s[i])
+                    }
                     pending = false
                 }
                 null -> {

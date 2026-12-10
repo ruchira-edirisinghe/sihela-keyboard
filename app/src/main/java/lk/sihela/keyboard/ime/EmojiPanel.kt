@@ -68,6 +68,8 @@ object EmojiData {
 class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(context) {
 
     var onEmoji: ((String) -> Unit)? = null
+    /** Private fields (passwords, "no learning" fields): emoji used there aren't remembered. */
+    var incognito = false
     var onBack: (() -> Unit)? = null
     var onDelete: (() -> Unit)? = null
     var onSpace: (() -> Unit)? = null
@@ -175,7 +177,7 @@ class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(cont
     private fun shown(e: EmojiData.Emoji): String = prefs.skinTone(e.base) ?: e.base
 
     private fun pick(emoji: String) {
-        prefs.addRecentEmoji(emoji)
+        if (!incognito) prefs.addRecentEmoji(emoji)
         onEmoji?.invoke(emoji)
     }
 
