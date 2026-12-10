@@ -1,0 +1,85 @@
+package lk.singlish.keyboard.translit
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SinglishTest {
+    private fun t(latin: String) = Singlish.toSinhala(latin)
+
+    @Test fun consonantAlone_hasHal() = assertEquals("ක්", t("k"))
+    @Test fun inherentVowel() = assertEquals("ක", t("ka"))
+    @Test fun vowelSigns() {
+        assertEquals("කා", t("kaa"))
+        assertEquals("කි", t("ki"))
+        assertEquals("කී", t("kii"))
+        assertEquals("කු", t("ku"))
+        assertEquals("කූ", t("kuu"))
+        assertEquals("කෙ", t("ke"))
+        assertEquals("කේ", t("kea"))
+        assertEquals("කො", t("ko"))
+        assertEquals("කෝ", t("koo"))
+        assertEquals("කැ", t("kA"))
+        assertEquals("කෑ", t("kae"))
+        assertEquals("කෛ", t("kai"))
+        assertEquals("කෞ", t("kau"))
+        assertEquals("කෘ", t("kRu"))
+    }
+
+    @Test fun independentVowels() {
+        assertEquals("අ", t("a"))
+        assertEquals("ආ", t("aa"))
+        assertEquals("ඇ", t("A"))
+        assertEquals("ඉ", t("i"))
+        assertEquals("උ", t("u"))
+        assertEquals("එ", t("e"))
+        assertEquals("ඔ", t("o"))
+        assertEquals("අම්මා", t("ammaa"))
+    }
+
+    @Test fun dentalVsRetroflex() {
+        assertEquals("ත", t("tha"))
+        assertEquals("ට", t("ta"))
+        assertEquals("ද", t("dha"))
+        assertEquals("ඩ", t("da"))
+        assertEquals("ණ", t("Na"))
+        assertEquals("ළ", t("La"))
+        assertEquals("ශ", t("sha"))
+        assertEquals("ෂ", t("Sha"))
+    }
+
+    @Test fun commonWords() {
+        assertEquals("කොහොමද", t("kohomadha"))
+        assertEquals("මම", t("mama"))
+        assertEquals("ගෙදර", t("gedhara"))
+        assertEquals("ලස්සන", t("lassana"))
+        assertEquals("ලංකාව", t("laxkaava"))
+        assertEquals("ස්තූතියි", t("sthuuthiyi"))
+    }
+
+    @Test fun yansayaAndRakaransaya() {
+        assertEquals("ක්‍ය", t("kya"))
+        assertEquals("ක්‍ර", t("kra"))
+        assertEquals("ක්‍රමය", t("kramaya"))
+        assertEquals("ශ්‍රී", t("shrii"))
+        assertEquals("සත්‍ය", t("sathya"))
+        // no joiner for doubled ය / ර
+        assertEquals("අය්යා", t("ayyaa"))
+    }
+
+    @Test fun prenasals() {
+        assertEquals("ඳ", t("nndha"))
+        assertEquals("ඟ", t("nnga"))
+        assertEquals("ඹ", t("Ba"))
+        assertEquals("කඳ", t("kanndha"))
+    }
+
+    @Test fun passThrough() {
+        assertEquals("123", t("123"))
+        assertEquals("ම, ම", t("ma, ma"))
+    }
+
+    @Test fun unknownCapitalFallsBackToLowercase() = assertEquals("කි", t("kI"))
+
+    @Test fun guideHasRows() = assertTrue(Singlish.guide().size > 30)
+}
