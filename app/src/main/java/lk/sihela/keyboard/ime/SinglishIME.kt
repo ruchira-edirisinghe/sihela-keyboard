@@ -383,7 +383,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 p.onPartial = { voiceText(it, final = false) }
                 p.onFinal = { voiceText(it, final = true) }
                 p.onDelete = { finishVoiceText(); onDelete() }
-                p.onNeedPermission = { openSettings(Screens.TYPING) }
+                p.onNeedPermission = { askForMic() }
                 voicePanel = p
             }
             else -> return
@@ -498,6 +498,28 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         updateAutoShift()
         updateSuggestions()
         if (relayJob?.finished == true) showRelayResult()
+        // Back from the microphone prompt: open the voice panel again if it was allowed.
+        if (MicPermissionActivity.pendingPackage == info.packageName) {
+            MicPermissionActivity.pendingPackage = null
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED && prefs.voiceTyping) {
+                showPanel(Icon.MIC)
+            }
+        }
+    }
+
+    /** Asks for the microphone over the app being typed in, then comes back to the voice panel. */
+    private fun askForMic() {
+        MicPermissionActivity.pendingPackage = currentPackage
+        runCatching {
+            startActivity(
+                Intent(this, MicPermissionActivity::class.java).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_MULTIPLE_TASK,
+                ),
+            )
+        }.onFailure {
+            MicPermissionActivity.pendingPackage = null
+            openSettings(Screens.TYPING)
+        }
     }
 
     override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
@@ -506,6 +528,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         val job = relayJob
         if (job != null && job.packageName == attribute.packageName && Build.VERSION.SDK_INT >= 28) {
             mainHandler.postDelayed({ if (relayJob === job && !isInputViewShown) requestShowSelf(0) }, 250)
+        }
+        // Back from the microphone prompt: the same.
+        val mic = MicPermissionActivity.pendingPackage
+        if (mic != null && mic == attribute.packageName && Build.VERSION.SDK_INT >= 28) {
+            mainHandler.postDelayed({ if (MicPermissionActivity.pendingPackage == mic && !isInputViewShown) requestShowSelf(0) }, 250)
         }
     }
 

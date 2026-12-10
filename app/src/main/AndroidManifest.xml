@@ -61,6 +61,15 @@
             android:taskAffinity="lk.sihela.keyboard.writing"
             android:theme="@style/Theme.Sihela.Relay" />
 
+        <!-- Shows only Android's microphone prompt for voice typing, over the app being typed in. -->
+        <activity
+            android:name=".ime.MicPermissionActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="lk.sihela.keyboard.mic"
+            android:theme="@style/Theme.Sihela.Relay" />
+
         <receiver
             android:name=".update.UpdateInstallReceiver"
             android:exported="false" />
