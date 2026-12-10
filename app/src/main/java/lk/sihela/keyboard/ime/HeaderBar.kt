@@ -15,14 +15,16 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * The strip above the keys. The සිං | EN language switch always sits on the left; after it come
- * optional "leading" chips (OTP code, recent clip) and then either the toolbar (emoji,
- * clipboard, settings ...) or the word suggestions.
+ * The strip above the keys. The සිං | EN language switch always sits on the left, followed by
+ * any pinned tools (emoji), which stay put whatever else shows. After them come optional
+ * "leading" chips (OTP code, recent clip) and then either the other tools (clipboard,
+ * settings ...) or the word suggestions.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class HeaderBar(context: Context) : LinearLayout(context) {
 
-    class Tool(val icon: Icon, val description: String, val onClick: () -> Unit)
+    /** A toolbar button. A [pinned] one sits next to the language switch and never hides. */
+    class Tool(val icon: Icon, val description: String, val pinned: Boolean = false, val onClick: () -> Unit)
 
     /** A highlighted chip shown before the toolbar or suggestions. */
     class Chip(
@@ -54,6 +56,11 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         overScrollMode = OVER_SCROLL_NEVER
     }
     private val row = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    /** Pinned tools, right after the language switch. */
+    private val pinnedBox = LinearLayout(context).apply {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
     }
@@ -108,6 +115,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         }
         langSwitch.setOnLongClickListener { onLanguageLongPress?.invoke(); onLanguageLongPress != null }
         addView(langSwitch, LayoutParams(LayoutParams.WRAP_CONTENT, dp(34f)).apply { marginStart = dp(8f); marginEnd = dp(2f) })
+        addView(pinnedBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         addView(scroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         addView(toolsBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         hideButton.setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
@@ -119,9 +127,9 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     val heightPx: Int get() = dp(46f)
 
-    fun setTools(list: List<Tool>) { tools = list; if (words.isEmpty()) rebuild() }
+    fun setTools(list: List<Tool>) { tools = list; rebuild() }
 
-    fun setActiveTool(icon: Icon?) { activeTool = icon; if (words.isEmpty()) rebuild() }
+    fun setActiveTool(icon: Icon?) { activeTool = icon; rebuild() }
 
     fun setLeading(chips: List<Chip>) { leading = chips; rebuild() }
 
@@ -183,9 +191,11 @@ class HeaderBar(context: Context) : LinearLayout(context) {
     private fun rebuild() {
         row.removeAllViews()
         toolsBox.removeAllViews()
+        pinnedBox.removeAllViews()
+        tools.filter { it.pinned }.forEach { pinnedBox.addView(toolView(it)) }
         leading.forEach { row.addView(chipView(it)) }
         if (words.isEmpty()) {
-            tools.forEach { toolsBox.addView(toolView(it)) }
+            tools.filterNot { it.pinned }.forEach { toolsBox.addView(toolView(it)) }
         } else {
             words.forEachIndexed { i, w ->
                 if (i > 0 || leading.isNotEmpty()) row.addView(divider())
@@ -247,7 +257,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         if (c.icon != null) {
             box.addView(ImageView(context).apply { setImageDrawable(IconDrawable(c.icon, fg)) }, LayoutParams(dp(18f), dp(18f)).apply { marginEnd = dp(6f) })
         }
-        val tight = words.isEmpty() && tools.isNotEmpty()
+        val tight = words.isEmpty() && tools.any { !it.pinned }
         box.addView(TextView(context).apply {
             text = if (tight) c.shortText ?: c.text else c.text
             setTextColor(fg)

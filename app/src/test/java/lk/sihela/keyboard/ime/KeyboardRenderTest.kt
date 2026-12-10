@@ -49,7 +49,7 @@ class KeyboardRenderTest {
     }
 
     private val tools = listOf(
-        HeaderBar.Tool(Icon.EMOJI, "Emoji") {},
+        HeaderBar.Tool(Icon.EMOJI, "Emoji", pinned = true) {},
         HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") {},
         HeaderBar.Tool(Icon.SETTINGS, "Settings") {},
     )

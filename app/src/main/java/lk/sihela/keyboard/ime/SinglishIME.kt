@@ -242,7 +242,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     /** Toolbar buttons shown when nothing is being typed. */
     private fun toolbarTools(): List<HeaderBar.Tool> = listOfNotNull(
-        HeaderBar.Tool(Icon.EMOJI, "Emoji") { togglePanel(Icon.EMOJI) },
+        HeaderBar.Tool(Icon.EMOJI, "Emoji", pinned = true) { togglePanel(Icon.EMOJI) },
         if (locked) null else HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) },
         if (locked) null else HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
     )
