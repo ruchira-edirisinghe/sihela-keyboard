@@ -97,7 +97,7 @@ class ClipboardPanel(
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             return
         }
-        clips.forEach { c -> list.addView(clipRow(c)) }
+        clips.sortedByDescending { it.pinned }.forEach { c -> list.addView(clipRow(c)) }
     }
 
     private fun retentionText(): String = when (val h = prefs.clipRetentionHours) {
@@ -126,7 +126,7 @@ class ClipboardPanel(
             ellipsize = TextUtils.TruncateAt.END
         })
         textCol.addView(TextView(context).apply {
-            text = (if (c.pinned) "Pinned · " else "") + DateUtils.getRelativeTimeSpanString(c.time)
+            text = (if (c.pinned) "Pinned · " else "") + DateUtils.getRelativeTimeSpanString(c.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
             setTextColor(theme.labelHint)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
         })

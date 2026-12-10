@@ -152,7 +152,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             setTypeface(typeface, Typeface.BOLD)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            maxWidth = dp(190f)
+            maxWidth = dp(150f)
         })
         val close = c.onClose
         if (close != null) {
