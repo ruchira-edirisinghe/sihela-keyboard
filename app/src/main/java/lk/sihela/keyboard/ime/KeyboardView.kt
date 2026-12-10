@@ -179,13 +179,23 @@ class KeyboardView(context: Context) : View(context) {
             }
             top += rowH
         }
+        // Keys keep their identity across a re-measure (theme change, input restart): point any
+        // finger still down, and its animation, at the key's new box so the press isn't lost.
+        if (pointers.isNotEmpty() || effects.isNotEmpty()) {
+            val byKey = boxes.associateBy { it.key }
+            for (p in pointers.values) p.box = p.box?.let { byKey[it.key] }
+            effects.replaceAll { fx -> byKey[fx.box.key]?.let { nb -> Fx(nb, fx.x, fx.y, fx.downAt).also { it.upAt = fx.upAt } } ?: fx }
+        }
     }
 
     private fun boxAt(x: Float, y: Float): KeyBox? {
         boxes.firstOrNull { it.cell.contains(x, y) }?.let { return it }
-        // In a spacer or slightly outside: nearest key in the same row.
-        val rowBoxes = boxes.filter { y >= it.cell.top && y < it.cell.bottom }
-            .ifEmpty { boxes.filter { abs(it.cell.centerY() - y) < it.cell.height() } }
+        if (boxes.isEmpty()) return null
+        // In a spacer, the side margins or above/below the rows: nearest key in the nearest row.
+        val top = boxes.minOf { it.cell.top }
+        val bottom = boxes.maxOf { it.cell.bottom }
+        val cy = y.coerceIn(top, bottom - 0.5f)
+        val rowBoxes = boxes.filter { cy >= it.cell.top && cy < it.cell.bottom }
         return rowBoxes.minByOrNull { abs(it.cell.centerX() - x) }
     }
 
@@ -530,7 +540,9 @@ class KeyboardView(context: Context) : View(context) {
         val wants = key.code == Code.DELETE || key.popup.isNotEmpty() || key.longPressCode != null
         if (!wants) return
         longPressPointer = p
-        handler.postDelayed(longPressRunnable, if (key.code == Code.DELETE) 380L else 330L)
+        // Popups wait a little longer than a slow tap, so a deliberate press on the top row
+        // types its letter rather than opening the digit.
+        handler.postDelayed(longPressRunnable, if (key.code == Code.DELETE) 380L else 420L)
     }
 
     private fun onLongPress(p: Pointer) {

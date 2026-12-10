@@ -12,10 +12,12 @@ import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -146,6 +148,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         content = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
         keyboard = KeyboardView(this)
         keyboard.listener = this
+        layoutNumberRow = null // a new view: setLayout must build its layout
         content.addView(keyboard, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, header.heightPx))
         root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, contentHeight()))
@@ -156,6 +159,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             v.setPadding(0, 0, 0, bottom + extraBottomPx())
             insets
         }
+        // A finger that lands just under the bottom row (in the space kept for the system's
+        // keyboard bar) still means the bottom row: hand those touches to the keys.
+        root.setOnTouchListener { _, e -> forwardBelowKeys(e) }
         header.setTools(toolbarTools())
         applyTheme()
         return root
@@ -167,6 +173,22 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private var navInset = 0
+    private var forwarding = false
+
+    private fun forwardBelowKeys(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+            val slack = 28f * resources.displayMetrics.density
+            forwarding = openPanel == null && keyboard.visibility == View.VISIBLE &&
+                e.y >= content.bottom && e.y <= content.bottom + slack
+        }
+        if (!forwarding) return false
+        val copy = MotionEvent.obtain(e)
+        copy.offsetLocation(-(content.left + keyboard.left).toFloat(), -(content.top + keyboard.top).toFloat())
+        keyboard.dispatchTouchEvent(copy)
+        copy.recycle()
+        if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) forwarding = false
+        return true
+    }
 
     /**
      * Space to keep free under the keys for the system's keyboard bar.
@@ -274,7 +296,15 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             val h = contentHeight()
             if (it.height != h) { it.height = h; content.layoutParams = it }
         }
-        buffer.clear()
+        // Some apps restart the input after every change. If our word is still in front of the
+        // cursor, keep composing it; otherwise leave the text as typed and start fresh. Clearing
+        // the buffer while the app still had our composing text made the next letter replace it.
+        val samePackage = info.packageName == currentPackage
+        val keepWord = restarting && samePackage && buffer.isNotEmpty() && resyncComposing()
+        if (!keepWord) {
+            if (buffer.isNotEmpty()) currentInputConnection?.finishComposingText()
+            buffer.clear()
+        }
         currentPackage = info.packageName ?: ""
 
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
@@ -296,17 +326,20 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
         fieldIsNumeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME
         sinhala = when {
+            keepWord -> sinhala
             password || emailOrUrl || fieldIsNumeric -> false
             prefs.perAppLanguage -> prefs.appLanguage(currentPackage) ?: prefs.sinhalaByDefault
             else -> prefs.sinhalaByDefault
         }
 
-        showKeys()
+        if (!restarting) showKeys()
         keyboard.showHints = prefs.showHints
         keyboard.showPreview = prefs.keyPreview
         setEnterKey(info)
-        shift = ShiftState.OFF
-        autoShifted = false
+        if (!keepWord) {
+            shift = ShiftState.OFF
+            autoShifted = false
+        }
         setLayout(
             when (cls) {
                 InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_DATETIME -> LayoutKind.NUMBER
@@ -335,6 +368,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (buffer.isNotEmpty() &&
             (candidatesStart == -1 || newSelStart != candidatesEnd || newSelEnd != candidatesEnd)
         ) {
+            // Updates can arrive late, describing the text before our last few edits. Only give up
+            // the word when the editor really moved on (cursor elsewhere, text changed or selected).
+            if (newSelStart == newSelEnd && resyncComposing()) return
             // The user moved the cursor or the app changed the text: stop composing here.
             buffer.clear()
             currentInputConnection?.finishComposingText()
@@ -357,7 +393,40 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
     }
 
+    /**
+     * True when our composing word is still right before the cursor with nothing selected; marks
+     * it as the composing region again in case the app dropped it.
+     */
+    private fun resyncComposing(): Boolean {
+        val ic = currentInputConnection ?: return false
+        val text = rendered()
+        if (text.isEmpty()) return false
+        val cursor: Int
+        if (Build.VERSION.SDK_INT >= 31) {
+            val st = ic.getSurroundingText(text.length, 0, 0) ?: return false
+            if (st.selectionStart != st.selectionEnd || st.offset < 0) return false
+            if (st.text.subSequence(0, st.selectionStart).toString() != text) return false
+            cursor = st.offset + st.selectionStart
+        } else {
+            val et = ic.getExtractedText(ExtractedTextRequest().apply { hintMaxChars = 0 }, 0) ?: return false
+            if (et.selectionStart != et.selectionEnd || et.startOffset < 0) return false
+            if (ic.getTextBeforeCursor(text.length, 0)?.toString() != text) return false
+            cursor = et.startOffset + et.selectionStart
+        }
+        if (cursor < text.length) return false
+        ic.setComposingRegion(cursor - text.length, cursor)
+        return true
+    }
+
+    private var layoutNumberRow: Boolean? = null
+
     private fun setLayout(kind: LayoutKind) {
+        // Rebuilding the same layout would cancel a key the finger is still holding.
+        if (kind == layoutKind && (kind != LayoutKind.ALPHA || layoutNumberRow == prefs.numberRow) && layoutNumberRow != null) {
+            keyboard.shift = shift
+            return
+        }
+        layoutNumberRow = prefs.numberRow
         layoutKind = kind
         keyboard.layout = when (kind) {
             LayoutKind.ALPHA -> Layouts.alpha(prefs.numberRow)
