@@ -1,0 +1,146 @@
+package lk.sihela.keyboard.settings
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import lk.sihela.keyboard.ime.Icon
+import lk.sihela.keyboard.settings.ui.Glass
+import lk.sihela.keyboard.settings.ui.LineIcon
+import lk.sihela.keyboard.settings.ui.LocalSihela
+import lk.sihela.keyboard.settings.ui.Rule
+import lk.sihela.keyboard.settings.ui.ScreenFrame
+import lk.sihela.keyboard.settings.ui.SectionLabel
+import lk.sihela.keyboard.settings.ui.SmallPill
+import lk.sihela.keyboard.settings.ui.Soft
+
+private class Faq(val question: String, val answer: String, val action: String? = null, val screen: String? = null)
+
+private val TYPING = listOf(
+    Faq(
+        "How do I switch between Sinhala and English?",
+        "Tap the සිං | EN switch at the top left of the keyboard. The highlighted side is the language you're typing. " +
+            "Each app remembers its own language, so WhatsApp can stay in Sinhala while Gmail stays in English.",
+    ),
+    Faq(
+        "How do I type a Sinhala letter?",
+        "Type how it sounds: kohomadha becomes කොහොමද. Add h for the softer letter (th = ත, t = ට) and use a capital " +
+            "for the heavier one (N = ණ, L = ළ). Double a vowel to make it long (kaa = කා). The small letter in the " +
+            "corner of each key shows what it types.",
+        "Open the Singlish guide", Screens.GUIDE,
+    ),
+    Faq(
+        "A word came out wrong. How do I fix it?",
+        "While you type, suggestions appear above the keys. Tap the right one. Loose spelling still finds the word, " +
+            "and the keyboard learns the words you use.",
+    ),
+    Faq(
+        "How do I switch to another keyboard?",
+        "Press and hold the සිං | EN switch. Android's keyboard list opens.",
+    ),
+)
+
+private val CODES = listOf(
+    Faq(
+        "Where do OTP codes appear?",
+        "In the bar above the keys, as a dark chip with a key icon, for 10 minutes. Tap it to type the code into the box you're in.",
+    ),
+    Faq(
+        "Codes from SMS aren't showing.",
+        "Check that SMS access is allowed in setup. If Android said \"Restricted setting\", allow restricted settings in App info first.",
+        "Open setup", Screens.SETUP,
+    ),
+    Faq(
+        "Codes from WhatsApp or email aren't showing.",
+        "Android 15 and newer hide OTP notifications from apps it doesn't trust. The OTP screen explains how to unhide them. " +
+            "Tapping \"Copy code\" on the notification always works.",
+        "Open OTP codes", Screens.OTP,
+    ),
+)
+
+private val OTHER = listOf(
+    Faq(
+        "How do I change how the keyboard looks?",
+        "Tap the palette button in the keyboard's top bar, or open Themes and keys here. You can pick a theme for light " +
+            "and dark mode, an accent colour, key size and height, or your own photo.",
+        "Open Themes and keys", Screens.CUSTOMIZE,
+    ),
+    Faq(
+        "Where is what I copied?",
+        "Tap the clipboard button in the keyboard's top bar. Pin a clip to keep it. Something you just copied also shows as a paste chip.",
+    ),
+    Faq(
+        "Is what I type private?",
+        "Yes. Words you type and learned words stay on this phone. OTP codes are kept in memory only. The app has no " +
+            "internet permission. Android shows a standard warning for every " +
+            "keyboard that isn't built in.",
+    ),
+)
+
+@Composable
+fun HelpScreen(onBack: () -> Unit, open: (String) -> Unit) {
+    ScreenFrame("How can we ", "help", "?", subtitle = "Tap a question to see the answer.", onBack = onBack) {
+        SectionLabel("Typing")
+        FaqGroup(TYPING, open)
+        SectionLabel("OTP codes")
+        FaqGroup(CODES, open)
+        SectionLabel("Everything else")
+        FaqGroup(OTHER, open)
+    }
+}
+
+@Composable
+private fun FaqGroup(items: List<Faq>, open: (String) -> Unit) {
+    Glass(Modifier.fillMaxWidth(), padding = 8.dp) {
+        items.forEachIndexed { i, faq ->
+            if (i > 0) Rule()
+            FaqItem(faq, open)
+        }
+    }
+}
+
+@Composable
+private fun FaqItem(faq: Faq, open: (String) -> Unit) {
+    val c = LocalSihela.current
+    var expanded by rememberSaveable(faq.question) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().animateContentSize()) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { expanded = !expanded }
+                .padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(faq.question, color = c.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(10.dp))
+            LineIcon(Icon.FORWARD, Modifier.size(18.dp).rotate(if (expanded) 90f else 0f), c.textSoft)
+        }
+        if (expanded) {
+            Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 12.dp)) {
+                Soft(faq.answer, size = 14)
+                if (faq.action != null && faq.screen != null) {
+                    Spacer(Modifier.height(10.dp))
+                    SmallPill(faq.action, filled = true) { open(faq.screen) }
+                }
+            }
+        }
+    }
+}

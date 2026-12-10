@@ -56,6 +56,7 @@ class SettingsRenderTest {
             shot("07-typing", Screens.TYPING, night, tall = false)
             shot("08-clipboard", Screens.CLIPBOARD, night, tall = false)
             shot("09-guide", Screens.GUIDE, night, tall = true)
+            shot("10-help", Screens.HELP, night, tall = true)
         }
     }
 }

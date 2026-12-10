@@ -13,6 +13,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("onboarding_done", false)
         set(v) = sp.edit { putBoolean("onboarding_done", v) }
 
+    /** The user skipped the two OTP setup steps (they are optional). */
+    var otpSetupSkipped: Boolean
+        get() = sp.getBoolean("otp_setup_skipped", false)
+        set(v) = sp.edit { putBoolean("otp_setup_skipped", v) }
+
     // Typing
     var sinhalaByDefault: Boolean
         get() = sp.getBoolean("sinhala_default", true)

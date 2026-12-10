@@ -37,7 +37,8 @@ object Screens {
     const val TYPING = "typing"
     const val CLIPBOARD = "clipboard"
     const val GUIDE = "guide"
-    val ALL = setOf(ONBOARDING, HOME, SETUP, CUSTOMIZE, OTP, TYPING, CLIPBOARD, GUIDE)
+    const val HELP = "help"
+    val ALL = setOf(ONBOARDING, HOME, SETUP, CUSTOMIZE, OTP, TYPING, CLIPBOARD, GUIDE, HELP)
 }
 
 /** Onboarding, setup, customisation and settings for the keyboard. */
@@ -88,22 +89,27 @@ class MainActivity : ComponentActivity() {
 private fun App(tick: Int, requested: Pair<String, Long>?) {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
-    var screen by rememberSaveable {
-        mutableStateOf(requested?.first ?: if (prefs.onboardingDone) Screens.HOME else Screens.ONBOARDING)
+    // A small back stack: Help can open a screen, and Back returns to Help.
+    var stack by rememberSaveable {
+        val first = requested?.first ?: if (prefs.onboardingDone) Screens.HOME else Screens.ONBOARDING
+        mutableStateOf(if (first == Screens.HOME || first == Screens.ONBOARDING) listOf(first) else listOf(Screens.HOME, first))
     }
+    var forward by remember { mutableStateOf(true) }
+    val screen = stack.last()
     LaunchedEffect(requested) {
         if (requested != null) {
             prefs.onboardingDone = true
-            screen = requested.first
+            forward = true
+            stack = if (requested.first == Screens.HOME) listOf(Screens.HOME) else listOf(Screens.HOME, requested.first)
         }
     }
-    val back: () -> Unit = { screen = Screens.HOME }
-    BackHandler(enabled = screen != Screens.HOME && screen != Screens.ONBOARDING) { back() }
+    val open: (String) -> Unit = { forward = true; stack = stack + it }
+    val back: () -> Unit = { forward = false; stack = stack.dropLast(1).ifEmpty { listOf(Screens.HOME) } }
+    BackHandler(enabled = stack.size > 1) { back() }
 
     AnimatedContent(
         targetState = screen,
         transitionSpec = {
-            val forward = initialState == Screens.HOME || initialState == Screens.ONBOARDING
             val dir = if (forward) 1 else -1
             (slideInHorizontally(tween(260)) { it / 6 * dir } + fadeIn(tween(220))) togetherWith
                 (slideOutHorizontally(tween(260)) { -it / 6 * dir } + fadeOut(tween(160)))
@@ -111,14 +117,18 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
         label = "screen",
     ) { s ->
         when (s) {
-            Screens.ONBOARDING -> Onboarding { prefs.onboardingDone = true; screen = Screens.HOME }
-            Screens.SETUP -> SetupScreen(tick, back)
+            Screens.ONBOARDING -> Onboarding {
+                prefs.onboardingDone = true
+                stack = listOf(Screens.HOME)
+            }
+            Screens.SETUP -> SetupScreen(prefs, tick, back)
             Screens.CUSTOMIZE -> CustomizeScreen(prefs, back)
             Screens.OTP -> OtpScreen(prefs, tick, back)
             Screens.TYPING -> TypingScreen(prefs, back)
             Screens.CLIPBOARD -> ClipboardScreen(prefs, back)
             Screens.GUIDE -> GuideScreen(back)
-            else -> HomeScreen(prefs, tick) { screen = it }
+            Screens.HELP -> HelpScreen(back, open)
+            else -> HomeScreen(prefs, tick, open)
         }
     }
 }

@@ -51,21 +51,15 @@ import lk.sihela.keyboard.settings.ui.PillButton
 import lk.sihela.keyboard.settings.ui.SectionLabel
 import lk.sihela.keyboard.settings.ui.SmallPill
 import lk.sihela.keyboard.settings.ui.Soft
+import lk.sihela.keyboard.settings.ui.TextLink
 import lk.sihela.keyboard.settings.ui.Title
 
 @Composable
 fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
     val ctx = LocalContext.current
     val c = LocalSihela.current
-    val steps = remember(tick) {
-        listOf(
-            SetupState.keyboardEnabled(ctx),
-            SetupState.keyboardSelected(ctx),
-            SetupState.smsAllowed(ctx),
-            SetupState.notificationAccess(ctx),
-        )
-    }
-    val done = steps.count { it }
+    val setup = rememberSetup(tick, prefs)
+    val next = setup.next
     val style = remember(tick) { KeyboardStyle.load(ctx, prefs) }
     val theme = style.theme
 
@@ -78,11 +72,20 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
             Image(painterResource(R.drawable.sihela_logo), null, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
             Spacer(Modifier.width(10.dp))
             Text("සිhela", color = c.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            StatusPill(done == steps.size)
+            StatusPill(setup.keyboardReady)
         }
 
-        AccentHeadline("Type Sinhala the way\nit ", "sounds", align = androidx.compose.ui.text.style.TextAlign.Start, size = 30)
-        Soft("Singlish in, සිංහල out. OTP codes, emoji and your clipboard live in the bar above the keys.")
+        if (next != null && !setup.keyboardReady) {
+            AccentHeadline("Let's get you\n", "typing", align = androidx.compose.ui.text.style.TextAlign.Start, size = 30)
+        } else {
+            AccentHeadline("Type Sinhala the way\nit ", "sounds", align = androidx.compose.ui.text.style.TextAlign.Start, size = 30)
+            Soft("Singlish in, සිංහල out. Switch language with සිං | EN at the top left of the keyboard.")
+        }
+
+        if (next != null) {
+            NextStepCard(setup, next) { open(Screens.SETUP) }
+            if (setup.needsRestrictedHelp) RestrictedHelp()
+        }
 
         Glass(Modifier.fillMaxWidth(), strong = true, padding = 12.dp) {
             KeyboardPreview(style, prefs.heightScale.coerceAtMost(1f), showOtp = true)
@@ -96,47 +99,71 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
             }
         }
 
-        if (done < steps.size) {
-            Glass(Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Title("Finish setting up")
-                        Soft("$done of ${steps.size} steps done", size = 13)
-                    }
-                    Text("${done * 100 / steps.size}%", color = c.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    steps.forEach { ok ->
-                        Box(
-                            Modifier.weight(1f).height(8.dp).clip(CircleShape)
-                                .background(if (ok) c.cta else c.textSoft.copy(alpha = 0.22f))
-                        )
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-                PillButton("Continue setup", Modifier.fillMaxWidth()) { open(Screens.SETUP) }
-            }
-        }
-
-        SectionLabel("Settings")
+        SectionLabel("Make it yours")
         Glass(Modifier.fillMaxWidth(), padding = 10.dp) {
-            NavRow(Icon.KEYBOARD, "Setup", "Turn on the keyboard and allow OTP codes", "$done/${steps.size}") { open(Screens.SETUP) }
-            NavRow(Icon.PALETTE, "Themes and keys", "${KeyboardTheme.ALL.size} glass themes, shapes, photo, one-handed") { open(Screens.CUSTOMIZE) }
-            NavRow(Icon.KEY, "OTP codes", "SMS, WhatsApp, email and apps") { open(Screens.OTP) }
-            NavRow(Icon.TEXT, "Typing", "Language, suggestions, learning") { open(Screens.TYPING) }
-            NavRow(Icon.CLIPBOARD, "Clipboard", "History, pins and how long to keep clips") { open(Screens.CLIPBOARD) }
+            NavRow(Icon.PALETTE, "Themes and keys", "Colours, key size, photo background, one-handed") { open(Screens.CUSTOMIZE) }
+            NavRow(Icon.TEXT, "Typing", "Start language, suggestions, learning words") { open(Screens.TYPING) }
+        }
+        SectionLabel("Features")
+        Glass(Modifier.fillMaxWidth(), padding = 10.dp) {
+            NavRow(Icon.KEY, "OTP codes", "Codes from SMS, WhatsApp and email above the keys") { open(Screens.OTP) }
+            NavRow(Icon.CLIPBOARD, "Clipboard", "Copied text history and pins") { open(Screens.CLIPBOARD) }
             NavRow(Icon.BOOK, "Singlish guide", "Which keys make which letters") { open(Screens.GUIDE) }
         }
+        SectionLabel("Help and app")
+        Glass(Modifier.fillMaxWidth(), padding = 10.dp) {
+            NavRow(Icon.KEYBOARD, "Setup", if (setup.complete) "All steps done" else "${setup.doneCount} of ${setup.steps.size} steps done",
+                if (setup.complete) null else "${setup.doneCount}/${setup.steps.size}") { open(Screens.SETUP) }
+            NavRow(Icon.SEARCH, "Help", "Answers to common questions") { open(Screens.HELP) }
+        }
 
-        SectionLabel("Try it")
-        TryField()
+        if (setup.keyboardReady) {
+            SectionLabel("Try it")
+            TryField()
+        }
 
         Soft(
             "Everything stays on this phone. The app has no internet permission.",
             size = 12, modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
             align = androidx.compose.ui.text.style.TextAlign.Center,
         )
+    }
+}
+
+/** The single next setup step, front and centre, with one big button. */
+@Composable
+private fun NextStepCard(setup: SetupProgress, step: SetupStep, onAllSteps: () -> Unit) {
+    val c = LocalSihela.current
+    Glass(Modifier.fillMaxWidth(), strong = true, padding = 18.dp) {
+        Text(
+            (if (step.optional) "OPTIONAL · " else "") + "STEP ${step.number} OF ${setup.steps.size}",
+            color = c.textSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            setup.steps.forEach { s ->
+                Box(
+                    Modifier.weight(1f).height(6.dp).clip(CircleShape)
+                        .background(
+                            when {
+                                s.done -> c.cta
+                                s === step -> c.cta.copy(alpha = 0.45f)
+                                else -> c.textSoft.copy(alpha = 0.2f)
+                            }
+                        )
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Title(step.title, size = 19)
+        Spacer(Modifier.height(4.dp))
+        Soft(step.why, size = 14)
+        Spacer(Modifier.height(16.dp))
+        PillButton(step.action, Modifier.fillMaxWidth(), onClick = step.run)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            if (step.optional) TextLink("Skip for now") { setup.skipOtp() }
+            TextLink("See all steps", onClick = onAllSteps)
+        }
     }
 }
 
@@ -149,7 +176,7 @@ private fun StatusPill(ready: Boolean) {
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(if (ready) c.success else c.warning))
         Spacer(Modifier.width(7.dp))
-        Text(if (ready) "Ready" else "Setup needed", color = c.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(if (ready) "Ready to type" else "Not set up yet", color = c.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
