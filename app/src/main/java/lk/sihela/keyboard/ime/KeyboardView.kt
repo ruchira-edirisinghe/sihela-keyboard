@@ -562,7 +562,8 @@ class KeyboardView(context: Context) : View(context) {
                 val total = cellW * options.size
                 val h = b.face.height() * 0.95f
                 var left = b.face.centerX() - cellW / 2
-                left = left.coerceIn(padH, width - padH - total)
+                // coerceIn would throw when float rounding makes the range empty.
+                left = left.coerceAtMost(width - padH - total).coerceAtLeast(padH)
                 val bottom = b.face.top + b.face.height() * 0.2f
                 p.popupRect = RectF(left, bottom - h, left + total, bottom)
                 p.popup = options

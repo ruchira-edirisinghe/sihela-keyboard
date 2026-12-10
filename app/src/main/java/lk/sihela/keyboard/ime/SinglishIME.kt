@@ -127,11 +127,13 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     override fun onDestroy() {
         clipManager.removePrimaryClipChangedListener(clipListener)
         OtpStore.removeListener(otpListener)
+        // super.onDestroy() can still call onFinishInputView, which uses the executors: shut
+        // them down only after it.
+        super.onDestroy()
         mainHandler.removeCallbacksAndMessages(null)
-        background.execute { userSi.save(); userEn.save() }
+        if (!background.isShutdown) background.execute { userSi.save(); userEn.save() }
         background.shutdown()
         suggestExecutor.shutdownNow()
-        super.onDestroy()
     }
 
     // ---------------------------------------------------------------- views
@@ -140,6 +142,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     override fun onCreateInputView(): View {
         style = KeyboardStyle.load(this, prefs)
+        // A new view tree (rotation, dark mode): the panels still belong to the old one.
+        (emojiPanel?.parent as? ViewGroup)?.removeView(emojiPanel)
+        (clipboardPanel?.parent as? ViewGroup)?.removeView(clipboardPanel)
+        openPanel = null
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             clipChildren = false
@@ -375,7 +381,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         currentInputConnection?.finishComposingText()
         buffer.clear()
         if (::keyboard.isInitialized) keyboard.cancelAll()
-        background.execute { userSi.save(); userEn.save() }
+        if (!background.isShutdown) background.execute { userSi.save(); userEn.save() }
         super.onFinishInputView(finishingInput)
     }
 
