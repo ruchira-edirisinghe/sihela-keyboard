@@ -55,12 +55,13 @@ class SettingsRenderTest {
             shot("04-customize", Screens.CUSTOMIZE, night, tall = true)
             shot("05-setup", Screens.SETUP, night, tall = false)
             shot("06-otp", Screens.OTP, night, tall = true)
-            shot("07-typing", Screens.TYPING, night, tall = false)
+            shot("07-typing", Screens.TYPING, night, tall = true)
             shot("08-clipboard", Screens.CLIPBOARD, night, tall = false)
             shot("09-guide", Screens.GUIDE, night, tall = true)
             shot("10-help", Screens.HELP, night, tall = true)
             shot("11-updates", Screens.UPDATES, night, tall = false)
             shot("12-writing-tools", Screens.WRITING, night, tall = true)
+            shot("13-backup", Screens.BACKUP, night, tall = false)
         }
     }
 }

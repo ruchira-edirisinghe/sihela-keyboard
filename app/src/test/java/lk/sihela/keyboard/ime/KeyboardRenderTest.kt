@@ -30,7 +30,11 @@ class KeyboardRenderTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val out = File("build/keyboard-shots").apply { mkdirs() }
 
-    private fun shot(name: String, style: KeyboardStyle, rows: Float = 4f, configure: (HeaderBar, FrameLayout, KeyboardView) -> Unit) {
+    private fun shot(
+        name: String, style: KeyboardStyle, rows: Float = 4f,
+        afterLayout: (KeyboardView) -> Unit = {},
+        configure: (HeaderBar, FrameLayout, KeyboardView) -> Unit,
+    ) {
         val theme = style.theme
         val root = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; background = KeyboardBackground(style) }
         val header = HeaderBar(ctx).apply { this.theme = theme }
@@ -43,6 +47,7 @@ class KeyboardRenderTest {
         val w = ctx.resources.displayMetrics.widthPixels
         root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+        afterLayout(kv)
         val bmp = Bitmap.createBitmap(root.measuredWidth, root.measuredHeight, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bmp))
         FileOutputStream(File(out, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -144,6 +149,46 @@ class KeyboardRenderTest {
         }
         shot("18-frost-narrow-keys", KeyboardStyle(KeyboardTheme.FROST, keyColor = 0xFFCFC4F5.toInt(), keyWidthScale = 0.85f)) { h, _, kv ->
             h.setTools(aiTools); kv.layout = Layouts.alpha(false); kv.sinhala = false
+        }
+        val voiceTools = listOf(
+            HeaderBar.Tool(Icon.EMOJI, "Emoji", pinned = true) {},
+            HeaderBar.Tool(Icon.MIC, "Voice typing") {},
+            HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") {},
+            HeaderBar.Tool(Icon.SETTINGS, "Settings") {},
+        )
+        shot("19-frost-predictions", KeyboardStyle(KeyboardTheme.FROST)) { h, _, kv ->
+            h.setTools(tools); h.setLanguage(false); h.showPredictions(listOf("you", "to", "much"))
+            kv.layout = Layouts.alpha(false); kv.sinhala = false; kv.langLabel = "EN"; kv.spaceLabel = "English"
+        }
+        shot("20-midnight-swipe", KeyboardStyle(KeyboardTheme.MIDNIGHT), afterLayout = { kv ->
+            // A finger sliding k-o-h-o-m-a-d-a, still down, so the trail shows.
+            val keys = kv.swipeKeys()
+            val path = "kohomada"
+            val t0 = android.os.SystemClock.uptimeMillis()
+            fun ev(action: Int, x: Float, y: Float, t: Long) =
+                android.view.MotionEvent.obtain(t0, t0 + t, action, x, y, 0).also { kv.dispatchTouchEvent(it); it.recycle() }
+            ev(android.view.MotionEvent.ACTION_DOWN, keys.x['k' - 'a'], keys.y['k' - 'a'], 0)
+            var t = 0L
+            for (i in 1 until path.length) {
+                val a = path[i - 1] - 'a'
+                val b = path[i] - 'a'
+                for (s in 1..6) {
+                    t += 8
+                    ev(android.view.MotionEvent.ACTION_MOVE, keys.x[a] + (keys.x[b] - keys.x[a]) * s / 6f, keys.y[a] + (keys.y[b] - keys.y[a]) * s / 6f, t)
+                }
+            }
+        }) { h, _, kv ->
+            h.setTools(tools); h.showSuggestions(listOf("කොහොමද", "කොහොම", "කොහෙද"))
+            kv.layout = Layouts.alpha(false); kv.sinhala = true; kv.swipeTyping = true
+        }
+        shot("21-ocean-wijesekara", KeyboardStyle(KeyboardTheme.OCEAN)) { h, _, kv ->
+            h.setTools(tools); h.showSuggestions(listOf("කොහොමද", "කොහොම", "කොහෙද"))
+            kv.layout = Layouts.wijesekara(false); kv.sinhala = true
+        }
+        shot("22-frost-voice", KeyboardStyle(KeyboardTheme.FROST)) { h, content, kv ->
+            h.setTools(voiceTools); h.setActiveTool(Icon.MIC)
+            kv.visibility = View.INVISIBLE
+            content.addView(VoicePanel(ctx).apply { applyTheme(KeyboardTheme.FROST); sinhala = true; showPreview("Listening… speak Sinhala") })
         }
     }
 }
