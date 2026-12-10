@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Handler
@@ -11,6 +12,9 @@ import android.os.Looper
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.customview.widget.ExploreByTouchHelper
 import lk.sihela.keyboard.translit.Singlish
 import kotlin.math.abs
 
@@ -79,7 +83,84 @@ class KeyboardView(context: Context) : View(context) {
         gapV = dp(GAP_V_DP * style.gapScale)
     }
 
-    init { applyMetrics() }
+    // ---- accessibility: each drawn key is a virtual view TalkBack can find and press ----
+    private inner class KeyAccess : ExploreByTouchHelper(this) {
+        override fun getVirtualViewAt(x: Float, y: Float): Int {
+            if (!sideRect.isEmpty && sideRect.contains(x, y)) return if (sideSwap.contains(x, y)) SIDE_SWAP_ID else SIDE_EXPAND_ID
+            val b = boxAt(x, y) ?: return INVALID_ID
+            return boxes.indexOf(b).takeIf { it >= 0 } ?: INVALID_ID
+        }
+
+        override fun getVisibleVirtualViews(ids: MutableList<Int>) {
+            boxes.indices.forEach { ids += it }
+            if (!sideRect.isEmpty) { ids += SIDE_SWAP_ID; ids += SIDE_EXPAND_ID }
+        }
+
+        override fun onPopulateNodeForVirtualView(id: Int, node: AccessibilityNodeInfoCompat) {
+            val r = when (id) {
+                SIDE_SWAP_ID -> sideSwap
+                SIDE_EXPAND_ID -> sideExpand
+                else -> boxes.getOrNull(id)?.face
+            }
+            node.contentDescription = when (id) {
+                SIDE_SWAP_ID -> "Move keys to the other side"
+                SIDE_EXPAND_ID -> "Full-width keyboard"
+                else -> boxes.getOrNull(id)?.let { describe(it.key) } ?: ""
+            }
+            val bounds = Rect()
+            (r ?: RectF(0f, 0f, 1f, 1f)).roundOut(bounds)
+            @Suppress("DEPRECATION") node.setBoundsInParent(bounds)
+            node.addAction(AccessibilityNodeInfoCompat.ACTION_CLICK)
+        }
+
+        override fun onPerformActionForVirtualView(id: Int, action: Int, args: android.os.Bundle?): Boolean {
+            if (action != AccessibilityNodeInfoCompat.ACTION_CLICK) return false
+            when (id) {
+                SIDE_SWAP_ID -> listener?.onOneHanded(1)
+                SIDE_EXPAND_ID -> listener?.onOneHanded(2)
+                else -> {
+                    val key = boxes.getOrNull(id)?.key ?: return false
+                    listener?.onPress(key)
+                    listener?.onKey(key)
+                }
+            }
+            return true
+        }
+    }
+
+    private val access = KeyAccess()
+
+    /** What TalkBack says for a key. */
+    private fun describe(key: Key): String = when (key.code) {
+        Code.SHIFT -> when (shift) { ShiftState.OFF -> "Shift"; ShiftState.ON -> "Shift, on"; ShiftState.LOCKED -> "Caps lock, on" }
+        Code.DELETE -> "Delete"
+        Code.ENTER -> enterLabel ?: when (enterIcon) { Icon.SEARCH -> "Search"; Icon.SEND -> "Send"; else -> "Enter" }
+        Code.SPACE -> "Space"
+        Code.SYMBOLS -> "Symbols"
+        Code.SYMBOLS2 -> "More symbols"
+        Code.ALPHA -> "Letters"
+        Code.LANG -> "Switch language"
+        Code.EMOJI -> "Emoji"
+        else -> {
+            val isLetter = key.code in 'a'.code..'z'.code
+            val label = key.text ?: if (isLetter && shift != ShiftState.OFF) key.label.uppercase() else key.label
+            val hint = if (isLetter && sinhala && layout.kind == LayoutKind.ALPHA) Singlish.hintFor(if (shift != ShiftState.OFF) label else key.label) else null
+            when {
+                hint != null -> "$label, $hint"
+                label == "," -> "Comma"
+                label == "." -> "Full stop"
+                else -> label
+            }
+        }
+    }
+
+    override fun dispatchHoverEvent(event: MotionEvent): Boolean =
+        access.dispatchHoverEvent(event) || super.dispatchHoverEvent(event)
+
+    init {
+        applyMetrics()
+        ViewCompat.setAccessibilityDelegate(this, access)
+    }
 
     private class KeyBox(val key: Key, val cell: RectF, val face: RectF)
     private val boxes = ArrayList<KeyBox>()
@@ -179,6 +260,7 @@ class KeyboardView(context: Context) : View(context) {
             }
             top += rowH
         }
+        access.invalidateRoot()
         // Keys keep their identity across a re-measure (theme change, input restart): point any
         // finger still down, and its animation, at the key's new box so the press isn't lost.
         if (pointers.isNotEmpty() || effects.isNotEmpty()) {
@@ -607,6 +689,8 @@ class KeyboardView(context: Context) : View(context) {
         private const val GAP_H_DP = 5.5f
         private const val GAP_V_DP = 11f
         private const val RELEASE_MS = 140L
+        private const val SIDE_SWAP_ID = 10_000
+        private const val SIDE_EXPAND_ID = 10_001
         private const val RIPPLE_MS = 260L
         private const val PREVIEW_MS = 70L
     }
