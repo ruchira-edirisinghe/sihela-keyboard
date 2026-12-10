@@ -86,6 +86,17 @@ data class KeyboardTheme(
             chip = c(0x24FFFFFF), popup = c(0xFF2A2833), divider = c(0x26FFFFFF), shadow = c(0x40000000),
         )
 
+        /** Flat slate keys on near-black, like the phone's own dark keyboard: calm and clean. */
+        val SLATE = KeyboardTheme(
+            id = "slate", name = "Slate", dark = true,
+            bgTop = c(0xFF0F1418), bgBottom = c(0xFF0F1418), glows = emptyList(),
+            // keyBorder is all but invisible (0 would fall back to the divider colour): flat keys.
+            key = c(0xFF2A3640), keyFunction = c(0xFF1D262E), keyPressed = c(0xFF3D4C58), keyBorder = c(0x01000000),
+            label = c(0xFFF1F4F7), labelHint = c(0xFF8E9CA8),
+            accent = c(0xFF4D8FD6), accentEnd = c(0xFF4D8FD6), onAccent = c(0xFFFFFFFF),
+            chip = c(0xFF222C35), popup = c(0xFF34424E), divider = c(0x26FFFFFF), shadow = 0,
+        )
+
         /** The logo's colours: navy glass, blue and violet glow, yellow action key. */
         val NEON = KeyboardTheme(
             id = "neon", name = "සිhela Neon", dark = true,
@@ -170,7 +181,7 @@ data class KeyboardTheme(
             chip = c(0xFF2C2C30), popup = c(0xFF46464B), divider = c(0x33FFFFFF), shadow = c(0x66000000),
         )
 
-        val ALL = listOf(FROST, MIDNIGHT, NEON, OCEAN, ROSE, SUNSET, AMOLED, CLASSIC_LIGHT, CLASSIC_DARK)
+        val ALL = listOf(FROST, MIDNIGHT, SLATE, NEON, OCEAN, ROSE, SUNSET, AMOLED, CLASSIC_LIGHT, CLASSIC_DARK)
 
         fun byId(id: String?, fallback: KeyboardTheme): KeyboardTheme = ALL.firstOrNull { it.id == id } ?: fallback
 
