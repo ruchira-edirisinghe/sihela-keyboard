@@ -25,9 +25,19 @@ class SuggesterTest {
     }
 
     @Test fun looseTypingFindsRealWord() {
-        val s = suggester().sinhala("kohomada")
-        assertEquals("කොහොමඩ", s.first())
-        assertTrue(s.toString(), "කොහොමද" in s)
+        val s = suggester().sinhala("sinhala")
+        assertEquals("සින්හල", s.first())
+        assertTrue(s.toString(), "සිංහල" in s)
+    }
+
+    @Test fun eeAlsoOffersLongI() {
+        val s = suggester().sinhala("jeewithaya")
+        assertEquals("ජේවිතය", s.first())
+        assertTrue(s.toString(), "ජීවිතය" in s)
+    }
+
+    @Test fun aiEndingFindsWord() {
+        assertTrue(suggester().sinhala("karai").toString(), "කරයි" in suggester().sinhala("karai"))
     }
 
     @Test fun findsWordWithAnusvara() {

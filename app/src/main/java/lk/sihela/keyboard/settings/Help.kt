@@ -44,9 +44,9 @@ private val TYPING = listOf(
     ),
     Faq(
         "How do I type a Sinhala letter?",
-        "Type how it sounds: kohomadha becomes කොහොමද. Add h for the softer letter (th = ත, t = ට) and use a capital " +
-            "for the heavier one (N = ණ, L = ළ). Double a vowel to make it long (kaa = කා). The small letter in the " +
-            "corner of each key shows what it types.",
+        "Type how it sounds: kohomada becomes කොහොමද and hari nee becomes හරි නේ. Add h for the softer letter " +
+            "(th = ත, t = ට) and use a capital for the heavier one (N = ණ, L = ළ, D = ඩ). Double a vowel to make it long " +
+            "(kaa = කා, nee = නේ, nii = නී). The small letter in the corner of each key shows what it types.",
         "Open the Singlish guide", Screens.GUIDE,
     ),
     Faq(

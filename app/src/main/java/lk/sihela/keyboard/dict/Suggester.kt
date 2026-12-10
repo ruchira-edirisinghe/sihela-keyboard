@@ -8,8 +8,8 @@ import kotlin.math.ln
  * Produces the suggestion strip contents.
  *
  * Sinhala mode: the exact Singlish conversion comes first (that is what space commits, like
- * Helakuru), then dictionary words whose sound key matches what was typed, so `kohomada`
- * offers කොහොමද even though the strict conversion is කොහොමඩ. An English word that matches
+ * Helakuru), then dictionary words whose sound key matches what was typed, so `sinhala`
+ * offers සිංහල even though the strict conversion is සින්හල. An English word that matches
  * exactly is offered last, for mixing English into Sinhala chats.
  *
  * English mode: the typed word, then completions by frequency.

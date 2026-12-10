@@ -199,7 +199,7 @@ fun TryField() {
             minLines = 3,
             decorationBox = { inner ->
                 Box {
-                    if (text.isEmpty()) Text("Type here, e.g. kohomadha machan", color = c.textSoft, fontSize = 17.sp)
+                    if (text.isEmpty()) Text("Type here, e.g. kohomada machan", color = c.textSoft, fontSize = 17.sp)
                     inner()
                 }
             },

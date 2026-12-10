@@ -18,7 +18,7 @@
 
 ---
 
-Type `kohomadha` and get **කොහොමද**. The සිං | EN switch at the top left flips to English. Codes from SMS, WhatsApp and email
+Type `kohomada` and get **කොහොමද**. The සිං | EN switch at the top left flips to English. Codes from SMS, WhatsApp and email
 appear in the bar above the keys, ready to type with one tap. Pick a glass theme for light mode and another
 for dark mode, or put your own photo behind the keys.
 
@@ -195,11 +195,12 @@ hidden". The **Recent activity** list on the app's OTP screen shows when this ha
 
 | You type | You get | Rule |
 |---|---|---|
-| `kohomadha` | කොහොමද | Type how it sounds |
+| `kohomada` · `hari nee` | කොහොමද · හරි නේ | Type how it sounds |
 | `tha` · `ta` | ත · ට | `h` makes the softer letter |
-| `dha` · `da` | ද · ඩ | |
+| `da` · `Da` | ද · ඩ | |
 | `Na` · `La` · `Sha` | ණ · ළ · ෂ | Capitals make the heavier letter |
-| `kaa` · `kii` · `koo` | කා · කී · කෝ | Double the vowel to make it long |
+| `kaa` · `kii` · `kee` · `koo` | කා · කී · කේ · කෝ | Double the vowel to make it long |
+| `karai` · `lassanai` | කරයි · ලස්සනයි | `ai` is the `-යි` ending (`Ai` is ෛ) |
 | `kA` · `kae` | කැ · කෑ | |
 | `laxkaava` | ලංකාව | `x` is ං, `H` is ඃ |
 | `kya` | ක්‍ය | Yansaya and rakaransaya are automatic |

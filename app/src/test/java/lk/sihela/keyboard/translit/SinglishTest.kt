@@ -17,11 +17,13 @@ class SinglishTest {
         assertEquals("කූ", t("kuu"))
         assertEquals("කෙ", t("ke"))
         assertEquals("කේ", t("kea"))
+        assertEquals("කේ", t("kee"))
         assertEquals("කො", t("ko"))
         assertEquals("කෝ", t("koo"))
         assertEquals("කැ", t("kA"))
         assertEquals("කෑ", t("kae"))
-        assertEquals("කෛ", t("kai"))
+        assertEquals("කයි", t("kai"))
+        assertEquals("කෛ", t("kAi"))
         assertEquals("කෞ", t("kau"))
         assertEquals("කෘ", t("kRu"))
     }
@@ -41,7 +43,9 @@ class SinglishTest {
         assertEquals("ත", t("tha"))
         assertEquals("ට", t("ta"))
         assertEquals("ද", t("dha"))
-        assertEquals("ඩ", t("da"))
+        assertEquals("ද", t("da"))
+        assertEquals("ඩ", t("Da"))
+        assertEquals("ධ", t("Dha"))
         assertEquals("ණ", t("Na"))
         assertEquals("ළ", t("La"))
         assertEquals("ශ", t("sha"))
@@ -55,6 +59,22 @@ class SinglishTest {
         assertEquals("ලස්සන", t("lassana"))
         assertEquals("ලංකාව", t("laxkaava"))
         assertEquals("ස්තූතියි", t("sthuuthiyi"))
+        assertEquals("කොහොමද", t("kohomada"))
+        assertEquals("ගෙදර", t("gedara"))
+    }
+
+    @Test fun everydayChatSpelling() {
+        assertEquals("නේ", t("nee"))
+        assertEquals("නී", t("nii"))
+        assertEquals("හරි නේ", t("hari nee"))
+        assertEquals("මේ", t("mee"))
+        assertEquals("ඒක", t("eeka"))
+        assertEquals("ඊයේ", t("iiyee"))
+        assertEquals("කෝ", t("koo"))
+        assertEquals("කරයි", t("karai"))
+        assertEquals("ලස්සනයි", t("lassanai"))
+        assertEquals("අයියා", t("aiyaa"))
+        assertEquals("පක්ෂය", t("pakshaya"))
     }
 
     @Test fun yansayaAndRakaransaya() {

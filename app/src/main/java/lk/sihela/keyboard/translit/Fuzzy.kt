@@ -5,8 +5,8 @@ package lk.sihela.keyboard.translit
  *
  * Singlish is ambiguous: `t` could mean ට or ත, `n` could mean න or ණ, `s` could mean ස/ශ/ෂ,
  * long and short vowels are often typed the same. Both sides are reduced to the same key, so
- * typing `kohomada` finds කොහොමද and `lankawa` finds ලංකාව even though the exact Singlish
- * would be `kohomadha` and `la(x)kaava`.
+ * typing `lankawa` finds ලංකාව and `sinhala` finds සිංහල even though the exact Singlish
+ * would be `laxkaava` and `sixhala`.
  */
 object Fuzzy {
     private const val HAL = '්'
@@ -61,7 +61,7 @@ object Fuzzy {
         "th" to "t", "dh" to "d", "sh" to "s", "ch" to "c", "kh" to "k", "gh" to "g",
         "ph" to "p", "bh" to "b",
         "aa" to "a", "ae" to "a", "ii" to "i", "ie" to "i", "uu" to "u", "oo" to "o",
-        "oe" to "o", "ea" to "e", "ei" to "e", "ai" to "e", "au" to "o",
+        "oe" to "o", "ea" to "e", "ei" to "e", "ai" to "ayi", "au" to "o",
         "w" to "v", "x" to "n", "q" to "j",
     ).sortedByDescending { it.first.length }
 

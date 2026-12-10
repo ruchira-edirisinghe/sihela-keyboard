@@ -3,8 +3,9 @@ package lk.sihela.keyboard.translit
 /**
  * Converts Singlish (romanised Sinhala) into Sinhala Unicode, Helakuru-style.
  *
- * The scheme is the common phonetic one: `ka` → ක, `kaa` → කා, `k` → ක්, `th` → ත and `t` → ට,
- * `dh` → ද and `d` → ඩ, capitals for the "heavier" letters (`N` → ණ, `L` → ළ, `Sh` → ෂ ...).
+ * The scheme follows how people actually type Sinhala in chats: `ka` → ක, `kaa` → කා, `k` → ක්,
+ * `th` → ත and `t` → ට, `d` and `dh` → ද (`D` → ඩ), `nee` → නේ and `nii` → නී, `karai` → කරයි,
+ * and capitals for the "heavier" letters (`N` → ණ, `L` → ළ, `Sh` → ෂ ...).
  * Yansaya (ක්‍ය) and rakaransaya (ක්‍ර) are added automatically when `y` or `r` follows a consonant.
  *
  * Pure Kotlin (no Android types) so it is unit tested on the JVM. To change how a key sequence
@@ -24,12 +25,15 @@ object Singlish {
         v(listOf("A"), "ඇ", "ැ")
         v(listOf("Aa", "AA", "ae"), "ඈ", "ෑ")
         v(listOf("i"), "ඉ", "ි")
-        v(listOf("ii", "ee", "ie"), "ඊ", "ී")
+        v(listOf("ii", "ie"), "ඊ", "ී")
         v(listOf("u"), "උ", "ු")
         v(listOf("uu"), "ඌ", "ූ")
         v(listOf("e"), "එ", "ෙ")
-        v(listOf("ea", "ei", "E"), "ඒ", "ේ")
-        v(listOf("ai"), "ඓ", "ෛ")
+        // "ee" is ේ, as in nee (නේ), mee (මේ) and eeka (ඒක). The long i is "ii".
+        v(listOf("ee", "ea", "ei", "E"), "ඒ", "ේ")
+        // "ai" is the everyday -යි ending: karai (කරයි), lassanai (ලස්සනයි), aiyaa (අයියා).
+        v(listOf("ai"), "අයි", "යි")
+        v(listOf("Ai", "AI"), "ඓ", "ෛ")
         v(listOf("o"), "ඔ", "ො")
         v(listOf("oo", "oe", "O"), "ඕ", "ෝ")
         v(listOf("au"), "ඖ", "ෞ")
@@ -43,15 +47,15 @@ object Singlish {
         "nndh" to 'ඳ', "nnd" to 'ඬ', "nng" to 'ඟ', "mmb" to 'ඹ',
         "zdh" to 'ඳ', "zd" to 'ඬ', "zg" to 'ඟ', "zb" to 'ඹ', "zj" to 'ඦ',
         // aspirated / digraphs
-        "Th" to 'ථ', "Dh" to 'ධ', "Ch" to 'ඡ', "Sh" to 'ෂ', "GN" to 'ඥ', "KN" to 'ඤ',
+        "Th" to 'ථ', "Dh" to 'ධ', "DH" to 'ඪ', "Ch" to 'ඡ', "Sh" to 'ෂ', "GN" to 'ඥ', "KN" to 'ඤ',
         "kh" to 'ඛ', "gh" to 'ඝ', "ph" to 'ඵ', "bh" to 'භ', "sh" to 'ශ',
         "th" to 'ත', "dh" to 'ද', "ch" to 'ච',
         // single letters
-        "k" to 'ක', "g" to 'ග', "c" to 'ච', "j" to 'ජ', "t" to 'ට', "d" to 'ඩ', "n" to 'න',
+        "k" to 'ක', "g" to 'ග', "c" to 'ච', "j" to 'ජ', "t" to 'ට', "d" to 'ද', "n" to 'න',
         "p" to 'ප', "b" to 'බ', "m" to 'ම', "y" to 'ය', "r" to 'ර', "l" to 'ල', "v" to 'ව',
         "w" to 'ව', "s" to 'ස', "h" to 'හ', "f" to 'ෆ', "q" to 'ඣ',
         // capitals
-        "N" to 'ණ', "L" to 'ළ', "K" to 'ඛ', "G" to 'ඝ', "T" to 'ඨ', "D" to 'ඪ', "P" to 'ඵ',
+        "N" to 'ණ', "L" to 'ළ', "K" to 'ඛ', "G" to 'ඝ', "T" to 'ඨ', "D" to 'ඩ', "P" to 'ඵ',
         "B" to 'ඹ', "C" to 'ඡ', "J" to 'ඣ', "S" to 'ෂ',
     )
 
@@ -103,8 +107,10 @@ object Singlish {
                     pending = false
                 }
                 is Token.C -> {
-                    if (pending && needsJoiner(out[out.length - 2], token.c)) out.append(ZWJ)
-                    out.append(token.c).append(HAL)
+                    // ksh is ක්ෂ (pakshaya → පක්ෂය), not ක්ශ.
+                    val c = if (pending && token.c == 'ශ' && out[out.length - 2] == 'ක') 'ෂ' else token.c
+                    if (pending && needsJoiner(out[out.length - 2], c)) out.append(ZWJ)
+                    out.append(c).append(HAL)
                     pending = true
                 }
                 is Token.S -> {
@@ -148,6 +154,7 @@ object Singlish {
         }
         specials.forEach { (k, c) -> rows += k to "ක$c" }
         rows += "kya / kra" to "ක්‍ය  ක්‍ර"
+        rows += "ksha" to "ක්ෂ"
         return rows
     }
 }

@@ -222,13 +222,14 @@ fun ClipboardScreen(prefs: Prefs, onBack: () -> Unit) {
 fun GuideScreen(onBack: () -> Unit) {
     ScreenFrame(
         "Type how it ", "sounds",
-        subtitle = "Use h for the softer letter (th = ත, t = ට, dh = ද, d = ඩ) and capitals for the heavier one " +
-            "(N = ණ, L = ළ, Sh = ෂ). Double the vowel for a long one (kaa = කා). Loose spelling still finds the right word.",
+        subtitle = "Use h for the softer letter (th = ත, t = ට) and capitals for the heavier one (N = ණ, L = ළ, " +
+            "D = ඩ, Sh = ෂ). Double the vowel for a long one (kaa = කා, nee = නේ, nii = නී). Loose spelling still finds the right word.",
         onBack = onBack,
     ) {
         SectionLabel("Examples")
         Glass(Modifier.fillMaxWidth(), padding = 16.dp) {
-            listOf("kohomadha" to "කොහොමද", "gedhara" to "ගෙදර", "lassana" to "ලස්සන", "laxkaava" to "ලංකාව", "sthuuthiyi" to "ස්තූතියි")
+            listOf("kohomada" to "කොහොමද", "hari nee" to "හරි නේ", "gedara" to "ගෙදර", "karai" to "කරයි", "mee" to "මේ",
+                "eeka" to "ඒක", "lassana" to "ලස්සන", "laxkaava" to "ලංකාව", "sthuuthiyi" to "ස්තූතියි")
                 .forEach { (k, v) -> GuideRow(k, v) }
         }
         SectionLabel("Every key")
