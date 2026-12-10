@@ -928,7 +928,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         commitBuffer(correct = true)
         if (!hadWord) lastCorrection?.let { if (it.tail.isEmpty() || it.tail.last() == ' ') lastCorrection = null }
         val now = SystemClock.uptimeMillis()
-        if (!hadWord && prefs.doubleSpacePeriod && now - lastSpaceTap < 600 && layoutKind == LayoutKind.ALPHA) {
+        // Never in passwords, addresses or numbers, where ". " would silently change what is typed.
+        if (!hadWord && prefs.doubleSpacePeriod && now - lastSpaceTap < 600 && layoutKind == LayoutKind.ALPHA &&
+            !password && !emailOrUrl && !fieldIsNumeric
+        ) {
             val before = ic.getTextBeforeCursor(2, 0)
             // Sinhala words mostly end in a vowel sign, hal or ං, which aren't "letters" to Java.
             if (before != null && before.length == 2 && before[1] == ' ' &&
