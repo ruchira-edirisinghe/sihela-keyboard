@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SinglishKeyboard"
+rootProject.name = "Sihela"
 include(":app")

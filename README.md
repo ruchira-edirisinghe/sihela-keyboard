@@ -1,4 +1,4 @@
-# හෙළtype
+# සිhela
 
 A personal Android keyboard for typing Sinhala in Singlish (Helakuru-style), with OTP codes in the
 keyboard header, an emoji keyboard and clipboard history. It is a sideloaded app, not for the Play Store,
@@ -37,7 +37,7 @@ and Android then blocks the SMS permission and notification access until you all
 
 ## Setup on the phone
 
-Open **හෙළtype** and follow the four steps: turn the keyboard on, choose it, allow SMS, allow notification access.
+Open **සිhela** and follow the four steps: turn the keyboard on, choose it, allow SMS, allow notification access.
 
 ### OTP codes on Android 15 and newer
 
@@ -48,7 +48,7 @@ Android 15+ hides OTP notifications from apps it doesn't trust: they arrive as
 - **WhatsApp and email codes**: run this once from a computer with USB debugging on:
 
   ```sh
-  adb shell appops set lk.singlish.keyboard RECEIVE_SENSITIVE_NOTIFICATIONS allow
+  adb shell appops set lk.sihela.keyboard RECEIVE_SENSITIVE_NOTIFICATIONS allow
   ```
 
   This is reported to work, but it isn't confirmed on every phone. Check the activity list afterwards.

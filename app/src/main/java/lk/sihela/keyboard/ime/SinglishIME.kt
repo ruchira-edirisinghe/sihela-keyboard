@@ -1,0 +1,646 @@
+package lk.sihela.keyboard.ime
+
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.inputmethodservice.InputMethodService
+import android.media.AudioManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.text.InputType
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import lk.sihela.keyboard.Prefs
+import lk.sihela.keyboard.Shared
+import lk.sihela.keyboard.clip.ClipboardHistory
+import lk.sihela.keyboard.clip.ClipboardPanel
+import lk.sihela.keyboard.dict.Suggester
+import lk.sihela.keyboard.dict.UserWords
+import lk.sihela.keyboard.dict.WordList
+import lk.sihela.keyboard.otp.OtpExtractor
+import lk.sihela.keyboard.otp.OtpIntake
+import lk.sihela.keyboard.otp.OtpNotificationListener
+import lk.sihela.keyboard.otp.OtpStore
+import lk.sihela.keyboard.translit.Fuzzy
+import lk.sihela.keyboard.translit.Singlish
+import java.util.concurrent.Executors
+
+/**
+ * The keyboard. In Sinhala mode, letters are collected in [buffer] as Singlish and shown in
+ * the app as underlined "composing" Sinhala text, converted again on every key press; space,
+ * punctuation or a suggestion tap commits it. English mode composes the plain word so
+ * suggestions can replace it.
+ */
+class SinglishIME : InputMethodService(), KeyboardView.Listener {
+
+    companion object {
+        private const val PASTE_CHIP_MS = 60_000L
+    }
+
+    private lateinit var prefs: Prefs
+    private var theme = KeyboardTheme.LIGHT
+
+    private lateinit var root: LinearLayout
+    private lateinit var header: HeaderBar
+    private lateinit var content: FrameLayout
+    private lateinit var keyboard: KeyboardView
+    private var emojiPanel: EmojiPanel? = null
+    private var clipboardPanel: ClipboardPanel? = null
+    /** The view shown in [content] instead of the keys (emoji, clipboard), or null for the keys. */
+    private var openPanel: View? = null
+
+    private val background = Executors.newSingleThreadExecutor()
+    @Volatile private var suggester: Suggester? = null
+    private lateinit var userSi: UserWords
+    private lateinit var userEn: UserWords
+
+    private val buffer = StringBuilder()
+    private var sinhala = true
+    private var shift = ShiftState.OFF
+    private var autoShifted = false
+    private var lastShiftTap = 0L
+    private var lastSpaceTap = 0L
+    private var layoutKind = LayoutKind.ALPHA
+    private var fieldIsNumeric = false
+    private var password = false
+    private var incognito = false
+    private var englishSuggestions = true
+    private var currentPackage = ""
+
+    private lateinit var clipHistory: ClipboardHistory
+    private lateinit var clipManager: ClipboardManager
+    private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { onClipChanged() }
+    private val mainHandler = Handler(Looper.getMainLooper())
+    /** Most recent copy, offered as a one-tap paste chip for a short while. */
+    private var recentClip: String? = null
+    private var recentClipAt = 0L
+    private val refreshLeadingRunnable = Runnable { refreshLeading() }
+    private val otpListener: () -> Unit = { mainHandler.post { refreshLeading() } }
+
+    private val rowHeightDp: Float get() = 54f * prefs.heightScale.coerceIn(0.8f, 1.3f)
+
+    override fun onCreate() {
+        super.onCreate()
+        prefs = Prefs(this)
+        userSi = Shared.userSinhala(this)
+        userEn = Shared.userEnglish(this)
+        background.execute { loadDictionaries() }
+        clipHistory = Shared.clipboard(this)
+        clipManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipManager.addPrimaryClipChangedListener(clipListener)
+        OtpStore.addListener(otpListener)
+    }
+
+    private fun loadDictionaries() {
+        val si = runCatching {
+            assets.open("si_words.tsv").bufferedReader(Charsets.UTF_8).use { WordList.read(it, Fuzzy::ofSinhala) }
+        }.getOrDefault(WordList.EMPTY)
+        val en = runCatching {
+            assets.open("en_words.tsv").bufferedReader(Charsets.UTF_8).use { WordList.read(it) { w -> w } }
+        }.getOrDefault(WordList.EMPTY)
+        suggester = Suggester(si, en, userSi, userEn)
+    }
+
+    override fun onDestroy() {
+        clipManager.removePrimaryClipChangedListener(clipListener)
+        OtpStore.removeListener(otpListener)
+        mainHandler.removeCallbacksAndMessages(null)
+        background.execute { userSi.save(); userEn.save() }
+        background.shutdown()
+        super.onDestroy()
+    }
+
+    // ---------------------------------------------------------------- views
+
+    override fun onEvaluateFullscreenMode(): Boolean = false
+
+    override fun onCreateInputView(): View {
+        theme = KeyboardTheme.resolve(this, prefs)
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+        }
+        header = HeaderBar(this)
+        header.onSuggestion = { _, word -> pickSuggestion(word) }
+        header.onHide = { requestHideSelf(0) }
+        content = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
+        keyboard = KeyboardView(this)
+        keyboard.listener = this
+        content.addView(keyboard, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, header.heightPx))
+        root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, contentHeight()))
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            val bottom = if (Build.VERSION.SDK_INT >= 30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            else @Suppress("DEPRECATION") insets.systemWindowInsetBottom
+            v.setPadding(0, 0, 0, bottom)
+            insets
+        }
+        header.setTools(toolbarTools())
+        applyTheme()
+        return root
+    }
+
+    private fun contentHeight(): Int {
+        val rows = if (prefs.numberRow) 5 else 4
+        return keyboard.heightFor(rows, rowHeightDp)
+    }
+
+    private fun applyTheme() {
+        theme = KeyboardTheme.resolve(this, prefs)
+        root.setBackgroundColor(theme.background)
+        header.theme = theme
+        keyboard.theme = theme
+        emojiPanel?.applyTheme(theme)
+        clipboardPanel?.applyTheme(theme)
+    }
+
+    /** Toolbar buttons shown when nothing is being typed. */
+    private fun toolbarTools(): List<HeaderBar.Tool> = listOf(
+        HeaderBar.Tool(Icon.EMOJI, "Emoji") { togglePanel(Icon.EMOJI) },
+        HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) },
+        HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
+    )
+
+    // ---------------------------------------------------------------- panels
+
+    private fun togglePanel(icon: Icon) {
+        if (openPanel != null && openPanel === panelFor(icon)) showKeys() else showPanel(icon)
+    }
+
+    private fun panelFor(icon: Icon): View? = when (icon) {
+        Icon.EMOJI -> emojiPanel
+        Icon.CLIPBOARD -> clipboardPanel
+        else -> null
+    }
+
+    private fun showPanel(icon: Icon) {
+        commitBuffer()
+        val panel: View = when (icon) {
+            Icon.EMOJI -> emojiPanel ?: EmojiPanel(this, prefs).also { p ->
+                p.applyTheme(theme)
+                p.onEmoji = { commitText(it) }
+                p.onBack = { showKeys() }
+                p.onDelete = { onDelete() }
+                p.onSpace = { onSpace() }
+                emojiPanel = p
+            }
+            Icon.CLIPBOARD -> clipboardPanel ?: ClipboardPanel(this, clipHistory, prefs).also { p ->
+                p.applyTheme(theme)
+                p.onPaste = { commitText(it); showKeys() }
+                p.onBack = { showKeys() }
+                p.onDelete = { onDelete() }
+                clipboardPanel = p
+            }
+            else -> return
+        }
+        if (panel is EmojiPanel) panel.refresh()
+        if (panel is ClipboardPanel) panel.refresh()
+        openPanel?.let { content.removeView(it) }
+        if (panel.parent == null) content.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        openPanel = panel
+        keyboard.cancelAll()
+        keyboard.visibility = View.INVISIBLE
+        header.setActiveTool(icon)
+    }
+
+    private fun showKeys() {
+        openPanel?.let { content.removeView(it) }
+        openPanel = null
+        keyboard.visibility = View.VISIBLE
+        header.setActiveTool(null)
+    }
+
+    private fun openSettings() {
+        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+    }
+
+    // ---------------------------------------------------------------- input lifecycle
+
+    override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        applyTheme()
+        (content.layoutParams as LinearLayout.LayoutParams).let {
+            val h = contentHeight()
+            if (it.height != h) { it.height = h; content.layoutParams = it }
+        }
+        buffer.clear()
+        currentPackage = info.packageName ?: ""
+
+        val cls = info.inputType and InputType.TYPE_MASK_CLASS
+        val variation = info.inputType and InputType.TYPE_MASK_VARIATION
+        password = when (cls) {
+            InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            else -> false
+        }
+        val emailOrUrl = cls == InputType.TYPE_CLASS_TEXT && (
+            variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS ||
+                variation == InputType.TYPE_TEXT_VARIATION_URI)
+        incognito = password || (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
+        englishSuggestions = prefs.suggestions && cls == InputType.TYPE_CLASS_TEXT && !password && !emailOrUrl &&
+            (info.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0
+
+        fieldIsNumeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME
+        sinhala = when {
+            password || emailOrUrl || fieldIsNumeric -> false
+            prefs.perAppLanguage -> prefs.appLanguage(currentPackage) ?: prefs.sinhalaByDefault
+            else -> prefs.sinhalaByDefault
+        }
+
+        showKeys()
+        keyboard.showHints = prefs.showHints
+        keyboard.showPreview = prefs.keyPreview
+        setEnterKey(info)
+        shift = ShiftState.OFF
+        autoShifted = false
+        setLayout(
+            when (cls) {
+                InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_DATETIME -> LayoutKind.NUMBER
+                InputType.TYPE_CLASS_PHONE -> LayoutKind.PHONE
+                else -> LayoutKind.ALPHA
+            }
+        )
+        updateLanguageLabels()
+        updateAutoShift()
+        updateSuggestions()
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        currentInputConnection?.finishComposingText()
+        buffer.clear()
+        if (::keyboard.isInitialized) keyboard.cancelAll()
+        background.execute { userSi.save(); userEn.save() }
+        super.onFinishInputView(finishingInput)
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int,
+        candidatesStart: Int, candidatesEnd: Int,
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        if (buffer.isNotEmpty() &&
+            (candidatesStart == -1 || newSelStart != candidatesEnd || newSelEnd != candidatesEnd)
+        ) {
+            // The user moved the cursor or the app changed the text: stop composing here.
+            buffer.clear()
+            currentInputConnection?.finishComposingText()
+            updateSuggestions()
+        }
+        if (buffer.isEmpty()) updateAutoShift()
+    }
+
+    private fun setEnterKey(info: EditorInfo) {
+        keyboard.enterLabel = null
+        keyboard.enterIcon = Icon.ENTER
+        if ((info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) return
+        when (info.imeOptions and EditorInfo.IME_MASK_ACTION) {
+            EditorInfo.IME_ACTION_GO -> keyboard.enterLabel = "Go"
+            EditorInfo.IME_ACTION_NEXT -> keyboard.enterLabel = "Next"
+            EditorInfo.IME_ACTION_DONE -> keyboard.enterLabel = "Done"
+            EditorInfo.IME_ACTION_PREVIOUS -> keyboard.enterLabel = "Prev"
+            EditorInfo.IME_ACTION_SEARCH -> keyboard.enterIcon = Icon.SEARCH
+            EditorInfo.IME_ACTION_SEND -> keyboard.enterIcon = Icon.SEND
+        }
+    }
+
+    private fun setLayout(kind: LayoutKind) {
+        layoutKind = kind
+        keyboard.layout = when (kind) {
+            LayoutKind.ALPHA -> Layouts.alpha(prefs.numberRow)
+            LayoutKind.SYMBOLS -> Layouts.symbols()
+            LayoutKind.SYMBOLS2 -> Layouts.symbols2()
+            LayoutKind.NUMBER -> Layouts.number()
+            LayoutKind.PHONE -> Layouts.phone()
+        }
+        keyboard.shift = shift
+    }
+
+    private fun updateLanguageLabels() {
+        keyboard.sinhala = sinhala && layoutKind == LayoutKind.ALPHA
+        keyboard.langLabel = if (sinhala) "සිං" else "EN"
+        keyboard.spaceLabel = if (sinhala) "සිංහල" else "English"
+        keyboard.invalidate()
+    }
+
+    // ---------------------------------------------------------------- keys
+
+    override fun onPress(key: Key) {
+        if (prefs.vibrate) vibrate()
+        if (prefs.sound) {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.playSoundEffect(
+                when (key.code) {
+                    Code.DELETE -> AudioManager.FX_KEYPRESS_DELETE
+                    Code.ENTER -> AudioManager.FX_KEYPRESS_RETURN
+                    Code.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
+                    else -> AudioManager.FX_KEYPRESS_STANDARD
+                },
+                -1f,
+            )
+        }
+    }
+
+    private fun vibrate() {
+        val v: Vibrator = if (Build.VERSION.SDK_INT >= 31) {
+            (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+        } else {
+            @Suppress("DEPRECATION") getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        }
+        if (!v.hasVibrator()) return
+        if (Build.VERSION.SDK_INT >= 29) v.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
+        else v.vibrate(VibrationEffect.createOneShot(12, 60))
+    }
+
+    override fun onKey(key: Key) {
+        when (key.code) {
+            Code.SHIFT -> onShift()
+            Code.DELETE -> onDelete()
+            Code.ENTER -> onEnter()
+            Code.SPACE -> onSpace()
+            Code.SYMBOLS -> { commitBuffer(); setLayout(LayoutKind.SYMBOLS); updateLanguageLabels() }
+            Code.SYMBOLS2 -> { setLayout(LayoutKind.SYMBOLS2); updateLanguageLabels() }
+            Code.ALPHA -> {
+                setLayout(LayoutKind.ALPHA)
+                updateLanguageLabels()
+                updateAutoShift()
+            }
+            Code.LANG -> toggleLanguage()
+            Code.EMOJI -> showPanel(Icon.EMOJI)
+            else -> {
+                val text = key.text
+                if (text != null) commitText(text) else onChar(key.code)
+            }
+        }
+    }
+
+    override fun onPopupText(text: String) = commitText(text)
+
+    override fun onLongPressAction(code: Int) {
+        when (code) {
+            Code.LANG -> (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+            Code.EMOJI -> showPanel(Icon.EMOJI)
+        }
+    }
+
+    override fun onCursorMove(steps: Int) {
+        commitBuffer()
+        val keyCode = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+        repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(keyCode) }
+    }
+
+    private fun onChar(code: Int) {
+        val isLetter = code in 'a'.code..'z'.code
+        var ch = String(Character.toChars(code))
+        if (isLetter && shift != ShiftState.OFF) ch = ch.uppercase()
+        val compose = layoutKind == LayoutKind.ALPHA && isLetter && !password && (sinhala || englishSuggestions)
+        if (compose) {
+            buffer.append(ch)
+            showComposing()
+        } else {
+            commitBuffer()
+            currentInputConnection?.commitText(ch, 1)
+        }
+        if (shift == ShiftState.ON) {
+            shift = ShiftState.OFF
+            autoShifted = false
+            keyboard.shift = shift
+        }
+        if (!compose) updateAutoShift()
+    }
+
+    private fun commitText(text: String) {
+        commitBuffer()
+        currentInputConnection?.commitText(text, 1)
+        updateAutoShift()
+    }
+
+    private fun onShift() {
+        val now = SystemClock.uptimeMillis()
+        val quick = now - lastShiftTap < 350
+        shift = when (shift) {
+            ShiftState.OFF -> ShiftState.ON
+            ShiftState.ON -> if (quick && !autoShifted) ShiftState.LOCKED else ShiftState.OFF
+            ShiftState.LOCKED -> ShiftState.OFF
+        }
+        autoShifted = false
+        lastShiftTap = now
+        keyboard.shift = shift
+    }
+
+    private fun onDelete() {
+        val ic = currentInputConnection ?: return
+        if (buffer.isNotEmpty()) {
+            buffer.deleteCharAt(buffer.length - 1)
+            if (buffer.isEmpty()) {
+                ic.commitText("", 1)
+                updateSuggestions()
+                updateAutoShift()
+            } else {
+                showComposing()
+            }
+            return
+        }
+        val selected = ic.getSelectedText(0)
+        if (!selected.isNullOrEmpty()) ic.commitText("", 1) else sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+        updateAutoShift()
+    }
+
+    private fun onSpace() {
+        val ic = currentInputConnection ?: return
+        val hadWord = buffer.isNotEmpty()
+        commitBuffer()
+        val now = SystemClock.uptimeMillis()
+        if (!hadWord && prefs.doubleSpacePeriod && now - lastSpaceTap < 600 && layoutKind == LayoutKind.ALPHA) {
+            val before = ic.getTextBeforeCursor(2, 0)
+            if (before != null && before.length == 2 && before[1] == ' ' && before[0].isLetterOrDigit()) {
+                ic.deleteSurroundingText(1, 0)
+                ic.commitText(". ", 1)
+                lastSpaceTap = 0
+                updateAutoShift()
+                return
+            }
+        }
+        ic.commitText(" ", 1)
+        lastSpaceTap = now
+        updateAutoShift()
+    }
+
+    private fun onEnter() {
+        commitBuffer()
+        val ic = currentInputConnection ?: return
+        val info = currentInputEditorInfo
+        val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
+        val noAction = (info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
+        if (!noAction && action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) {
+            ic.performEditorAction(action)
+        } else {
+            sendKeyChar('\n')
+        }
+        updateAutoShift()
+    }
+
+    private fun toggleLanguage() {
+        commitBuffer()
+        sinhala = !sinhala
+        if (prefs.perAppLanguage && currentPackage.isNotEmpty()) prefs.setAppLanguage(currentPackage, sinhala)
+        if (layoutKind != LayoutKind.ALPHA && layoutKind != LayoutKind.NUMBER && layoutKind != LayoutKind.PHONE) setLayout(LayoutKind.ALPHA)
+        shift = ShiftState.OFF
+        autoShifted = false
+        keyboard.shift = shift
+        updateLanguageLabels()
+        updateAutoShift()
+        updateSuggestions()
+    }
+
+    /** Capitalise the first letter of a sentence in English mode (never in Sinhala mode: case changes letters). */
+    private fun updateAutoShift() {
+        if (!::keyboard.isInitialized || shift == ShiftState.LOCKED) return
+        val info = currentInputEditorInfo ?: return
+        val want = !sinhala && layoutKind == LayoutKind.ALPHA && prefs.autoCaps && buffer.isEmpty() && !password &&
+            (currentInputConnection?.getCursorCapsMode(info.inputType) ?: 0) != 0
+        if (want && shift == ShiftState.OFF) {
+            shift = ShiftState.ON; autoShifted = true
+        } else if (!want && shift == ShiftState.ON && autoShifted) {
+            shift = ShiftState.OFF; autoShifted = false
+        }
+        keyboard.shift = shift
+    }
+
+    // ---------------------------------------------------------------- composing & suggestions
+
+    private fun rendered(): String = if (sinhala) Singlish.toSinhala(buffer) else buffer.toString()
+
+    private fun showComposing() {
+        currentInputConnection?.setComposingText(rendered(), 1)
+        updateSuggestions()
+    }
+
+    private fun commitBuffer() {
+        if (buffer.isEmpty()) return
+        val word = rendered()
+        currentInputConnection?.commitText(word, 1)
+        learn(word)
+        buffer.clear()
+        updateSuggestions()
+    }
+
+    private fun learn(word: String) {
+        if (incognito || !prefs.learnWords) return
+        if (word.any { it in '඀'..'෿' }) userSi.learn(word)
+        else if (word.all { it.isLetter() || it == '\'' }) userEn.learn(word.lowercase())
+    }
+
+    private fun pickSuggestion(word: String) {
+        val ic = currentInputConnection ?: return
+        ic.commitText(word, 1)
+        learn(word)
+        buffer.clear()
+        ic.commitText(" ", 1)
+        updateSuggestions()
+        updateAutoShift()
+    }
+
+    // ---------------------------------------------------------------- clipboard
+
+    private fun onClipChanged() {
+        val clip = runCatching { clipManager.primaryClip }.getOrNull() ?: return
+        if (clip.itemCount == 0) return
+        val extras = clip.description.extras
+        // Password managers mark copies as sensitive; never store or show those.
+        val sensitive = extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true ||
+            (Build.VERSION.SDK_INT >= 33 && extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true)
+        if (sensitive) return
+        val text = clip.getItemAt(0).coerceToText(this)?.toString()?.trim().orEmpty()
+        if (text.isEmpty()) return
+        onCopiedText(text)
+        if (prefs.clipboardHistory) clipHistory.add(text)
+        recentClip = text
+        recentClipAt = SystemClock.uptimeMillis()
+        clipboardPanel?.takeIf { it === openPanel }?.refresh()
+        refreshLeading()
+    }
+
+    /** Hook for other features that look at copied text (OTP detection). */
+    private fun onCopiedText(text: String) {
+        if (prefs.otpFromClipboard) OtpIntake.processClipboard(this, text)
+    }
+
+    /** Chips in front of the toolbar / suggestions. */
+    private fun leadingChips(): List<HeaderBar.Chip> {
+        val chips = ArrayList<HeaderBar.Chip>()
+        var refreshIn = Long.MAX_VALUE // when a chip expires, refresh the header
+        val otp = OtpStore.current()
+        if (otp != null) {
+            chips += HeaderBar.Chip(
+                text = "${otp.code} · ${otp.source}",
+                icon = Icon.KEY,
+                accent = true,
+                description = "Insert code ${otp.code.toCharArray().joinToString(" ")} from ${otp.source}",
+                onClick = { insertOtp(otp) },
+                onClose = { OtpStore.clear() },
+            )
+            refreshIn = otp.time + OtpStore.VALID_MS - System.currentTimeMillis()
+        }
+        val clip = recentClip
+        val clipIsTheOtp = otp != null && clip != null && OtpExtractor.bareCode(clip) == otp.code
+        if (clip != null && !clipIsTheOtp && buffer.isEmpty() && SystemClock.uptimeMillis() - recentClipAt < PASTE_CHIP_MS) {
+            chips += HeaderBar.Chip(
+                text = clip.replace('\n', ' ').take(28),
+                icon = Icon.CLIPBOARD,
+                accent = false,
+                description = "Paste copied text",
+                onClick = { recentClip = null; commitText(clip); refreshLeading() },
+            )
+            refreshIn = minOf(refreshIn, PASTE_CHIP_MS - (SystemClock.uptimeMillis() - recentClipAt))
+        }
+        mainHandler.removeCallbacks(refreshLeadingRunnable)
+        if (refreshIn != Long.MAX_VALUE) mainHandler.postDelayed(refreshLeadingRunnable, refreshIn.coerceAtLeast(500L) + 300)
+        return chips
+    }
+
+    private fun insertOtp(otp: OtpStore.Otp) {
+        commitBuffer()
+        currentInputConnection?.commitText(otp.code, 1)
+        OtpStore.clear()
+        if (prefs.otpCleanup) otp.notificationKey?.let { OtpNotificationListener.dismiss(it) }
+        updateAutoShift()
+    }
+
+    private fun refreshLeading() {
+        if (::header.isInitialized) header.setLeading(leadingChips())
+    }
+
+    private fun updateSuggestions() {
+        if (!::header.isInitialized) return
+        refreshLeading()
+        if (buffer.isEmpty()) { header.showToolbar(); return }
+        val s = suggester
+        val typed = buffer.toString()
+        val list = when {
+            password -> emptyList()
+            s == null -> listOf(rendered())
+            sinhala -> if (prefs.suggestions) s.sinhala(typed) else listOf(rendered())
+            englishSuggestions -> s.english(typed)
+            else -> emptyList()
+        }
+        if (list.isEmpty()) header.showToolbar() else header.showSuggestions(list)
+    }
+}

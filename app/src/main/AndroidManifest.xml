@@ -24,7 +24,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.SinglishKeyboard">
+        android:theme="@style/Theme.Sihela">
 
         <activity
             android:name=".settings.MainActivity"

@@ -15,11 +15,11 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "lk.singlish.keyboard"
+    namespace = "lk.sihela.keyboard"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "lk.singlish.keyboard"
+        applicationId = "lk.sihela.keyboard"
         minSdk = 26
         // Keep targetSdk at 36. Android 17 holds plain OTP SMS back for 3 hours only from
         // apps that target API 37+ (compat change FILTER_GENERIC_OTP), so raising this

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">හෙළtype</string>
-    <string name="ime_name">හෙළtype</string>
-    <string name="otp_listener_label">හෙළtype OTP codes</string>
+    <string name="app_name">සිhela</string>
+    <string name="ime_name">සිhela</string>
+    <string name="otp_listener_label">සිhela OTP codes</string>
     <string name="subtype_label">Sinhala (Singlish) &amp; English</string>
 </resources>
