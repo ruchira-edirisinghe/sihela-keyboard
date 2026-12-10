@@ -64,7 +64,7 @@ class VoicePanel(context: Context) : LinearLayout(context) {
         orientation = VERTICAL
         addView(topBar, LayoutParams(LayoutParams.MATCH_PARENT, dp(44f)))
         val middle = FrameLayout(context)
-        middle.addView(mic, FrameLayout.LayoutParams(dp(112f), dp(112f), Gravity.CENTER))
+        middle.addView(mic, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         addView(middle, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         addView(status, LayoutParams(LayoutParams.MATCH_PARENT, dp(44f)))
         langRow.addView(langSi, LayoutParams(dp(96f), dp(36f)).apply { marginEnd = dp(8f) })
@@ -120,6 +120,14 @@ class VoicePanel(context: Context) : LinearLayout(context) {
         contentDescription = description
         setOnClickListener { onClick() }
         layoutParams = LayoutParams(dp(44f), dp(44f))
+    }
+
+    /** For screenshots: looks like it is listening, with [heard] as the status line. */
+    internal fun showPreview(heard: String) {
+        listening = true
+        level = 0.7f
+        status.text = heard
+        mic.invalidate()
     }
 
     /** Shown when the panel opens: starts listening straight away if it can. */
@@ -229,7 +237,8 @@ class VoicePanel(context: Context) : LinearLayout(context) {
         override fun onDraw(canvas: Canvas) {
             val cx = width / 2f
             val cy = height / 2f
-            val r = minOf(width, height) / 2f
+            // The ring needs room: never bigger than 56dp, never past the view's edges.
+            val r = minOf(minOf(width, height) / 2f, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 56f, resources.displayMetrics))
             if (listening) {
                 paint.color = (theme.accent and 0x00FFFFFF) or (0x40 shl 24)
                 canvas.drawCircle(cx, cy, r * (0.72f + 0.28f * level), paint)
