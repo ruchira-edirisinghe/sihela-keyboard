@@ -32,6 +32,8 @@ class KeyboardView(context: Context) : View(context) {
         fun onLongPressAction(code: Int)
         fun onCursorMove(steps: Int)
         fun onPress(key: Key)
+        /** The finger moved to another long-press option or one cursor step: a light tick. */
+        fun onSlide() {}
         /** One-handed side strip: 1 = move keys to the other side, 2 = back to full width. */
         fun onOneHanded(action: Int) {}
     }
@@ -394,7 +396,7 @@ class KeyboardView(context: Context) : View(context) {
         if (popup != null) {
             val cellW = p.popupRect.width() / popup.size
             val idx = ((x - p.popupRect.left) / cellW).toInt().coerceIn(0, popup.size - 1)
-            if (idx != p.popupIndex) { p.popupIndex = idx; redraw() }
+            if (idx != p.popupIndex) { p.popupIndex = idx; listener?.onSlide(); redraw() }
             return
         }
         if (p.handled) return
@@ -411,6 +413,7 @@ class KeyboardView(context: Context) : View(context) {
                 val steps = ((x - p.dragAnchorX) / step).toInt()
                 if (steps != 0) {
                     listener?.onCursorMove(steps)
+                    listener?.onSlide()
                     p.dragAnchorX += steps * step
                 }
             }

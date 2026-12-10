@@ -45,6 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import lk.sihela.keyboard.Prefs
+import lk.sihela.keyboard.ime.Haptics
 import lk.sihela.keyboard.ime.Icon
 import lk.sihela.keyboard.ime.KeyboardStyle
 import lk.sihela.keyboard.ime.KeyboardTheme
@@ -249,9 +250,21 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
 
         // ------------------------------------------------------------ feel
         SectionLabel("Feel")
+        var vibrateOn by remember { mutableStateOf(prefs.vibrate) }
+        var strength by remember { mutableStateOf(prefs.vibrationStrength) }
+        val haptics = remember { Haptics(ctx) }
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
             ToggleRow("Pop-up letter on key press", initial = prefs.keyPreview) { prefs.keyPreview = it }
-            ToggleRow("Vibrate on key press", initial = prefs.vibrate) { prefs.vibrate = it }
+            ToggleRow("Vibrate on key press", initial = prefs.vibrate) { prefs.vibrate = it; vibrateOn = it }
+            if (vibrateOn) {
+                Spacer(Modifier.height(4.dp))
+                Segmented(Haptics.STRENGTHS, strength) {
+                    strength = it
+                    prefs.vibrationStrength = it
+                    haptics.key(it)
+                }
+                Spacer(Modifier.height(6.dp))
+            }
             ToggleRow("Sound on key press", initial = prefs.sound) { prefs.sound = it }
         }
 

@@ -10,9 +10,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
@@ -384,7 +381,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     // ---------------------------------------------------------------- keys
 
     override fun onPress(key: Key) {
-        if (prefs.vibrate) vibrate()
+        if (prefs.vibrate) haptics.key(prefs.vibrationStrength)
         if (prefs.sound) {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             am.playSoundEffect(
@@ -399,15 +396,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
     }
 
-    private fun vibrate() {
-        val v: Vibrator = if (Build.VERSION.SDK_INT >= 31) {
-            (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
-        } else {
-            @Suppress("DEPRECATION") getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        }
-        if (!v.hasVibrator()) return
-        if (Build.VERSION.SDK_INT >= 29) v.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
-        else v.vibrate(VibrationEffect.createOneShot(12, 60))
+    private val haptics by lazy { Haptics(this) }
+
+    override fun onSlide() {
+        if (prefs.vibrate) haptics.tick(prefs.vibrationStrength)
     }
 
     override fun onKey(key: Key) {

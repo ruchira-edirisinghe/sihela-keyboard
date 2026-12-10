@@ -57,6 +57,10 @@ class Prefs(context: Context) {
     var vibrate: Boolean
         get() = sp.getBoolean("vibrate", true)
         set(v) = sp.edit { putBoolean("vibrate", v) }
+    /** Key vibration strength: 0 light, 1 medium, 2 strong. */
+    var vibrationStrength: Int
+        get() = sp.getInt("vibration_strength", 1)
+        set(v) = sp.edit { putInt("vibration_strength", v) }
     var sound: Boolean
         get() = sp.getBoolean("sound", false)
         set(v) = sp.edit { putBoolean("sound", v) }
