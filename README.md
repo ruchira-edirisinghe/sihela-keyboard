@@ -142,12 +142,12 @@ hint in the corner of each key always fits.
 1. On the phone, turn on **Developer options** (Settings → About phone → Software information → tap
    **Build number** seven times), then turn on **USB debugging** in Developer options.
    On Samsung, turn off **Auto Blocker** first (Settings → Security and privacy → Auto Blocker).
-2. Download the APK (`sihela-v1.2.0.apk`) from the [latest release](../../releases/latest) to the computer,
+2. Download the APK (`sihela-v1.3.0.apk`) from the [latest release](../../releases/latest) to the computer,
    and install [Android platform tools](https://developer.android.com/tools/releases/platform-tools) for `adb`.
 3. Connect the phone with a USB cable, allow USB debugging when the phone asks, and run:
 
    ```sh
-   adb install -r sihela-v1.2.0.apk
+   adb install -r sihela-v1.3.0.apk
    ```
 
    ADB installs are also not treated as "restricted", so SMS and notification access can be allowed straight away.
