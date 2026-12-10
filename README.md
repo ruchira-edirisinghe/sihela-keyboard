@@ -1,85 +1,188 @@
-# සිhela
+<p align="center">
+  <img src="docs/hero.jpg" alt="The සිhela logo beside four phone screens: the intro page, the home screen, the theme customiser in dark mode and the OTP settings" width="100%">
+</p>
 
-A personal Android keyboard for typing Sinhala in Singlish (Helakuru-style), with OTP codes in the
-keyboard header, an emoji keyboard and clipboard history. It is a sideloaded app, not for the Play Store,
-and it has **no internet permission**: nothing you type, copy or receive leaves the phone.
+<h1 align="center">සිhela</h1>
 
-## Features
+<p align="center">
+  <b>Type Sinhala the way it sounds.</b><br>
+  A Singlish keyboard for Android with OTP codes in the keyboard, emoji, clipboard history and glass themes.
+</p>
 
-- **Singlish → Sinhala** as you type: `kohomadha` → කොහොමද, shown as underlined text until space.
-  Uses `th`/`t` (ත/ට), `dh`/`d` (ද/ඩ), and capitals for heavier letters (`N` ණ, `L` ළ, `Sh` ෂ).
-  Yansaya and rakaransaya are added automatically (`kramaya` → ක්‍රමය). The full table is in the app.
-- **Suggestions**: 60k Sinhala words and 40k English words. Loose spelling still finds the word
-  (`kohomada` offers කොහොමද). It learns the words you type (stored on the phone, never from password fields).
-- **සිං / EN key** switches language. Each app remembers its own language. Long-press the key to switch to another keyboard.
-- **OTP chip** in the header for 10 minutes. Tap it to type the code. Codes come from SMS, any app's
-  notifications (WhatsApp, Gmail, Outlook, banks) and copied text. Optional: dismiss the notification after use.
-- **Emoji** keyboard with recents and skin tones (long-press an emoji; your choice is remembered).
-  Open it from the toolbar or by long-pressing the comma.
-- **Clipboard** history with pin, remove and clear. Copies that password managers mark as sensitive are skipped.
-  A fresh copy shows as a one-tap paste chip.
-- Long-press popups (digits on the top row, accents, punctuation on `.`), drag the space bar to move the cursor,
-  hold delete to repeat, number and phone pads, sound and vibration settings.
-- **Themes and customisation** (palette button in the keyboard toolbar, or **Themes and keys** in the app):
-  9 glass themes (Frost, Midnight, සිhela Neon, Ocean, Rose, Sunset, Pure black, Classic light/dark), with a
-  separate choice for light and dark mode. Also: accent colour, key roundness, gaps, letter size, bold letters,
-  outlines, shadows, height, space under the keys, a one-handed mode (left or right) and your own photo
-  behind the keys, with dimming and see-through keys. A live preview shows the real keyboard as you change it.
+<p align="center">
+  <a href="../../releases/latest"><img alt="Download the latest APK" src="https://img.shields.io/github/v/release/ruchira-edirisinghe/sihela-keyboard?label=download&style=for-the-badge&color=6D4AFF"></a>
+  <img alt="Android 8.0 and newer" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white">
+  <img alt="No internet permission" src="https://img.shields.io/badge/internet-none-141418?style=for-the-badge">
+  <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white">
+</p>
 
-## Build and install
+---
 
-Requires the Android SDK (`local.properties` → `sdk.dir`) and JDK 17+.
+Type `kohomadha` and get **කොහොමද**. One key switches to English. Codes from SMS, WhatsApp and email
+appear in the bar above the keys, ready to type with one tap. Pick a glass theme for light mode and another
+for dark mode, or put your own photo behind the keys.
 
-```sh
-./gradlew :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk
-adb install -r app/build/outputs/apk/release/app-release.apk
-```
+The app has **no internet permission**. Nothing you type, copy or receive leaves your phone.
 
-The release build is signed with the debug key unless a `keystore.properties` exists (git-ignored).
-Install with `adb install` if you can: an APK opened from a file manager is treated as "restricted",
-and Android then blocks the SMS permission and notification access until you allow it
-(App info → ⋮ → **Allow restricted settings**). On Samsung, turn off **Auto Blocker** while installing over USB.
+## Highlights
 
-## Setup on the phone
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>සිං Singlish → සිංහල</h3>
+      Letters turn into Sinhala as you type. Yansaya and rakaransaya are added for you
+      (<code>kramaya</code> → ක්‍රමය). 60,000 Sinhala and 40,000 English words drive the suggestions,
+      and loose spelling still finds the word.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🔑 OTP codes, right where you type</h3>
+      New codes show as a chip at the top of the keyboard for 10 minutes. They come from SMS, from app
+      notifications (WhatsApp, Gmail, Outlook, banks) and from copied text. Tap the chip to type the code.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🎨 Make it yours</h3>
+      9 glass themes, an accent colour, key roundness, gaps, letter size, height, outlines and shadows,
+      a one-handed mode and a photo background. A live preview shows the real keyboard as you change it.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>😊 Emoji</h3>
+      Every emoji in 9 groups, with recents and skin tones. Long-press an emoji to pick a tone, and the
+      keyboard remembers your choice.
+    </td>
+    <td valign="top">
+      <h3>📋 Clipboard</h3>
+      History with pins. A fresh copy shows as a one-tap paste chip. Copies that password managers mark
+      as sensitive are never saved.
+    </td>
+    <td valign="top">
+      <h3>🔒 Private</h3>
+      No internet permission, no accounts, no analytics. Learned words stay on the phone and are never
+      taken from password fields. OTP codes are kept in memory only.
+    </td>
+  </tr>
+</table>
 
-Open **සිhela**, go through the three intro pages, then tap **Continue setup** on the home screen and follow
-the four steps: turn the keyboard on, choose it, allow SMS, allow notification access.
+## Screens
 
-### OTP codes on Android 15 and newer
+The settings app follows your phone's light or dark mode.
 
-Android 15+ hides OTP notifications from apps it doesn't trust: they arrive as
-"Sensitive notification content hidden". The **Recent activity** list on the app's OTP screen shows when this happens.
+| Intro | Home | Themes and keys | OTP codes |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screens/01-onboarding-light.webp" width="200" alt="Intro page, light"> | <img src="docs/screens/02-home-light.webp" width="200" alt="Home screen, light"> | <img src="docs/screens/04-customize-light.webp" width="200" alt="Customiser, light"> | <img src="docs/screens/06-otp-light.webp" width="200" alt="OTP settings, light"> |
+| <img src="docs/screens/01-onboarding-dark.webp" width="200" alt="Intro page, dark"> | <img src="docs/screens/02-home-dark.webp" width="200" alt="Home screen, dark"> | <img src="docs/screens/04-customize-dark.webp" width="200" alt="Customiser, dark"> | <img src="docs/screens/06-otp-dark.webp" width="200" alt="OTP settings, dark"> |
 
-- **SMS codes are unaffected**: they are read directly from incoming SMS.
-- **WhatsApp and email codes**: run this once from a computer with USB debugging on:
+<details>
+<summary><b>More screens:</b> setup, typing, clipboard, Singlish guide</summary>
+<br>
+
+| Setup | Typing | Clipboard | Singlish guide |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screens/05-setup-light.webp" width="200" alt="Setup steps, light"> | <img src="docs/screens/07-typing-light.webp" width="200" alt="Typing settings, light"> | <img src="docs/screens/08-clipboard-light.webp" width="200" alt="Clipboard settings, light"> | <img src="docs/screens/09-guide-light.webp" width="200" alt="Singlish guide, light"> |
+| <img src="docs/screens/05-setup-dark.webp" width="200" alt="Setup steps, dark"> | <img src="docs/screens/07-typing-dark.webp" width="200" alt="Typing settings, dark"> | <img src="docs/screens/08-clipboard-dark.webp" width="200" alt="Clipboard settings, dark"> | <img src="docs/screens/09-guide-dark.webp" width="200" alt="Singlish guide, dark"> |
+
+</details>
+
+## The keyboard
+
+| | |
+|:---:|:---:|
+| <img src="docs/keyboards/01-frost-sinhala-otp.webp" alt="Frost theme typing Sinhala with an OTP chip"><br><sub><b>Frost</b> · Sinhala with an OTP chip</sub> | <img src="docs/keyboards/03-midnight-english.webp" alt="Midnight theme in English"><br><sub><b>Midnight</b> · English</sub> |
+| <img src="docs/keyboards/04-neon.webp" alt="සිhela Neon theme"><br><sub><b>සිhela Neon</b> · yellow accent</sub> | <img src="docs/keyboards/05-sunset-pill-keys.webp" alt="Sunset theme with pill keys"><br><sub><b>Sunset</b> · pill-shaped keys</sub> |
+| <img src="docs/keyboards/06-ocean-one-handed.webp" alt="Ocean theme in one-handed mode"><br><sub><b>Ocean</b> · one-handed</sub> | <img src="docs/keyboards/07-rose-square-noborder.webp" alt="Rose theme with square keys"><br><sub><b>Rose</b> · square keys, no outlines</sub> |
+| <img src="docs/keyboards/09-frost-emoji.webp" alt="Emoji panel"><br><sub><b>Emoji</b> panel</sub> | <img src="docs/keyboards/10-midnight-clipboard.webp" alt="Clipboard panel"><br><sub><b>Clipboard</b> panel</sub> |
+
+Also included: number and phone pads, long-press popups (digits on the top row, accents, punctuation on `.`),
+drag the space bar to move the cursor, hold delete to repeat, and the **සිං / EN** key with each app
+remembering its own language.
+
+## Install
+
+1. Download `sihela-v1.0.0.apk` from the [latest release](../../releases/latest).
+2. Open it on your phone and allow installing from your browser or file manager when Android asks.
+   On Samsung, turn off **Auto Blocker** first (Settings → Security and privacy).
+3. Open **සිhela**, go through the intro, then tap **Continue setup** and follow the four steps:
+   turn the keyboard on, choose it, allow SMS, and allow notification access.
+
+> [!NOTE]
+> An APK opened from a file is treated as "restricted", so Android may block the SMS permission and notification
+> access. Open **App info → ⋮ → Allow restricted settings**, then try again. Installing with
+> `adb install sihela-v1.0.0.apk` avoids this.
+
+## OTP codes on Android 15 and newer
+
+Android 15+ hides OTP notifications from apps it doesn't trust; they arrive as "Sensitive notification content
+hidden". The **Recent activity** list on the app's OTP screen shows when this happens.
+
+- **SMS codes always work.** They are read straight from incoming SMS.
+- **WhatsApp and email codes:** run this once from a computer with USB debugging on:
 
   ```sh
   adb shell appops set lk.sihela.keyboard RECEIVE_SENSITIVE_NOTIFICATIONS allow
   ```
 
-  This is reported to work, but it isn't confirmed on every phone. Check the activity list afterwards.
+  This has been reported to work, but it isn't confirmed on every phone, so check the activity list afterwards.
   The grant lasts until the app is uninstalled.
-- Alternative: **Link a device** in the app links a watch or earbuds as a companion device, which Android
-  also exempts. Whether this works depends on the phone.
-- Fallback that always works: tap **Copy code** on the notification. The keyboard picks the code up from the clipboard.
+- **Link a device:** the OTP screen can link a watch or earbuds as a companion device, which Android also
+  exempts. Whether this works depends on the phone.
+- **Always works:** tap **Copy code** on the notification. The keyboard picks the code up from the clipboard.
 
-**Keep `targetSdk` at 36.** Android 17 holds OTP SMS back for 3 hours from apps that target API 37 or newer.
+## Singlish in 30 seconds
 
-## Development
+| You type | You get | Rule |
+|---|---|---|
+| `kohomadha` | කොහොමද | Type how it sounds |
+| `tha` · `ta` | ත · ට | `h` makes the softer letter |
+| `dha` · `da` | ද · ඩ | |
+| `Na` · `La` · `Sha` | ණ · ළ · ෂ | Capitals make the heavier letter |
+| `kaa` · `kii` · `koo` | කා · කී · කෝ | Double the vowel to make it long |
+| `kA` · `kae` | කැ · කෑ | |
+| `laxkaava` | ලංකාව | `x` is ං, `H` is ඃ |
+| `kya` | ක්‍ය | Yansaya and rakaransaya are automatic |
 
-- `./gradlew :app:testDebugUnitTest` runs the transliteration, suggestion and OTP-extraction tests.
-- `KeyboardRenderTest` draws every layout, theme and panel to `app/build/keyboard-shots/*.png`, and
-  `SettingsRenderTest` draws every settings screen in light and dark to `app/build/settings-shots/*.png`,
-  both with Robolectric. They need an x64 JDK. On Windows ARM64 JDKs they are skipped.
-- Word lists and emoji are generated by `tools/build_assets.py`; its header lists the sources and their licences
-  (Leipzig Corpora Collection, FrequencyWords/OpenSubtitles CC BY-SA 4.0, Unicode emoji data).
+The full table is in the app under **Singlish guide**.
 
-| Package | What |
+## Build from source
+
+Needs JDK 17+ and the Android SDK (set `sdk.dir` in `local.properties`).
+
+```sh
+./gradlew :app:assembleRelease     # app/build/outputs/apk/release/app-release.apk
+./gradlew :app:testDebugUnitTest   # transliteration, suggestion and OTP tests
+```
+
+Release builds are signed with the key named in `keystore.properties` (git-ignored), or with the debug key if
+that file is missing:
+
+```properties
+storeFile=/path/to/release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+> [!IMPORTANT]
+> Keep `targetSdk` at 36. Android 17 holds OTP SMS back for 3 hours from apps that target API 37 or newer.
+
+`KeyboardRenderTest` and `SettingsRenderTest` draw every keyboard layout and settings screen to
+`app/build/keyboard-shots/` and `app/build/settings-shots/` with Robolectric, which is how the pictures above
+were made. They need an x64 JDK and are skipped on Windows ARM64.
+
+| Package | What's in it |
 |---|---|
-| `translit` | Singlish → Sinhala engine (`Singlish`) and the loose sound key for matching (`Fuzzy`) |
-| `dict` | Word lists, learned words, suggestion ranking |
-| `ime` | The input method service, key layouts, canvas keyboard view, themes and styles, header, emoji panel |
-| `clip` | Clipboard history and panel |
-| `otp` | Code extraction, in-memory store, SMS receiver, notification listener, activity log |
-| `settings` | Intro, home, setup, customiser and settings screens; companion-device linking |
+| `translit` | The Singlish → Sinhala engine (`Singlish`) and the loose sound key for matching (`Fuzzy`) |
+| `dict` | Word lists, learned words and suggestion ranking |
+| `ime` | The input method service, key layouts, canvas keyboard, themes, header and emoji panel |
+| `clip` | Clipboard history and its panel |
+| `otp` | Code extraction, the in-memory store, SMS receiver, notification listener and activity log |
+| `settings` | Intro, home, setup, customiser and settings screens, plus companion-device linking |
 | `settings.ui` | The app's glass UI kit and the live keyboard preview |
+
+## Credits
+
+The word lists and emoji data are generated by [`tools/build_assets.py`](tools/build_assets.py) from:
+
+- [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download), Sinhala Wikipedia 2021, CC BY
+- [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave (Sinhala and English OpenSubtitles 2018 lists), CC BY-SA 4.0
+- [Unicode emoji data](https://unicode.org/Public/emoji/)
