@@ -127,6 +127,21 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     val heightPx: Int get() = dp(46f)
 
+    /**
+     * On a narrow screen a chip may not fit beside the tools. Then the tools step aside, the
+     * first ones first, so the settings button next to hide is the last to go.
+     */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        if (words.isNotEmpty() || leading.isEmpty()) return
+        var i = 0
+        while (i < toolsBox.childCount && row.measuredWidth > scroll.measuredWidth) {
+            toolsBox.getChildAt(i).visibility = View.GONE
+            i++
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+    }
+
     fun setTools(list: List<Tool>) { tools = list; rebuild() }
 
     fun setActiveTool(icon: Icon?) { activeTool = icon; rebuild() }

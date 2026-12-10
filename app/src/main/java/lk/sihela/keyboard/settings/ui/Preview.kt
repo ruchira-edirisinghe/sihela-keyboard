@@ -95,7 +95,7 @@ fun KeyboardPreview(
                     HeaderBar.Tool(Icon.SETTINGS, "Settings") {},
                 )
             )
-            header.setLeading(if (showOtp) listOf(HeaderBar.Chip("482913 · SMS", Icon.KEY, true, "Sample code", {})) else emptyList())
+            header.setLeading(if (showOtp) listOf(HeaderBar.Chip("482913 · SMS", Icon.KEY, true, "Sample code", {}, shortText = "482913")) else emptyList())
             if (shownNumberRow[0] != numberRow) {
                 shownNumberRow[0] = numberRow
                 kv.layout = Layouts.alpha(numberRow)
