@@ -13,6 +13,15 @@
     <!-- Installs a downloaded update through Android's own "Update this app?" screen. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- SMS codes and voice typing are extras: tablets and Chromebooks without a SIM or
+         microphone can still install the keyboard. -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
     <!-- Optional: link a watch/earbuds so Android treats the app as a companion app. -->
     <uses-feature
         android:name="android.software.companion_device_setup"

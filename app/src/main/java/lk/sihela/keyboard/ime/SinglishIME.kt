@@ -219,6 +219,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     override fun onEvaluateFullscreenMode(): Boolean = false
 
+    @android.annotation.SuppressLint("ClickableViewAccessibility") // forwards touches to the keys; never a click
     override fun onCreateInputView(): View {
         style = KeyboardStyle.load(this, prefs)
         // A new view tree (rotation, dark mode): the panels still belong to the old one.

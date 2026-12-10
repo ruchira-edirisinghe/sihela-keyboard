@@ -3,6 +3,7 @@ package lk.sihela.keyboard.ai
 import android.app.Activity
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -11,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.window.OnBackInvokedDispatcher
 import lk.sihela.keyboard.Prefs
 import lk.sihela.keyboard.ime.KeyboardStyle
 
@@ -77,6 +79,10 @@ class AiRunActivity : Activity() {
             setMargins(dp(16f), dp(16f), dp(16f), dp(48f))
         })
         setContentView(root)
+        // Android 13+: the back gesture cancels too (onBackPressed isn't called for it on 16+).
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { cancelJob() }
+        }
     }
 
     override fun onResume() {
@@ -92,6 +98,7 @@ class AiRunActivity : Activity() {
     }
 
     @Deprecated("Activity.onBackPressed")
+    @Suppress("GestureBackNavigation") // Back on Android 12 and older; 13+ uses the callback above.
     override fun onBackPressed() = cancelJob()
 
     private fun cancelJob() {

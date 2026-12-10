@@ -300,10 +300,11 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         if (folded != wasFolded) {
             // A quick fade as the strip changes between tools and suggestions (only on screen).
             wasFolded = folded
-            if (isAttachedToWindow && isShown)
-            for (v in listOf(scroll, toolsBox, langSwitch)) {
-                v.alpha = 0f
-                v.animate().alpha(if (v === langSwitch && !langEnabled) 0.4f else 1f).setDuration(140).start()
+            if (isAttachedToWindow && isShown) {
+                for (v in listOf(scroll, toolsBox, langSwitch)) {
+                    v.alpha = 0f
+                    v.animate().alpha(if (v === langSwitch && !langEnabled) 0.4f else 1f).setDuration(140).start()
+                }
             }
         }
     }
