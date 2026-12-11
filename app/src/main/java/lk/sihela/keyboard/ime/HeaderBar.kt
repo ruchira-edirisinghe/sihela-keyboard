@@ -3,7 +3,9 @@ package lk.sihela.keyboard.ime
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -105,9 +107,9 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         scroll.addView(row, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
-        langSwitch.addView(langEn, LayoutParams(dp(42f), LayoutParams.MATCH_PARENT))
-        langSwitch.addView(langSi, LayoutParams(dp(42f), LayoutParams.MATCH_PARENT))
-        langSwitch.setPadding(dp(3f), dp(3f), dp(3f), dp(3f))
+        langSwitch.addView(langEn, LayoutParams(dp(LANG_SEGMENT_DP), LayoutParams.MATCH_PARENT))
+        langSwitch.addView(langSi, LayoutParams(dp(LANG_SEGMENT_DP), LayoutParams.MATCH_PARENT))
+        langSwitch.setPadding(dp(3.5f), dp(3.5f), dp(3.5f), dp(3.5f))
         // Each half picks its own language; tapping the side that is already on does nothing.
         // A click without a touch (TalkBack double-tap) toggles.
         langSwitch.setOnTouchListener { _, e ->
@@ -129,7 +131,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             if (wantSinhala != sinhala) onLanguage?.invoke()
         }
         langSwitch.setOnLongClickListener { onLanguageLongPress?.invoke(); onLanguageLongPress != null }
-        addView(langSwitch, LayoutParams(LayoutParams.WRAP_CONTENT, dp(34f)).apply { marginStart = dp(8f); marginEnd = dp(2f) })
+        addView(langSwitch, LayoutParams(LayoutParams.WRAP_CONTENT, dp(PILL_DP)).apply { marginStart = dp(8f); marginEnd = dp(2f) })
         addView(pinnedBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         expandButton.setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
         expandButton.setOnClickListener {
@@ -162,7 +164,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         val buttons = (0 until pinnedBox.childCount).map { pinnedBox.getChildAt(it) } +
             (0 until toolsBox.childCount).map { toolsBox.getChildAt(it) }
         if (buttons.isEmpty()) return
-        langSwitch.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.makeMeasureSpec(dp(34f), MeasureSpec.EXACTLY))
+        langSwitch.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.makeMeasureSpec(dp(PILL_DP), MeasureSpec.EXACTLY))
         var fixed = langSwitch.measuredWidth + dp(10f)
         if (expandButton.visibility == View.VISIBLE) fixed += dp(44f)
         if (hideButton.visibility == View.VISIBLE) fixed += dp(46f)
@@ -225,7 +227,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
     private fun langSegment(label: String) = TextView(context).apply {
         text = label
         gravity = Gravity.CENTER
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
         setTypeface(typeface, Typeface.BOLD)
         maxLines = 1
         isClickable = false
@@ -234,12 +236,12 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     private fun styleLanguageSwitch() {
         langSwitch.background = GradientDrawable().apply {
-            cornerRadius = dp(17f).toFloat()
+            cornerRadius = dp(PILL_DP / 2).toFloat()
             setColor(theme.chip)
         }
         for ((view, on) in listOf(langEn to !sinhala, langSi to sinhala)) {
             view.background = if (on) GradientDrawable().apply {
-                cornerRadius = dp(14f).toFloat()
+                cornerRadius = dp(PILL_DP / 2 - 3.5f).toFloat()
                 colors = intArrayOf(theme.accent, theme.accentEnd)
                 orientation = GradientDrawable.Orientation.LEFT_RIGHT
             } else null
@@ -290,10 +292,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         // The tools button: folds the tools away (or brings them back) while there's something to show.
         expandButton.visibility = if (hasContent && activeTool == null) View.VISIBLE else View.GONE
         expandButton.setImageDrawable(IconDrawable(Icon.APPS, theme.label))
-        expandButton.background = if (toolsExpanded) GradientDrawable().apply {
-            cornerRadius = dp(16.5f).toFloat()
-            setColor(theme.chip)
-        } else null
+        expandButton.background = if (toolsExpanded) toolPill() else null
         expandButton.contentDescription = if (toolsExpanded) "Show suggestions" else "Show tools"
         if (langCompact != folded) { langCompact = folded; styleLanguageSwitch() }
         scroll.scrollTo(0, 0)
@@ -314,15 +313,25 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         setImageDrawable(IconDrawable(t.icon, theme.label))
         // The open panel's button sits on a pill, which shows in every theme (accent colours can
         // be as dark or light as the labels).
-        background = if (active) GradientDrawable().apply {
-            cornerRadius = dp(16.5f).toFloat()
-            setColor(theme.chip)
-        } else null
+        background = if (active) toolPill() else null
         isSelected = active
         setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
         contentDescription = t.description
         setOnClickListener { t.onClick() }
         layoutParams = LayoutParams(dp(48f), LayoutParams.MATCH_PARENT)
+    }
+
+    /**
+     * The pill behind an open tool: as tall as the language switch, so the two line up
+     * and neither looks bigger than the other.
+     */
+    private fun toolPill(): Drawable {
+        val pill = GradientDrawable().apply {
+            cornerRadius = dp(PILL_DP / 2).toFloat()
+            setColor(theme.chip)
+        }
+        val inset = ((heightPx - dp(PILL_DP)) / 2).coerceAtLeast(0)
+        return InsetDrawable(pill, 0, inset, 0, inset)
     }
 
     private fun wordView(index: Int, w: String): View = TextView(context).apply {
@@ -387,5 +396,12 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             marginStart = dp(4f); marginEnd = dp(4f)
         }
         return box
+    }
+
+    private companion object {
+        /** Height of the language switch and of the pill behind an open tool. */
+        const val PILL_DP = 40f
+        /** Width of each half (EN, සිං) of the language switch. */
+        const val LANG_SEGMENT_DP = 48f
     }
 }
