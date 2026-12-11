@@ -106,6 +106,8 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
     var keyColor by remember(generation) { mutableIntStateOf(prefs.keyColor) }
     var bottom by remember(generation) { mutableFloatStateOf(prefs.bottomPadding) }
     var topGap by remember(generation) { mutableFloatStateOf(prefs.topGap) }
+    var corner by remember(generation) { mutableFloatStateOf(prefs.keyRadius) }
+    var outlined by remember(generation) { mutableStateOf(prefs.keyOutline) }
     var shadows by remember(generation) { mutableStateOf(prefs.keyShadows) }
     var bold by remember(generation) { mutableStateOf(prefs.boldLabels) }
     var oneHanded by remember(generation) { mutableIntStateOf(prefs.oneHanded) }
@@ -132,6 +134,8 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         keyColor = keyColor,
         keyWidthScale = keyWidth,
         topGapDp = topGap,
+        keyRadiusDp = corner,
+        keyOutline = outlined,
     )
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -238,6 +242,8 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         // ------------------------------------------------------------ keys
         SectionLabel("Keys")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            SliderRow("Key roundness", corner, KeyboardStyle.KEY_RADIUS_MIN_DP..KeyboardStyle.KEY_RADIUS_MAX_DP, label = { "${it.roundToInt()} dp" },
+                onChange = { corner = it }, onDone = { prefs.keyRadius = corner })
             SliderRow("Space between keys", gap, 0.4f..1.8f, label = { "${(it * 100).toInt()}%" },
                 onChange = { gap = it }, onDone = { prefs.keyGap = gap })
             SliderRow("Letter size", labelSize, 0.8f..1.3f, label = { "${(it * 100).toInt()}%" },
@@ -250,6 +256,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             key(generation) {
                 ToggleRow("Bold letters", initial = bold) { bold = it; prefs.boldLabels = it }
                 ToggleRow("Key shadows", initial = shadows) { shadows = it; prefs.keyShadows = it }
+                ToggleRow("Key outlines", initial = outlined) { outlined = it; prefs.keyOutline = it }
             }
         }
 

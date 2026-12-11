@@ -3,6 +3,7 @@ package lk.sihela.keyboard
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import lk.sihela.keyboard.ime.KeyboardStyle
 import lk.sihela.keyboard.ime.KeyboardView
 
 /** All user settings, shared by the keyboard service and the settings app. */
@@ -187,12 +188,20 @@ class Prefs(context: Context) {
     var topGap: Float
         get() = float("top_gap", KeyboardView.PAD_TOP_DP, 0f, 30f)
         set(v) = sp.edit { putFloat("top_gap", v) }
+    /** Key corner radius in dp, 2 – 14. */
+    var keyRadius: Float
+        get() = float("key_corner", KeyboardStyle.KEY_RADIUS_DP, KeyboardStyle.KEY_RADIUS_MIN_DP, KeyboardStyle.KEY_RADIUS_MAX_DP)
+        set(v) = sp.edit { putFloat("key_corner", v) }
+    /** A thin edge around each key. */
+    var keyOutline: Boolean
+        get() = sp.getBoolean("key_outline", false)
+        set(v) = sp.edit { putBoolean("key_outline", v) }
 
     fun resetLook() = sp.edit {
         listOf(
             "theme_light", "theme_dark", "accent", "key_radius", "key_gap", "label_scale", "key_borders",
             "key_shadows", "bold_labels", "photo_bg", "photo_dim", "key_opacity", "one_handed", "bottom_padding", "height",
-            "key_color", "key_width", "top_gap",
+            "key_color", "key_width", "top_gap", "key_corner", "key_outline",
         ).forEach { remove(it) }
     }
 

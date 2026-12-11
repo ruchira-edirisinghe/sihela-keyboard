@@ -245,13 +245,20 @@ class KeyboardStyle(
     val keyWidthScale: Float = 1f,
     /** Space between the top bar and the first row of keys, in dp. */
     val topGapDp: Float = KeyboardView.PAD_TOP_DP,
+    /** Key corner radius in dp. */
+    val keyRadiusDp: Float = KEY_RADIUS_DP,
+    /** A thin edge around each key. */
+    val keyOutline: Boolean = false,
 ) {
     companion object {
         /**
-         * Keys keep a small fixed corner. Large corners cut into the Sinhala hint letters in
-         * the top corner of each key, so roundness is not a setting.
+         * Default key corner, rounded like the Samsung keyboard. It is a setting
+         * ([KEY_RADIUS_MIN_DP] – [KEY_RADIUS_MAX_DP]); the hint letter in the top corner moves
+         * in as the corner grows so the curve never cuts it.
          */
-        const val KEY_RADIUS_DP = 4.4f
+        const val KEY_RADIUS_DP = 7f
+        const val KEY_RADIUS_MIN_DP = 2f
+        const val KEY_RADIUS_MAX_DP = 14f
         const val PHOTO_FILE = "keyboard_photo.jpg"
 
         private var photoCache: Pair<Long, Bitmap>? = null
@@ -287,6 +294,8 @@ class KeyboardStyle(
                 keyColor = prefs.keyColor,
                 keyWidthScale = prefs.keyWidth,
                 topGapDp = prefs.topGap,
+                keyRadiusDp = prefs.keyRadius,
+                keyOutline = prefs.keyOutline,
             )
         }
 

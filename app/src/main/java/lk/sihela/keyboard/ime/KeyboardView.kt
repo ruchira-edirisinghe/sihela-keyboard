@@ -92,7 +92,9 @@ class KeyboardView(context: Context) : View(context) {
     private val padBottom = dp(PAD_BOTTOM_DP)
     private var gapH = dp(GAP_H_DP)
     private var gapV = dp(GAP_V_DP)
-    private val radius = dp(KeyboardStyle.KEY_RADIUS_DP)
+    private var radius = dp(KeyboardStyle.KEY_RADIUS_DP)
+    private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val clipPath = android.graphics.Path()
     /** One-handed mode: the strip beside the keys with "switch side" and "full width" buttons. */
     private val sideRect = RectF()
     private val sideSwap = RectF()
@@ -104,6 +106,7 @@ class KeyboardView(context: Context) : View(context) {
         gapH = dp(GAP_H_DP * style.gapScale)
         gapV = dp(GAP_V_DP * style.gapScale)
         padTop = dp(style.topGapDp)
+        radius = dp(style.keyRadiusDp)
     }
 
     // ---- accessibility: each drawn key is a virtual view TalkBack can find and press ----
@@ -454,6 +457,14 @@ class KeyboardView(context: Context) : View(context) {
         fill.shader = if (isEnter) enterShaderFor(b.face) else null
         canvas.drawRoundRect(b.face, radius, radius, fill)
         fill.shader = null
+        if (style.keyOutline && !isEnter) {
+            // A hairline edge in the label colour: soft enough to frame the key, not box it in.
+            outline.strokeWidth = dp(1f)
+            outline.color = withAlpha(theme.label, if (theme.dark) 0.2f else 0.16f)
+            val half = outline.strokeWidth / 2
+            tmp.set(b.face); tmp.inset(half, half)
+            canvas.drawRoundRect(tmp, radius - half, radius - half, outline)
+        }
         if (amount > 0f) {
             val over = if (isEnter) darken(theme.accent) else theme.keyPressed
             fill.color = withAlpha(over, amount)
@@ -499,7 +510,9 @@ class KeyboardView(context: Context) : View(context) {
                     text.textSize = sp(10f) * style.labelScale.coerceAtMost(1.15f)
                     text.color = theme.labelHint
                     text.typeface = Typeface.DEFAULT
-                    canvas.drawText(hint, b.face.right - dp(7f), b.face.top + minOf(dp(12.5f), b.face.height() * 0.34f), text)
+                    // Rounder corners: the hint moves in a little so the curve doesn't cut it.
+                    val inward = ((radius - dp(8f)) * 0.4f).coerceAtLeast(0f)
+                    canvas.drawText(hint, b.face.right - dp(7f) - inward, b.face.top + minOf(dp(12.5f), b.face.height() * 0.34f) + inward, text)
                 }
             }
         }
@@ -522,7 +535,9 @@ class KeyboardView(context: Context) : View(context) {
         val color = if (onAccent) theme.onAccent else theme.accent
         fill.color = withAlpha(color, (if (onAccent) 0.22f else 0.26f) * fade)
         canvas.save()
-        canvas.clipRect(b.face)
+        clipPath.rewind()
+        clipPath.addRoundRect(b.face, radius, radius, android.graphics.Path.Direction.CW)
+        canvas.clipPath(clipPath)
         canvas.drawCircle(cx, cy, r, fill)
         canvas.restore()
     }
@@ -589,7 +604,8 @@ class KeyboardView(context: Context) : View(context) {
             if (selected) {
                 fill.color = theme.accent
                 val inset = dp(3f)
-                canvas.drawRoundRect(tmp.left + inset, tmp.top + inset, tmp.right - inset, tmp.bottom - inset, radius, radius, fill)
+                val inner = (radius - inset).coerceAtLeast(dp(2f))
+                canvas.drawRoundRect(tmp.left + inset, tmp.top + inset, tmp.right - inset, tmp.bottom - inset, inner, inner, fill)
             }
             drawLabel(canvas, opt, tmp, sp(22f), if (selected) theme.onAccent else theme.label)
         }
@@ -815,16 +831,17 @@ class KeyboardView(context: Context) : View(context) {
 
     companion object {
         /**
-         * Height of one normal row, key plus the gap around it. Rows, gaps and side margins
-         * match the Samsung keyboard measured on a Galaxy S25 Ultra: 39dp tall keys, 6.6dp
-         * apart, 11.3dp between rows.
+         * Height of one normal row, key plus the gap around it. Rows and side margins match
+         * the Samsung keyboard measured on a Galaxy S25 Ultra; the gaps are a little wider
+         * than its 6.6dp / 11.3dp for a lighter look (38dp tall keys, 7.4dp apart, 12dp
+         * between rows). "Space between keys" scales both gaps.
          */
         const val ROW_HEIGHT_DP = 50.4f
         /** Space between the top bar and the first row (a setting; this is the default). */
         const val PAD_TOP_DP = 12f
         const val PAD_BOTTOM_DP = 6f
-        private const val GAP_H_DP = 6.6f
-        private const val GAP_V_DP = 11.3f
+        private const val GAP_H_DP = 7.4f
+        private const val GAP_V_DP = 12f
         private const val RELEASE_MS = 140L
         private const val SIDE_SWAP_ID = 10_000
         private const val SIDE_EXPAND_ID = 10_001

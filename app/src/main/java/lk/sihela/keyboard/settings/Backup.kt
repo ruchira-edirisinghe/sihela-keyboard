@@ -51,12 +51,12 @@ object Backup {
             "onboarding_done", "otp_setup_skipped", "auto_update_check", "sinhala_default", "per_app_lang", "hints",
             "number_row", "suggestions", "learn_words", "auto_caps", "double_space", "prediction", "autocorrect",
             "delete_swipe", "voice_typing", "swipe_typing", "smart_punctuation", "vibrate", "sound", "preview",
-            "key_shadows", "bold_labels", "ai_tools", "clip_history", "otp_sms", "otp_notif", "otp_clip", "otp_cleanup",
+            "key_shadows", "key_outline", "bold_labels", "ai_tools", "clip_history", "otp_sms", "otp_notif", "otp_clip", "otp_cleanup",
         ).forEach { put(it, "b") }
         listOf("vibration_strength", "long_press_ms", "accent", "one_handed", "key_color", "clip_retention_h").forEach { put(it, "i") }
         listOf(
             "sound_volume", "swipe_sensitivity", "height", "key_gap", "label_scale", "photo_dim", "key_opacity",
-            "bottom_padding", "key_width", "top_gap",
+            "bottom_padding", "key_width", "top_gap", "key_corner",
         ).forEach { put(it, "f") }
         listOf("sinhala_layout", "sound_pack", "theme", "theme_light", "theme_dark", "emoji_style", "recent_emoji").forEach { put(it, "s") }
     }
