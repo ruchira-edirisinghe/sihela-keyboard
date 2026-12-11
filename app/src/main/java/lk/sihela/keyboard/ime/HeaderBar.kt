@@ -1,7 +1,17 @@
 package lk.sihela.keyboard.ime
 
+import android.animation.ArgbEvaluator
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -11,10 +21,12 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import kotlin.math.abs
 
 /**
  * The strip above the keys, which works like Gboard's and Samsung's.
@@ -103,6 +115,11 @@ class HeaderBar(context: Context) : LinearLayout(context) {
     /** Toolbar icons highlighted as "open" (e.g. emoji panel showing). */
     private var activeTool: Icon? = null
 
+    // Declared before init: init styles the switch, which uses them.
+    private val switchBg = SwitchDrawable()
+    private var switchAnim: ValueAnimator? = null
+    private val argb = ArgbEvaluator()
+
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -179,7 +196,18 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     fun setTools(list: List<Tool>) { tools = list; rebuild() }
 
-    fun setActiveTool(icon: Icon?) { activeTool = icon; rebuild() }
+    fun setActiveTool(icon: Icon?) {
+        val opened = icon != null && icon != activeTool
+        activeTool = icon
+        rebuild()
+        // The pill behind a newly opened tool fades in rather than snapping on.
+        if (opened && isShown && ValueAnimator.areAnimatorsEnabled()) {
+            val pill = (0 until pinnedBox.childCount).map { pinnedBox.getChildAt(it) }
+                .plus((0 until toolsBox.childCount).map { toolsBox.getChildAt(it) })
+                .firstOrNull { it.isSelected }?.background ?: return
+            ObjectAnimator.ofInt(pill, "alpha", 0, 255).setDuration(180).start()
+        }
+    }
 
     fun setLeading(chips: List<Chip>) {
         // A new code or copy is something new to show: fold the tools away again.
@@ -213,8 +241,9 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     /** Shows which language the keyboard types. */
     fun setLanguage(sinhala: Boolean) {
+        val changed = this.sinhala != sinhala
         this.sinhala = sinhala
-        styleLanguageSwitch()
+        styleLanguageSwitch(animate = changed)
     }
 
     /** Off in fields that can only take English (passwords, email, numbers): shown dimmed. */
@@ -234,21 +263,79 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         isDuplicateParentStateEnabled = true
     }
 
-    private fun styleLanguageSwitch() {
-        langSwitch.background = GradientDrawable().apply {
-            cornerRadius = dp(PILL_DP / 2).toFloat()
-            setColor(theme.chip)
+    /**
+     * The switch's track and the accent thumb that slides between its halves: [pos] 0 is the
+     * left half, 1 the right. Folded ([compact]) the thumb fills the track.
+     */
+    private inner class SwitchDrawable : Drawable() {
+        var pos = 0f
+            set(v) { field = v; invalidateSelf() }
+        var compact = false
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val r = RectF()
+
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            if (b.isEmpty) return
+            val radius = b.height() / 2f
+            paint.shader = null
+            paint.color = theme.chip
+            r.set(b)
+            canvas.drawRoundRect(r, radius, radius, paint)
+            val inset = dp(3.5f).toFloat()
+            val inner = b.width() - 2 * inset
+            val w = if (compact) inner else inner / 2
+            val left = b.left + inset + if (compact) 0f else pos * w
+            r.set(left, b.top + inset, left + w, b.bottom - inset)
+            paint.shader = if (theme.accent == theme.accentEnd) null
+            else LinearGradient(r.left, 0f, r.right, 0f, theme.accent, theme.accentEnd, Shader.TileMode.CLAMP)
+            paint.color = theme.accent
+            canvas.drawRoundRect(r, radius - inset, radius - inset, paint)
+            paint.shader = null
+        }
+
+        override fun setAlpha(alpha: Int) = Unit
+        override fun setColorFilter(colorFilter: ColorFilter?) = Unit
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
+    /** Where the thumb sits for the language in use (EN is on the left unless the layout is RTL). */
+    private fun thumbTarget(): Float {
+        val enOnLeft = langSwitch.layoutDirection != View.LAYOUT_DIRECTION_RTL
+        return if (sinhala == enOnLeft) 1f else 0f
+    }
+
+    /** Labels follow the thumb: the half it covers is in the accent's text colour. */
+    private fun tintLanguageLabels() {
+        val enPos = if (langSwitch.layoutDirection != View.LAYOUT_DIRECTION_RTL) 0f else 1f
+        val enOn = if (langCompact) (if (sinhala) 0f else 1f) else (1f - abs(switchBg.pos - enPos)).coerceIn(0f, 1f)
+        langEn.setTextColor(argb.evaluate(enOn, theme.labelHint, theme.onAccent) as Int)
+        langSi.setTextColor(argb.evaluate(1f - enOn, theme.labelHint, theme.onAccent) as Int)
+    }
+
+    private fun styleLanguageSwitch(animate: Boolean = false) {
+        langSwitch.background = switchBg
+        switchBg.compact = langCompact
+        switchAnim?.cancel()
+        val target = thumbTarget()
+        if (animate && !langCompact && langSwitch.isShown && ValueAnimator.areAnimatorsEnabled()) {
+            // The thumb slides to the other half, easing out, and the labels swap colour with it.
+            switchAnim = ValueAnimator.ofFloat(switchBg.pos, target).apply {
+                duration = 220
+                interpolator = DecelerateInterpolator(1.8f)
+                addUpdateListener { switchBg.pos = it.animatedValue as Float; tintLanguageLabels() }
+                start()
+            }
+        } else {
+            switchBg.pos = target
         }
         for ((view, on) in listOf(langEn to !sinhala, langSi to sinhala)) {
-            view.background = if (on) GradientDrawable().apply {
-                cornerRadius = dp(PILL_DP / 2 - 3.5f).toFloat()
-                colors = intArrayOf(theme.accent, theme.accentEnd)
-                orientation = GradientDrawable.Orientation.LEFT_RIGHT
-            } else null
-            view.setTextColor(if (on) theme.onAccent else theme.labelHint)
+            view.background = null
             // Folded strip: only the language in use shows; a tap switches.
             view.visibility = if (langCompact && !on) View.GONE else View.VISIBLE
         }
+        tintLanguageLabels()
         langSwitch.contentDescription = when {
             !langEnabled -> "Typing English. This field only takes English."
             sinhala -> "Typing Sinhala. Double-tap for English."
