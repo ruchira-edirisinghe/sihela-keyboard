@@ -80,7 +80,7 @@ fun WritingToolsScreen(prefs: Prefs, onBack: () -> Unit, preview: AiAvailability
             Rule()
             Soft(
                 "They work on the text you selected, or on everything in the text box. " +
-                    "Rewrite and Proofread take up to about 150 words; Summarise needs about 70 words or more. " +
+                    "Rewrite and Proofread take up to about 150 words; Summarise needs at least 400 characters (about five sentences). " +
                     "English only: the phone's AI doesn't support Sinhala or Singlish yet.",
                 size = 13,
             )
