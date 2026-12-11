@@ -100,7 +100,10 @@
             android:name=".otp.SmsOtpReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
-            <intent-filter>
+            <!-- SMS_RECEIVED goes to one app after another, highest priority first. 999 (the
+                 most an app may ask for) puts us ahead of other apps' receivers, so a slow one
+                 starting up doesn't hold the code back. We only read the message, never abort it. -->
+            <intent-filter android:priority="999">
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
         </receiver>
