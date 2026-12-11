@@ -10,6 +10,7 @@ import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -418,7 +419,14 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             setColor(theme.chip)
         }
         val inset = ((heightPx - dp(PILL_DP)) / 2).coerceAtLeast(0)
-        return InsetDrawable(pill, 0, inset, 0, inset)
+        // An InsetDrawable reports its insets as padding, and a view takes on its background's
+        // padding: the tools button lost its own and its icon grew. This pill has none.
+        return object : InsetDrawable(pill, 0, inset, 0, inset) {
+            override fun getPadding(padding: Rect): Boolean {
+                padding.set(0, 0, 0, 0)
+                return false
+            }
+        }
     }
 
     private fun wordView(index: Int, w: String): View = TextView(context).apply {
