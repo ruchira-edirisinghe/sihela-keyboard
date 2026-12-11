@@ -98,7 +98,9 @@ class KeyboardView(context: Context) : View(context) {
 
     // ---- glass keys: a blurred copy of the background, made once and reused every frame ----
     private var glassShader: android.graphics.BitmapShader? = null
-    private var glassKey: List<Any?>? = null
+    private var glassStyle: KeyboardStyle? = null
+    private var glassW = 0
+    private var glassH = 0
     private val glassMatrix = android.graphics.Matrix()
     private val sheenMatrix = android.graphics.Matrix()
     private val sheenShader = android.graphics.LinearGradient(
@@ -458,9 +460,15 @@ class KeyboardView(context: Context) : View(context) {
         }
         val w = v.width
         val h = v.height
-        val cacheKey = listOf(style.theme, System.identityHashCode(style.photo), style.photoDim, style.glass, w, h)
-        if (glassKey != cacheKey) {
-            glassKey = cacheKey
+        // Checked every frame, so without allocating: same look (a new style object with the same
+        // background and glass counts as the same) and same size means the backdrop still fits.
+        val old = glassStyle
+        val same = old != null && w == glassW && h == glassH && (old === style || (
+            old.theme == style.theme && old.photo === style.photo && old.photoDim == style.photoDim && old.glass == style.glass))
+        if (!same) {
+            glassStyle = style
+            glassW = w
+            glassH = h
             glassShader = GlassBackdrop.make(style, w, h, style.glass)?.let {
                 android.graphics.BitmapShader(it, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP)
             }
