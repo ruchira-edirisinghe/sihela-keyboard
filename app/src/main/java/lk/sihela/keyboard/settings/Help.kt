@@ -129,6 +129,12 @@ private val OTHER = listOf(
         "Open Themes and keys", Screens.CUSTOMIZE,
     ),
     Faq(
+        "Can I move the EN | සිං switch to the right?",
+        "Yes. In Themes and keys, under Top bar, choose Right. The switch then sits next to the hide arrow, and " +
+            "emoji moves to the left end of the bar.",
+        "Open Themes and keys", Screens.CUSTOMIZE,
+    ),
+    Faq(
         "Can I get Samsung or Apple emoji?",
         "On a Samsung phone, \"Phone default\" already shows Samsung's emoji. Apple's emoji can't be included in the app " +
             "because Apple doesn't allow it, but you can load an emoji font file you have under Emoji style. You can also " +
