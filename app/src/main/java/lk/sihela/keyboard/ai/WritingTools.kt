@@ -211,12 +211,18 @@ class MlKitWritingEngine(context: Context) : WritingEngine {
         if (e is AiProblem) return e
         val code = (e as? GenAiException)?.errorCode ?: ((e.cause as? GenAiException)?.errorCode)
         val msg = (e.message ?: "").lowercase()
+        // The error code and the library's own message (never the user's text) for diagnosis.
+        android.util.Log.w("sihela-ai", "writing tool failed: code=$code ${e.javaClass.simpleName}: ${e.message?.take(300)}")
         return AiProblem(
             when {
                 "background" in msg -> "Android only lets the app on screen use the on-device AI. Try again."
                 code == 606 || "not_found" in msg || "not found" in msg || "unavailable" in msg -> UNAVAILABLE
                 "busy" in msg || "quota" in msg -> "The AI is busy. Try again in a moment."
-                "token" in msg || "too long" in msg || "length" in msg -> "That text is too long. Select a shorter part and try again."
+                // "Input text length is smaller than the minimum ...": a text too short, not too long.
+                "minimum" in msg || "smaller than" in msg || "too short" in msg ->
+                    "That text is too short for this. Add a few more sentences and try again."
+                "token" in msg || "too long" in msg || "maximum" in msg || "exceed" in msg || "length" in msg ->
+                    "That text is too long. Select a shorter part and try again."
                 else -> "The AI couldn't do that" + (code?.let { " (error $it)" } ?: "") + ". Try again."
             }
         )
@@ -235,6 +241,9 @@ class MlKitWritingEngine(context: Context) : WritingEngine {
     }
 
     companion object {
+        /** The summariser (ARTICLE input) refuses anything shorter than this many characters. */
+        const val SUMMARY_MIN_CHARS = 400
+
         const val UNAVAILABLE = "This phone doesn't have Google's on-device AI (Gemini Nano). It is on recent " +
             "flagships such as the Galaxy S25 and Pixel 9 series."
     }

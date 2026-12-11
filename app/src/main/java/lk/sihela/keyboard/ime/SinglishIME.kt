@@ -1233,7 +1233,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         return when {
             text.isEmpty() -> "Type or select some English text first, then open the writing tools."
             text.any { it in '\u0D80'..'\u0DFF' } -> "The on-device AI works with English text only. Sinhala and Singlish aren't supported yet."
-            task == AiTask.Summarise && text.length < 300 -> "Summarise needs a longer text: at least a few sentences."
+            // The summariser itself refuses shorter texts, so say how far off this one is.
+            task == AiTask.Summarise && text.length < MlKitWritingEngine.SUMMARY_MIN_CHARS -> {
+                val words = text.split(Regex("\\s+")).count { it.isNotBlank() }
+                "Summarise needs a longer text: about 70 words or more. This has $words."
+            }
             task != AiTask.Summarise && text.length > 1000 -> "That's too long for ${task.title}. Select up to about 150 words and try again."
             else -> null
         }
