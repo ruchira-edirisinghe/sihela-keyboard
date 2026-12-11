@@ -143,7 +143,13 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private val refreshLeadingRunnable = Runnable { refreshLeading() }
     /** The keys are on screen (between onStartInputView and onFinishInputView). */
     private var viewActive = false
-    private val otpListener: () -> Unit = { mainHandler.post { refreshLeading() } }
+    /**
+     * A new code. The SMS receiver and the notification listener already run on the main
+     * thread, so the chip goes up in this same pass instead of waiting for the next message.
+     */
+    private val otpListener: () -> Unit = {
+        if (Looper.myLooper() == Looper.getMainLooper()) refreshLeading() else mainHandler.post { refreshLeading() }
+    }
 
     private val rowHeightDp: Float get() {
         val base = KeyboardView.ROW_HEIGHT_DP * prefs.heightScale.coerceIn(0.8f, 1.3f)
