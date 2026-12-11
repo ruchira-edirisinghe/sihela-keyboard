@@ -150,6 +150,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private val otpListener: () -> Unit = {
         if (Looper.myLooper() == Looper.getMainLooper()) refreshLeading() else mainHandler.post { refreshLeading() }
     }
+    /** When the keyboard last asked Android to reconnect the notification listener. */
+    private var listenerRebindAt = 0L
 
     private val rowHeightDp: Float get() {
         val base = KeyboardView.ROW_HEIGHT_DP * prefs.heightScale.coerceIn(0.8f, 1.3f)
@@ -464,6 +466,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         viewActive = true
+        reconnectOtpListener()
         applyTheme()
         (content.layoutParams as LinearLayout.LayoutParams).let {
             val h = contentHeight()
@@ -1443,6 +1446,20 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         // to keep; onStartInputView shows the chips when the keyboard opens.
         if (!viewActive) { mainHandler.removeCallbacks(refreshLeadingRunnable); return }
         header.setLeading(leadingChips())
+    }
+
+    /**
+     * Android sometimes drops the notification listener (after the app is updated, or when the
+     * phone is low on memory) and only reconnects it later, so codes from notifications stop
+     * arriving. Opening the keyboard asks for it back; once connected it reads the notifications
+     * already showing, so a code that came in meanwhile appears too. At most once a minute.
+     */
+    private fun reconnectOtpListener() {
+        if (!prefs.otpFromNotifications || OtpNotificationListener.isConnected) return
+        val now = SystemClock.uptimeMillis()
+        if (listenerRebindAt != 0L && now - listenerRebindAt < 60_000L) return
+        listenerRebindAt = now
+        OtpNotificationListener.sync(this)
     }
 
     private fun updateSuggestions() {
