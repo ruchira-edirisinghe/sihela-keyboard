@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import lk.sihela.keyboard.Prefs
 import lk.sihela.keyboard.Shared
 import lk.sihela.keyboard.dict.UserWords
+import lk.sihela.keyboard.otp.OtpNotificationListener
 import lk.sihela.keyboard.settings.ui.ConfirmDialog
 import lk.sihela.keyboard.settings.ui.Glass
 import lk.sihela.keyboard.settings.ui.PillButton
@@ -168,6 +169,8 @@ object Backup {
             store.save()
             if (name.startsWith("words")) words += map.size else pairs += map.size
         }
+        // The restored file may have turned codes from notifications on or off.
+        OtpNotificationListener.sync(ctx)
         return Counts(n, words, pairs)
     }
 }

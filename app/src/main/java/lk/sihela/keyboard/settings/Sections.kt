@@ -43,6 +43,7 @@ import lk.sihela.keyboard.Prefs
 import lk.sihela.keyboard.Shared
 import lk.sihela.keyboard.ime.Icon
 import lk.sihela.keyboard.otp.OtpLog
+import lk.sihela.keyboard.otp.OtpNotificationListener
 import lk.sihela.keyboard.otp.OtpStore
 import androidx.core.content.edit
 import lk.sihela.keyboard.settings.ui.CodeBox
@@ -106,6 +107,7 @@ fun OtpScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
             }
             ToggleRow("Notifications", "WhatsApp, Gmail, Outlook, banking apps and others", prefs.otpFromNotifications) {
                 prefs.otpFromNotifications = it; notifOn = it
+                OtpNotificationListener.sync(ctx)
             }
             if (notifOn && !notifAllowed) {
                 PermissionNote("Notification access is off, so codes from notifications can't show.", "Allow") {

@@ -1,6 +1,8 @@
 package lk.sihela.keyboard.otp
 
 import android.app.Notification
+import android.content.ComponentName
+import android.content.Context
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -20,6 +22,18 @@ class OtpNotificationListener : NotificationListenerService() {
 
         val isConnected: Boolean get() = instance != null
 
+        /**
+         * Runs the listener only while "codes from notifications" is on. Switched off, the
+         * system stops waking the app for every notification on the phone.
+         */
+        fun sync(context: Context) {
+            if (Prefs(context).otpFromNotifications) {
+                runCatching { requestRebind(ComponentName(context, OtpNotificationListener::class.java)) }
+            } else {
+                runCatching { instance?.requestUnbind() }
+            }
+        }
+
         /** Dismisses the notification a used code came from ("clean up after use"). */
         fun dismiss(key: String) {
             runCatching { instance?.cancelNotification(key) }
@@ -29,6 +43,11 @@ class OtpNotificationListener : NotificationListenerService() {
     }
 
     override fun onListenerConnected() {
+        // Turned off in the settings: let go, so notifications don't keep waking the app.
+        if (!Prefs(this).otpFromNotifications) {
+            runCatching { requestUnbind() }
+            return
+        }
         instance = this
         // Pick up a code that arrived just before the listener (re)connected.
         val now = System.currentTimeMillis()
