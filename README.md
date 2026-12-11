@@ -53,7 +53,7 @@ The [privacy policy](PRIVACY.md) has the details. සිhela is free and open so
     <td width="33%" valign="top">
       <h3>🎨 Make it yours</h3>
       10 themes with rounded solid colour keys, your own key colour and accent colour, key height, width, roundness and outlines,
-      key gaps, space under the top bar, letter size, shadows, see-through or frosted glass keys, vibration strength, a one-handed mode and a photo background. A live preview shows the real keyboard as you change it.
+      key gaps, space under the top bar, letter size, shadows, see-through or frosted glass keys, the EN | සිං switch on the left or right, vibration strength, a one-handed mode and a photo background. A live preview shows the real keyboard as you change it.
     </td>
   </tr>
   <tr>
@@ -163,6 +163,7 @@ The settings app follows your phone's light or dark mode.
 | <img src="docs/keyboards/21-ocean-wijesekara.webp" alt="Ocean theme with the Wijesekara Sinhala layout"><br><sub><b>Wijesekara</b> layout</sub> | <img src="docs/keyboards/22-frost-voice.webp" alt="Voice typing panel listening for Sinhala"><br><sub><b>Voice typing</b></sub> |
 | <img src="docs/keyboards/26-photo-glass.webp" alt="Frosted glass keys over a colourful background photo"><br><sub><b>Glass keys</b> over a photo</sub> | <img src="docs/keyboards/23-neon-glass.webp" alt="සිhela Neon theme with frosted glass keys"><br><sub><b>සිhela Neon</b> · glass keys</sub> |
 | <img src="docs/keyboards/24-frost-glass.webp" alt="Frost theme with frosted glass keys"><br><sub><b>Frost</b> · glass keys</sub> | <img src="docs/keyboards/25-slate-outlines-round.webp" alt="Slate theme with extra-round keys and outlines"><br><sub><b>Slate</b> · rounder keys, outlines</sub> |
+| <img src="docs/keyboards/27-midnight-switch-right.webp" alt="Midnight theme with the EN and Sinhala switch on the right, next to the hide arrow"><br><sub><b>Switch on the right</b></sub> | <img src="docs/keyboards/28-frost-switch-right-otp.webp" alt="Frost theme with a code chip and the Sinhala switch folded at the right edge"><br><sub><b>Switch on the right</b> · with a code</sub> |
 
 Every press gets a crisp click (Light, Medium or Strong), an optional sound and a soft ripple from your finger. The language
 switch slides, panels glide in, popups grow out of their key, and all of it follows the phone's animation setting. Also included:
