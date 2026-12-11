@@ -133,7 +133,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         langSwitch.setOnLongClickListener { onLanguageLongPress?.invoke(); onLanguageLongPress != null }
         addView(langSwitch, LayoutParams(LayoutParams.WRAP_CONTENT, dp(PILL_DP)).apply { marginStart = dp(8f); marginEnd = dp(2f) })
         addView(pinnedBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
-        expandButton.setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
+        expandButton.setPadding(dp(12f), dp(ICON_PAD_V + 1f), dp(12f), dp(ICON_PAD_V + 1f))
         expandButton.setOnClickListener {
             toolsExpanded = !toolsExpanded
             rebuild()
@@ -141,14 +141,14 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         addView(expandButton, LayoutParams(dp(44f), LayoutParams.MATCH_PARENT))
         addView(scroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         addView(toolsBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
-        hideButton.setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
+        hideButton.setPadding(dp(11f), dp(ICON_PAD_V), dp(11f), dp(ICON_PAD_V))
         hideButton.contentDescription = "Hide keyboard"
         hideButton.setOnClickListener { onHide?.invoke() }
         addView(hideButton, LayoutParams(dp(46f), LayoutParams.MATCH_PARENT))
         applyTheme()
     }
 
-    val heightPx: Int get() = dp(46f)
+    val heightPx: Int get() = dp(HEIGHT_DP)
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         fitTools(MeasureSpec.getSize(widthMeasureSpec))
@@ -173,7 +173,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         for (b in buttons) {
             val lp = b.layoutParams ?: continue
             if (lp.width != each) lp.width = each
-            if (b.paddingLeft != pad) b.setPadding(pad, dp(11f), pad, dp(11f))
+            if (b.paddingLeft != pad) b.setPadding(pad, dp(ICON_PAD_V), pad, dp(ICON_PAD_V))
         }
     }
 
@@ -315,7 +315,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         // be as dark or light as the labels).
         background = if (active) toolPill() else null
         isSelected = active
-        setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
+        setPadding(dp(11f), dp(ICON_PAD_V), dp(11f), dp(ICON_PAD_V))
         contentDescription = t.description
         setOnClickListener { t.onClick() }
         layoutParams = LayoutParams(dp(48f), LayoutParams.MATCH_PARENT)
@@ -398,10 +398,17 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         return box
     }
 
-    private companion object {
+    companion object {
+        /**
+         * Height of the bar. The 40dp pills (language switch, open tool) get 7dp of air above
+         * and below, so they don't crowd the top edge of the keyboard.
+         */
+        const val HEIGHT_DP = 54f
         /** Height of the language switch and of the pill behind an open tool. */
-        const val PILL_DP = 40f
+        private const val PILL_DP = 40f
         /** Width of each half (EN, සිං) of the language switch. */
-        const val LANG_SEGMENT_DP = 48f
+        private const val LANG_SEGMENT_DP = 48f
+        /** Top and bottom padding that keeps the bar's 24dp icons at their size. */
+        private const val ICON_PAD_V = (HEIGHT_DP - 24f) / 2
     }
 }
