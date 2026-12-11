@@ -2,8 +2,11 @@ package lk.sihela.keyboard.otp
 
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 /** Shared entry point for every OTP source, plus a small diagnostics log for the settings screen. */
 object OtpIntake {
@@ -32,6 +35,7 @@ object OtpIntake {
             return Result.NO_CODE
         }
         if (System.currentTimeMillis() - time > OtpStore.VALID_MS) return Result.NO_CODE
+        // The store tells the keyboard at once; the log is written in the background.
         OtpStore.offer(OtpStore.Otp(code, source, detail, time, notificationKey))
         OtpLog.add(context, source, "Code ${OtpLog.mask(code)}")
         return Result.CODE
@@ -66,11 +70,15 @@ object AppNames {
         "com.google.android.apps.authenticator2" to "Authenticator",
     )
 
+    /** Labels already looked up, so a code from a bank app isn't held up asking the system again. */
+    private val cache = ConcurrentHashMap<String, String>()
+
     fun label(context: Context, pkg: String): String {
         known[pkg]?.let { return it }
+        cache[pkg]?.let { return it }
         return try {
             val pm = context.packageManager
-            pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString().also { cache[pkg] = it }
         } catch (_: PackageManager.NameNotFoundException) {
             pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }
         }
@@ -86,16 +94,26 @@ object OtpLog {
 
     private const val KEY = "events"
 
+    /**
+     * Writes happen one at a time on their own thread: reading and rewriting the JSON is slow
+     * next to showing a code, and the SMS and notification callbacks run on the main thread.
+     */
+    private val writer = Executors.newSingleThreadExecutor { r -> Thread(r, "otp-log").apply { isDaemon = true } }
+
     /** The log only says a code arrived and how long it was, never any of its digits. */
     fun mask(code: String): String = "•".repeat(code.length)
 
-    @Synchronized fun add(context: Context, source: String, message: String) {
-        val sp = context.getSharedPreferences("otp_log", Context.MODE_PRIVATE)
-        val arr = runCatching { JSONArray(sp.getString(KEY, "[]")) }.getOrDefault(JSONArray())
-        val out = JSONArray()
-        out.put(JSONObject().put("t", System.currentTimeMillis()).put("s", source).put("m", message))
-        for (i in 0 until minOf(arr.length(), 29)) out.put(arr.get(i))
-        sp.edit().putString(KEY, out.toString()).apply()
+    fun add(context: Context, source: String, message: String) {
+        val app = context.applicationContext
+        val time = System.currentTimeMillis()
+        writer.execute {
+            val sp = app.getSharedPreferences("otp_log", Context.MODE_PRIVATE)
+            val arr = runCatching { JSONArray(sp.getString(KEY, "[]")) }.getOrDefault(JSONArray())
+            val out = JSONArray()
+            out.put(JSONObject().put("t", time).put("s", source).put("m", message))
+            for (i in 0 until minOf(arr.length(), 29)) out.put(arr.get(i))
+            sp.edit { putString(KEY, out.toString()) }
+        }
     }
 
     fun entries(context: Context): List<Entry> {
@@ -108,6 +126,8 @@ object OtpLog {
     }
 
     fun clear(context: Context) {
-        context.getSharedPreferences("otp_log", Context.MODE_PRIVATE).edit().remove(KEY).apply()
+        val app = context.applicationContext
+        // After any write still waiting, so a cleared log stays empty.
+        writer.execute { app.getSharedPreferences("otp_log", Context.MODE_PRIVATE).edit { remove(KEY) } }
     }
 }
