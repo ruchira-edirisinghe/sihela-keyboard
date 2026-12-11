@@ -88,6 +88,7 @@ fun KeyboardPreview(
             val density = root.resources.displayMetrics.density
             root.setPadding(0, 0, 0, (style.bottomPaddingDp * density).toInt())
             header.theme = style.theme
+            header.switchOnRight = style.switchOnRight
             header.setLanguage(true)
             header.setTools(
                 listOf(

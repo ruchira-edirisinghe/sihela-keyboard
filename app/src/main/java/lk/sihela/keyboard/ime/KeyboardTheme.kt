@@ -254,6 +254,8 @@ class KeyboardStyle(
      * and catch a soft light at the top.
      */
     val glass: Float = 0f,
+    /** The EN | සිං switch at the right of the top bar instead of the left. */
+    val switchOnRight: Boolean = false,
 ) {
     companion object {
         /**
@@ -302,6 +304,7 @@ class KeyboardStyle(
                 keyRadiusDp = prefs.keyRadius,
                 keyOutline = prefs.keyOutline,
                 glass = prefs.keyGlass,
+                switchOnRight = prefs.switchRight,
             )
         }
 

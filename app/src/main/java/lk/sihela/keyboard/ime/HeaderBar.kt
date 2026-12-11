@@ -149,7 +149,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             if (wantSinhala != sinhala) onLanguage?.invoke()
         }
         langSwitch.setOnLongClickListener { onLanguageLongPress?.invoke(); onLanguageLongPress != null }
-        addView(langSwitch, LayoutParams(LayoutParams.WRAP_CONTENT, dp(PILL_DP)).apply { marginStart = dp(8f); marginEnd = dp(2f) })
+        addView(langSwitch, LayoutParams(LayoutParams.WRAP_CONTENT, dp(PILL_DP)))
         addView(pinnedBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         expandButton.setPadding(dp(12f), dp(ICON_PAD_V + 1f), dp(12f), dp(ICON_PAD_V + 1f))
         expandButton.setOnClickListener {
@@ -163,7 +163,40 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         hideButton.contentDescription = "Hide keyboard"
         hideButton.setOnClickListener { onHide?.invoke() }
         addView(hideButton, LayoutParams(dp(46f), LayoutParams.MATCH_PARENT))
+        sideMargins()
         applyTheme()
+    }
+
+    /**
+     * The EN | සිං switch at the right end, next to the hide arrow, instead of the left
+     * (a setting). The pinned tools (emoji) then start the strip.
+     */
+    var switchOnRight = false
+        set(v) {
+            if (field == v) return
+            field = v
+            removeView(langSwitch)
+            addView(langSwitch, if (v) indexOfChild(hideButton) else 0, LayoutParams(LayoutParams.WRAP_CONTENT, dp(PILL_DP)))
+            sideMargins()
+        }
+
+    /** Space around the switch for the side it is on; at the right edge it needs its own. */
+    private fun sideMargins() {
+        val lp = langSwitch.layoutParams as LayoutParams
+        val start = if (switchOnRight) dp(4f) else dp(8f)
+        val end = when {
+            !switchOnRight -> dp(2f)
+            hideButton.visibility == View.VISIBLE -> 0
+            else -> dp(8f)
+        }
+        if (lp.marginStart != start || lp.marginEnd != end) {
+            lp.marginStart = start
+            lp.marginEnd = end
+            langSwitch.layoutParams = lp
+        }
+        val pinned = pinnedBox.layoutParams as LayoutParams
+        val pinnedStart = if (switchOnRight) dp(4f) else 0
+        if (pinned.marginStart != pinnedStart) { pinned.marginStart = pinnedStart; pinnedBox.layoutParams = pinned }
     }
 
     val heightPx: Int get() = dp(HEIGHT_DP)
@@ -377,6 +410,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         pinnedBox.visibility = if (folded) View.GONE else View.VISIBLE
         toolsBox.visibility = if (showTools) View.VISIBLE else View.GONE
         hideButton.visibility = if (folded) View.GONE else View.VISIBLE
+        sideMargins()
         // The tools button: folds the tools away (or brings them back) while there's something to show.
         expandButton.visibility = if (hasContent && activeTool == null) View.VISIBLE else View.GONE
         expandButton.setImageDrawable(IconDrawable(Icon.APPS, theme.label))

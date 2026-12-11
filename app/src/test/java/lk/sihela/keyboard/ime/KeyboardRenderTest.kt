@@ -202,6 +202,13 @@ class KeyboardRenderTest {
         shot("26-photo-glass", KeyboardStyle(KeyboardTheme.MIDNIGHT, photo = samplePhoto(), photoDim = 0.2f, keyOpacity = 0.85f, glass = 0.8f)) { h, _, kv ->
             h.setTools(tools); kv.layout = Layouts.alpha(false); kv.sinhala = true
         }
+        // The language switch on the right, next to the hide arrow: tools, then with a code.
+        shot("27-midnight-switch-right", KeyboardStyle(KeyboardTheme.MIDNIGHT, switchOnRight = true)) { h, _, kv ->
+            h.switchOnRight = true; h.setTools(tools); kv.layout = Layouts.alpha(false); kv.sinhala = true
+        }
+        shot("28-frost-switch-right-otp", KeyboardStyle(KeyboardTheme.FROST, switchOnRight = true)) { h, _, kv ->
+            h.switchOnRight = true; h.setTools(tools); h.setLeading(listOf(otpChip)); kv.layout = Layouts.alpha(false); kv.sinhala = true
+        }
     }
 
     /** A made-up colourful picture standing in for a background photo. */

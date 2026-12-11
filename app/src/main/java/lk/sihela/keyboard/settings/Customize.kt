@@ -108,6 +108,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
     var topGap by remember(generation) { mutableFloatStateOf(prefs.topGap) }
     var corner by remember(generation) { mutableFloatStateOf(prefs.keyRadius) }
     var outlined by remember(generation) { mutableStateOf(prefs.keyOutline) }
+    var switchRight by remember(generation) { mutableStateOf(prefs.switchRight) }
     var shadows by remember(generation) { mutableStateOf(prefs.keyShadows) }
     var bold by remember(generation) { mutableStateOf(prefs.boldLabels) }
     var oneHanded by remember(generation) { mutableIntStateOf(prefs.oneHanded) }
@@ -138,6 +139,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         keyRadiusDp = corner,
         keyOutline = outlined,
         glass = glass,
+        switchOnRight = switchRight,
     )
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -262,6 +264,14 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
                 ToggleRow("Key shadows", initial = shadows) { shadows = it; prefs.keyShadows = it }
                 ToggleRow("Key outlines", initial = outlined) { outlined = it; prefs.keyOutline = it }
             }
+        }
+
+        // ------------------------------------------------------------ top bar
+        SectionLabel("Top bar")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            Soft("Where the EN | සිං switch sits. On the right it is next to the hide arrow, and emoji moves to the left.", size = 13)
+            Spacer(Modifier.height(10.dp))
+            Segmented(listOf(false to "Left", true to "Right"), switchRight) { switchRight = it; prefs.switchRight = it }
         }
 
         // ------------------------------------------------------------ glass

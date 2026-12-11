@@ -200,12 +200,16 @@ class Prefs(context: Context) {
     var keyOutline: Boolean
         get() = sp.getBoolean("key_outline", false)
         set(v) = sp.edit { putBoolean("key_outline", v) }
+    /** The EN | සිං switch at the right of the top bar, next to the hide arrow. */
+    var switchRight: Boolean
+        get() = sp.getBoolean("switch_right", false)
+        set(v) = sp.edit { putBoolean("switch_right", v) }
 
     fun resetLook() = sp.edit {
         listOf(
             "theme_light", "theme_dark", "accent", "key_radius", "key_gap", "label_scale", "key_borders",
             "key_shadows", "bold_labels", "photo_bg", "photo_dim", "key_opacity", "one_handed", "bottom_padding", "height",
-            "key_color", "key_width", "top_gap", "key_corner", "key_outline", "key_glass",
+            "key_color", "key_width", "top_gap", "key_corner", "key_outline", "key_glass", "switch_right",
         ).forEach { remove(it) }
     }
 
