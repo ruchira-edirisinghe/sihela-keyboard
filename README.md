@@ -52,8 +52,8 @@ The [privacy policy](PRIVACY.md) has the details. සිhela is free and open so
     </td>
     <td width="33%" valign="top">
       <h3>🎨 Make it yours</h3>
-      10 themes with solid colour keys and no outlines, your own key colour and accent colour, key height and width,
-      key gaps, letter size, shadows, vibration strength, a one-handed mode and a photo background. A live preview shows the real keyboard as you change it.
+      10 themes with rounded solid colour keys, your own key colour and accent colour, key height, width, roundness and outlines,
+      key gaps, space under the top bar, letter size, shadows, see-through or frosted glass keys, vibration strength, a one-handed mode and a photo background. A live preview shows the real keyboard as you change it.
     </td>
   </tr>
   <tr>
@@ -161,6 +161,8 @@ The settings app follows your phone's light or dark mode.
 | <img src="docs/keyboards/15-midnight-rewrite.webp" alt="Rewrite tones: Rephrase, Friendly, Professional, Shorten, Elaborate, Emojify"><br><sub><b>Rewrite</b> tones</sub> | <img src="docs/keyboards/17-midnight-blue-keys.webp" alt="Midnight theme with blue keys"><br><sub><b>Your key colour</b></sub> |
 | <img src="docs/keyboards/20-midnight-swipe.webp" alt="A swipe trail over k-o-h-o-m-a-d-a with කොහොමද suggested"><br><sub><b>Swipe typing</b> in Singlish</sub> | <img src="docs/keyboards/19-frost-predictions.webp" alt="Next-word predictions you, to and much above the keys"><br><sub><b>Next-word</b> prediction</sub> |
 | <img src="docs/keyboards/21-ocean-wijesekara.webp" alt="Ocean theme with the Wijesekara Sinhala layout"><br><sub><b>Wijesekara</b> layout</sub> | <img src="docs/keyboards/22-frost-voice.webp" alt="Voice typing panel listening for Sinhala"><br><sub><b>Voice typing</b></sub> |
+| <img src="docs/keyboards/26-photo-glass.webp" alt="Frosted glass keys over a colourful background photo"><br><sub><b>Glass keys</b> over a photo</sub> | <img src="docs/keyboards/23-neon-glass.webp" alt="සිhela Neon theme with frosted glass keys"><br><sub><b>සිhela Neon</b> · glass keys</sub> |
+| <img src="docs/keyboards/24-frost-glass.webp" alt="Frost theme with frosted glass keys"><br><sub><b>Frost</b> · glass keys</sub> | <img src="docs/keyboards/25-slate-outlines-round.webp" alt="Slate theme with extra-round keys and outlines"><br><sub><b>Slate</b> · rounder keys, outlines</sub> |
 
 Every press gets a crisp click (Light, Medium or Strong), an optional sound and a soft ripple from your finger. Also included:
 number and phone pads, long-press popups (digits on the top row, accents, punctuation on `.`), drag the space
