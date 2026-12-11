@@ -164,7 +164,8 @@ The settings app follows your phone's light or dark mode.
 | <img src="docs/keyboards/26-photo-glass.webp" alt="Frosted glass keys over a colourful background photo"><br><sub><b>Glass keys</b> over a photo</sub> | <img src="docs/keyboards/23-neon-glass.webp" alt="සිhela Neon theme with frosted glass keys"><br><sub><b>සිhela Neon</b> · glass keys</sub> |
 | <img src="docs/keyboards/24-frost-glass.webp" alt="Frost theme with frosted glass keys"><br><sub><b>Frost</b> · glass keys</sub> | <img src="docs/keyboards/25-slate-outlines-round.webp" alt="Slate theme with extra-round keys and outlines"><br><sub><b>Slate</b> · rounder keys, outlines</sub> |
 
-Every press gets a crisp click (Light, Medium or Strong), an optional sound and a soft ripple from your finger. Also included:
+Every press gets a crisp click (Light, Medium or Strong), an optional sound and a soft ripple from your finger. The language
+switch slides, panels glide in, popups grow out of their key, and all of it follows the phone's animation setting. Also included:
 number and phone pads, long-press popups (digits on the top row, accents, punctuation on `.`), drag the space
 bar to move the cursor and hold delete to repeat.
 
