@@ -151,6 +151,8 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             if (ok) {
                 prefs.photoBackground = true
                 photoOn = true
+                // Over a photo the keys start a little see-through unless the user set them.
+                opacity = prefs.keyOpacity
                 photoStamp++
             } else {
                 Toast.makeText(ctx, "Couldn't use that picture", Toast.LENGTH_SHORT).show()
@@ -302,6 +304,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
                         java.io.File(ctx.filesDir, KeyboardStyle.PHOTO_FILE).delete()
                         prefs.photoBackground = false
                         photoOn = false
+                        opacity = prefs.keyOpacity
                         photoStamp++
                     }
                 }
@@ -309,7 +312,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             if (hasPhoto) {
                 Rule()
                 key(generation, photoStamp) {
-                    ToggleRow("Use the photo", initial = photoOn) { photoOn = it; prefs.photoBackground = it }
+                    ToggleRow("Use the photo", initial = photoOn) { photoOn = it; prefs.photoBackground = it; opacity = prefs.keyOpacity }
                 }
                 if (photoOn) {
                     SliderRow("Darken photo", dim, 0f..0.8f, label = { "${(it * 100).toInt()}%" },
