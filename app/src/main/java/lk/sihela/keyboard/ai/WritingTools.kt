@@ -139,7 +139,7 @@ class MlKitWritingEngine(context: Context) : WritingEngine {
                     val c = summarizer(if (text.length > 1500) SummarizerOptions.OutputType.THREE_BULLETS else SummarizerOptions.OutputType.ONE_BULLET)
                     prepare(c.checkFeatureStatus(), c::downloadFeature, progress, done) {
                         whenDone(c.runInference(SummarizationRequest.builder(text).build())) { r ->
-                            done(r.map { it.summary.trim() }.nonEmpty())
+                            done(r.map { tidySummary(it.summary) }.nonEmpty())
                         }
                     }
                 }
@@ -241,6 +241,16 @@ class MlKitWritingEngine(context: Context) : WritingEngine {
     }
 
     companion object {
+        /**
+         * The summary as it should be pasted: the model writes Markdown bullets ("* "). One
+         * point becomes a plain sentence; several get proper bullets.
+         */
+        internal fun tidySummary(raw: String): String {
+            val points = raw.lines().map { it.trim().removePrefix("* ").removePrefix("- ").removePrefix("• ").trim() }
+                .filter { it.isNotEmpty() }
+            return if (points.size <= 1) points.firstOrNull().orEmpty() else points.joinToString("\n") { "• $it" }
+        }
+
         /** The summariser (ARTICLE input) refuses anything shorter than this many characters. */
         const val SUMMARY_MIN_CHARS = 400
 
