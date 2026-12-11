@@ -145,7 +145,16 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var viewActive = false
     private val otpListener: () -> Unit = { mainHandler.post { refreshLeading() } }
 
-    private val rowHeightDp: Float get() = KeyboardView.ROW_HEIGHT_DP * prefs.heightScale.coerceIn(0.8f, 1.3f)
+    private val rowHeightDp: Float get() {
+        val base = KeyboardView.ROW_HEIGHT_DP * prefs.heightScale.coerceIn(0.8f, 1.3f)
+        val conf = resources.configuration
+        if (conf.orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE) return base
+        // Sideways the screen is short: keep the whole keyboard, top bar included, to about
+        // half of it so the text being typed stays in view. Rows never go below 30dp.
+        val rows = if (prefs.numberRow) 4 + Layouts.NUMBER_ROW_HEIGHT else 4f
+        val room = conf.screenHeightDp * 0.55f - HeaderBar.HEIGHT_DP - style.topGapDp - KeyboardView.PAD_BOTTOM_DP - style.bottomPaddingDp
+        return minOf(base, maxOf(room / rows, 30f))
+    }
 
     override fun onCreate() {
         super.onCreate()
