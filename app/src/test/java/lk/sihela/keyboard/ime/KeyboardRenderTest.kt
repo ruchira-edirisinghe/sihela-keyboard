@@ -190,5 +190,8 @@ class KeyboardRenderTest {
             kv.visibility = View.INVISIBLE
             content.addView(VoicePanel(ctx).apply { applyTheme(KeyboardTheme.FROST); sinhala = true; showPreview("Listening… speak Sinhala") })
         }
+        shot("25-slate-outlines-round", KeyboardStyle(KeyboardTheme.SLATE, keyOutline = true, keyRadiusDp = 12f)) { h, _, kv ->
+            h.setTools(tools); h.setLanguage(false); kv.layout = Layouts.alpha(false); kv.sinhala = false
+        }
     }
 }
