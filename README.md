@@ -47,7 +47,7 @@ The [privacy policy](PRIVACY.md) has the details. සිhela is free and open so
     </td>
     <td width="33%" valign="top">
       <h3>🔑 OTP codes, right where you type</h3>
-      New codes show as a chip at the top of the keyboard for 10 minutes. They come from SMS, from app
+      New codes show as a chip at the top of the keyboard within a moment of arriving, and stay for 10 minutes. They come from SMS, from app
       notifications (WhatsApp, Gmail, Outlook, banks) and from copied text. Tap the chip to type the code.
     </td>
     <td width="33%" valign="top">
