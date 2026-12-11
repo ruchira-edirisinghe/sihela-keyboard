@@ -35,4 +35,9 @@ class UpdaterTest {
         """.trimIndent()
         assertEquals("What's new\n• Square keys with hints\n• See the guide\nDone.", Updater.plainNotes(md))
     }
+
+    @Test fun notesLoseQuoteBoxes() {
+        val md = "> [!CAUTION]\n> **Android only.** Install it with ADB.\n\n## What's new\n- Faster"
+        assertEquals("Android only. Install it with ADB.\n\nWhat's new\n• Faster", Updater.plainNotes(md))
+    }
 }

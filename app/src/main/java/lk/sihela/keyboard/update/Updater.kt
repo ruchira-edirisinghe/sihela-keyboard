@@ -494,7 +494,10 @@ object Updater {
             if (line.trimStart().startsWith("```")) { inCode = !inCode; continue }
             if (inCode) continue
             if (line.contains("<img") || line.trimStart().startsWith("<")) continue
-            var t = line
+            // A quoted box ("> text"), including GitHub's "> [!CAUTION]" heading: keep the text only.
+            val unquoted = line.replace(Regex("^\\s*>\\s?"), "")
+            if (Regex("^\\s*\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)]\\s*$", RegexOption.IGNORE_CASE).matches(unquoted)) continue
+            var t = unquoted
                 .replace(Regex("^#{1,6}\\s*"), "")
                 .replace(Regex("\\*\\*(.+?)\\*\\*"), "$1")
                 .replace(Regex("`([^`]*)`"), "$1")
