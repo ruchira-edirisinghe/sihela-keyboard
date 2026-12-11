@@ -121,6 +121,12 @@ private val OTHER = listOf(
         "Open Themes and keys", Screens.CUSTOMIZE,
     ),
     Faq(
+        "Can I make the keys rounder or change the spacing?",
+        "Yes. In Themes and keys, the Keys section sets key roundness, space between keys, space under the top bar " +
+            "and key outlines. The preview at the top shows each change as you make it.",
+        "Open Themes and keys", Screens.CUSTOMIZE,
+    ),
+    Faq(
         "Can I get Samsung or Apple emoji?",
         "On a Samsung phone, \"Phone default\" already shows Samsung's emoji. Apple's emoji can't be included in the app " +
             "because Apple doesn't allow it, but you can load an emoji font file you have under Emoji style. You can also " +
