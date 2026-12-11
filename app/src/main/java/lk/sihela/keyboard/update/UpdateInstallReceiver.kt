@@ -16,8 +16,9 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                 else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_INTENT)
                 if (confirm != null) {
                     confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    runCatching { context.startActivity(confirm) }
-                        .onFailure { Updater.onInstallResult(false, "Android didn't show the install screen. Open the app and tap Install again.") }
+                    runCatching { context.startActivity(confirm) }.onFailure { Updater.onConfirmNotShown() }
+                } else {
+                    Updater.onConfirmNotShown()
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> Updater.onInstallResult(true, null)

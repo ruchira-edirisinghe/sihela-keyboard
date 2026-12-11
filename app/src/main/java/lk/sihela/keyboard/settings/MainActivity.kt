@@ -80,8 +80,15 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumeTick.intValue++
+        // Back from "Install unknown apps" (or anywhere) with an update waiting: install it.
+        Updater.onAppVisible(this, true)
         // Look for a new version every time the app is opened (if the user allows it).
         if (Prefs(this).onboardingDone) Updater.autoCheck(this)
+    }
+
+    override fun onPause() {
+        Updater.onAppVisible(this, false)
+        super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

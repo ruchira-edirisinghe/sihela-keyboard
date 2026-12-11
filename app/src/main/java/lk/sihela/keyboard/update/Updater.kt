@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import lk.sihela.keyboard.Prefs
@@ -39,6 +40,8 @@ object Updater {
     private const val AUTO_INTERVAL_MS = 2 * 60 * 1000L
     private const val MAX_APK_BYTES = 100L * 1024 * 1024
     private const val MAX_JSON_BYTES = 1024 * 1024
+    /** Tries per download; each one carries on from where the last stopped. */
+    private const val DOWNLOAD_ATTEMPTS = 4
     private const val SIGNED_BY_SOMEONE_ELSE =
         "This download isn't signed by the developer of සිhela, so it wasn't installed. Please don't uninstall " +
             "the app to get around this. Check the release page or try again later."
@@ -59,9 +62,10 @@ object Updater {
         data class UpToDate(val checkedAt: Long) : State
         data class Available(val release: Release) : State
         data class Downloading(val release: Release, val progress: Float) : State
-        data class ReadyToInstall(val release: Release, val file: File) : State
-        data class Installing(val release: Release) : State
-        data class Failed(val message: String, val release: Release?) : State
+        data class ReadyToInstall(val release: Release, val file: File, val note: String? = null) : State
+        data class Installing(val release: Release, val file: File) : State
+        /** [file] is a checked download that is still there, so trying again installs it, not downloads it again. */
+        data class Failed(val message: String, val release: Release?, val file: File? = null) : State
     }
 
     var state: State by mutableStateOf(State.Idle)
@@ -80,6 +84,28 @@ object Updater {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
+
+    /**
+     * The user asked for the update to be installed ("Download and install", "Update"), so the
+     * install starts by itself once the download is ready and Android allows it, also after a
+     * trip to the "Install unknown apps" setting.
+     */
+    private var installWanted = false
+    /** The settings app is on screen: Android only shows its install screen over a visible app. */
+    private var visible = false
+
+    /** From MainActivity.onResume / onPause. */
+    fun onAppVisible(ctx: Context, shown: Boolean) {
+        visible = shown
+        if (shown) continueInstall(ctx)
+    }
+
+    /** Starts a wanted install that is ready, if Android allows this app to install and it can show its screen. */
+    private fun continueInstall(ctx: Context) {
+        val s = state
+        if (!installWanted || !visible || s !is State.ReadyToInstall || !canInstall(ctx)) return
+        install(ctx, s.release, s.file)
+    }
 
     fun currentVersion(ctx: Context): String =
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
@@ -102,7 +128,11 @@ object Updater {
                 val release = withContext(Dispatchers.IO) { fetchLatest() }
                 Prefs(app).lastUpdateCheck = System.currentTimeMillis()
                 if (isNewer(release.version, currentVersion(app))) State.Available(release)
-                else State.UpToDate(System.currentTimeMillis())
+                else {
+                    // Installed (or older than this one): the downloaded file isn't needed any more.
+                    withContext(Dispatchers.IO) { updatesDir(app).listFiles()?.forEach { it.delete() } }
+                    State.UpToDate(System.currentTimeMillis())
+                }
             } catch (e: IOException) {
                 State.Failed("Couldn't reach GitHub. Check your internet connection and try again.", null)
             } catch (e: Exception) {
@@ -115,8 +145,16 @@ object Updater {
         if (state is State.Available || state is State.Failed) state = State.Idle
     }
 
+    private fun updatesDir(ctx: Context) = File(ctx.cacheDir, "updates")
+
+    /**
+     * Downloads [release] (or reuses a download already checked), then installs it. A download
+     * that stops is picked up where it stopped, a few times over, so a slow connection still
+     * gets there and nothing is downloaded twice.
+     */
     fun download(ctx: Context, release: Release) {
         val app = ctx.applicationContext
+        installWanted = true
         val url = release.apkUrl
         if (url == null) {
             state = State.Failed("This release has no APK to download. Open the release page instead.", release)
@@ -127,25 +165,59 @@ object Updater {
         job = scope.launch {
             state = try {
                 val file = withContext(Dispatchers.IO) {
-                    val dir = File(app.cacheDir, "updates").apply { mkdirs() }
-                    dir.listFiles()?.forEach { it.delete() }
+                    val dir = updatesDir(app).apply { mkdirs() }
                     val out = File(dir, "sihela-${release.version}.apk")
-                    fetchFile(url, out, release.apkSize) { p -> scope.launch { state = State.Downloading(release, p) } }
-                    val sha = release.shaUrl ?: run {
-                        out.delete()
-                        throw SecurityException("This release has no checksum file, so the download can't be checked. Try again later.")
+                    val ok = File(dir, "sihela-${release.version}.apk.ok")
+                    // Files from other versions go; a part-download of this one stays to be resumed.
+                    dir.listFiles()?.filter { it != out && it != ok }?.forEach { it.delete() }
+                    if (ok.exists() && out.exists()) {
+                        // Downloaded and checked before (maybe before the app restarted): the
+                        // signature is checked again, which needs no network.
+                        checkSigner(app, out)
+                    } else {
+                        ok.delete()
+                        val sha = release.shaUrl
+                            ?: throw SecurityException("This release has no checksum file, so the download can't be checked. Try again later.")
+                        var attempt = 0
+                        while (true) {
+                            try {
+                                fetchFile(url, out, release.apkSize) { p -> scope.launch { state = State.Downloading(release, p) } }
+                                break
+                            } catch (e: IOException) {
+                                if (++attempt >= DOWNLOAD_ATTEMPTS) throw e
+                                delay(2_000L * attempt)
+                            }
+                        }
+                        verify(out, sha)
+                        checkSigner(app, out)
+                        ok.writeText(release.version)
                     }
-                    verify(out, sha)
-                    checkSigner(app, out)
                     out
                 }
                 State.ReadyToInstall(release, file)
             } catch (e: SecurityException) {
+                installWanted = false
                 State.Failed(e.message ?: "The download didn't match its checksum.", release)
             } catch (e: Exception) {
-                State.Failed("The download stopped. Check your connection and try again.", release)
+                installWanted = false
+                State.Failed("The download stopped. Check your connection and try again; it carries on from where it stopped.", release)
             }
+            continueInstall(app)
         }
+    }
+
+    /** "Install" or "Try again" on a download that is ready: installs it, never downloads it again. */
+    fun installReady(ctx: Context) {
+        installWanted = true
+        val s = state
+        val (release, file) = when (s) {
+            is State.ReadyToInstall -> s.release to s.file
+            is State.Failed -> (s.release ?: return) to (s.file ?: return)
+            else -> return
+        }
+        if (!file.exists()) { download(ctx, release); return }
+        if (!canInstall(ctx)) { state = State.ReadyToInstall(release, file); return }
+        install(ctx, release, file)
     }
 
     /** Android asks once whether this app may install updates. */
@@ -160,7 +232,9 @@ object Updater {
 
     fun install(ctx: Context, release: Release, file: File) {
         val app = ctx.applicationContext
-        state = State.Installing(release)
+        if (state is State.Installing) return
+        installWanted = false
+        state = State.Installing(release, file)
         scope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -185,21 +259,37 @@ object Updater {
                     }
                 }
             } catch (e: Exception) {
-                state = State.Failed("Android couldn't start the install. Try again, or download it from the release page.", release)
+                state = State.Failed("Android couldn't start the install. Tap Try again.", release, file.takeIf { it.exists() })
             }
         }
     }
 
     /** Called by [UpdateInstallReceiver] when the installer reports a result. */
     internal fun onInstallResult(success: Boolean, message: String?) {
+        val s = state
         val release = available ?: return
+        val file = (s as? State.Installing)?.file?.takeIf { it.exists() }
         state = if (success) State.UpToDate(System.currentTimeMillis())
-        else State.Failed(message ?: "The update wasn't installed.", release)
+        else State.Failed(message ?: "The update wasn't installed.", release, file)
     }
 
+    /** Cancelled on Android's screen: the download stays, ready for the next tap on Install. */
     internal fun onInstallCancelled() {
         val s = state
-        if (s is State.Installing) state = State.Available(s.release)
+        if (s is State.Installing) {
+            state = if (s.file.exists()) State.ReadyToInstall(s.release, s.file, "Not installed yet. Tap Install update when you're ready.")
+            else State.Available(s.release)
+        }
+    }
+
+    /** Android's install screen couldn't be shown (the app wasn't on screen): keep the download. */
+    internal fun onConfirmNotShown() {
+        val s = state
+        if (s is State.Installing) {
+            installWanted = true
+            // Tried again when the app is next on screen (onAppVisible), not straight away.
+            state = State.ReadyToInstall(s.release, s.file, "Android didn't show its install screen. Tap Install update.")
+        }
     }
 
     // ---------------------------------------------------------------- network
@@ -209,8 +299,8 @@ object Updater {
         val u = URL(url)
         if (u.protocol != "https" || !trustedHost(u.host)) throw IOException("Untrusted address")
         return (u.openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10_000
-            readTimeout = 20_000
+            connectTimeout = 15_000
+            readTimeout = 30_000
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "sihela-keyboard-updater")
         }
@@ -274,17 +364,30 @@ object Updater {
         }
     }
 
+    /**
+     * Downloads [url] to [out]. If [out] already holds the start of the file (an earlier try
+     * stopped), only the rest is asked for; a server that sends the whole file instead starts
+     * it over.
+     */
     private fun fetchFile(url: String, out: File, expected: Long, onProgress: (Float) -> Unit) {
+        var have = if (out.exists()) out.length() else 0L
+        if (expected > 0 && have > expected) { out.delete(); have = 0L }
+        if (expected > 0 && have == expected) { onProgress(1f); return }
         val conn = open(url)
+        if (have > 0) conn.setRequestProperty("Range", "bytes=$have-")
         try {
-            if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode}")
+            val code = conn.responseCode
+            if (code != 200 && code != 206) throw IOException("HTTP $code")
             checkHost(conn)
-            val total = conn.contentLengthLong.takeIf { it > 0 } ?: expected
+            val resume = code == 206 && have > 0
+            if (!resume) have = 0L
+            val total = if (resume) (conn.contentLengthLong.takeIf { it > 0 }?.plus(have) ?: expected)
+            else conn.contentLengthLong.takeIf { it > 0 } ?: expected
             if (total > MAX_APK_BYTES) throw IOException("Download too large")
-            var done = 0L
+            var done = have
             var lastReport = 0L
             conn.inputStream.use { input ->
-                out.outputStream().use { output ->
+                java.io.FileOutputStream(out, resume).use { output ->
                     val buf = ByteArray(64 * 1024)
                     while (true) {
                         val n = input.read(buf)

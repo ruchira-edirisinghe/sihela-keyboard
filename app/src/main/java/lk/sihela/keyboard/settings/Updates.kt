@@ -104,14 +104,14 @@ fun UpdatesScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
                 is State.ReadyToInstall -> {
                     if (canInstall) {
                         Title("Ready to install ${state.release.version}", size = 15)
-                        Soft("Android will ask you to confirm. Your settings and learned words are kept.", size = 13)
+                        Soft(state.note ?: "Android will ask you to confirm. Your settings and learned words are kept.", size = 13)
                         Spacer(Modifier.height(12.dp))
-                        PillButton("Install update", Modifier.fillMaxWidth()) { Updater.install(ctx, state.release, state.file) }
+                        PillButton("Install update", Modifier.fillMaxWidth()) { Updater.installReady(ctx) }
                     } else {
                         Title("One more step", size = 15)
                         Soft(
                             "Android needs your OK before සිhela can install its own updates. Turn on " +
-                                "\"Allow from this source\", then come back here.",
+                                "\"Allow from this source\" (on Samsung: \"Allow permission\"), then come back here and the update installs.",
                             size = 13,
                         )
                         Spacer(Modifier.height(12.dp))
@@ -129,7 +129,11 @@ fun UpdatesScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     val release = state.release
                     PillButton("Try again", Modifier.fillMaxWidth()) {
-                        if (release != null) Updater.download(ctx, release) else Updater.check(ctx)
+                        when {
+                            state.file != null -> Updater.installReady(ctx)
+                            release != null -> Updater.download(ctx, release)
+                            else -> Updater.check(ctx)
+                        }
                     }
                     TextLink("Open the release page", Modifier.align(Alignment.CenterHorizontally)) {
                         openUrl(release?.pageUrl ?: Updater.RELEASES_PAGE)
@@ -211,7 +215,12 @@ fun UpdateBanner(onOpen: () -> Unit) {
                 )
             }
             SmallPill(if (state is State.ReadyToInstall) "Install" else "Update", filled = true) {
-                if (state is State.Available) Updater.download(ctx, release)
+                when {
+                    state is State.Available -> Updater.download(ctx, release)
+                    state is State.ReadyToInstall -> Updater.installReady(ctx)
+                    state is State.Failed && state.file != null -> Updater.installReady(ctx)
+                    state is State.Failed -> Updater.download(ctx, release)
+                }
                 onOpen()
             }
         }
