@@ -190,5 +190,28 @@ class KeyboardRenderTest {
             kv.visibility = View.INVISIBLE
             content.addView(VoicePanel(ctx).apply { applyTheme(KeyboardTheme.FROST); sinhala = true; showPreview("Listening… speak Sinhala") })
         }
+        shot("23-neon-glass", KeyboardStyle(KeyboardTheme.NEON, glass = 1f)) { h, _, kv ->
+            h.setTools(tools); kv.layout = Layouts.alpha(false); kv.sinhala = true
+        }
+        shot("24-frost-glass", KeyboardStyle(KeyboardTheme.FROST, glass = 0.7f)) { h, _, kv ->
+            h.setTools(tools); kv.layout = Layouts.alpha(false); kv.sinhala = true
+        }
+        shot("25-slate-outlines-round", KeyboardStyle(KeyboardTheme.SLATE, keyOutline = true, keyRadiusDp = 12f)) { h, _, kv ->
+            h.setTools(tools); h.setLanguage(false); kv.layout = Layouts.alpha(false); kv.sinhala = false
+        }
+        shot("26-photo-glass", KeyboardStyle(KeyboardTheme.MIDNIGHT, photo = samplePhoto(), photoDim = 0.2f, keyOpacity = 0.85f, glass = 0.8f)) { h, _, kv ->
+            h.setTools(tools); kv.layout = Layouts.alpha(false); kv.sinhala = true
+        }
+    }
+
+    /** A made-up colourful picture standing in for a background photo. */
+    private fun samplePhoto(): Bitmap {
+        val bmp = Bitmap.createBitmap(720, 480, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(0xFF1B3A5C.toInt())
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val spots = listOf(Triple(120f, 140f, 0xFFFF8A50), Triple(420f, 90f, 0xFFFFD45C), Triple(620f, 330f, 0xFFE0457B), Triple(260f, 400f, 0xFF2E9E5B))
+        for ((x, y, col) in spots) { p.color = col.toInt(); c.drawCircle(x, y, 120f, p) }
+        return bmp
     }
 }

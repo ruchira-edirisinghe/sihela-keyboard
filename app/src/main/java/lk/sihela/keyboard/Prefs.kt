@@ -159,9 +159,9 @@ class Prefs(context: Context) {
     var photoDim: Float
         get() = float("photo_dim", 0.35f, 0f, 0.8f)
         set(v) = sp.edit { putFloat("photo_dim", v) }
-    /** Key opacity over a photo, 0.2 – 1. */
+    /** Key opacity, 0.2 – 1. Unless the user set it, keys over a photo let some of it through. */
     var keyOpacity: Float
-        get() = float("key_opacity", 0.7f, 0.2f, 1f)
+        get() = float("key_opacity", if (photoBackground) 0.7f else 1f, 0.2f, 1f)
         set(v) = sp.edit { putFloat("key_opacity", v) }
     /** How emoji look in the emoji panel: "system", "twemoji", "noto" or "custom" (see EmojiStyle). */
     var emojiStyle: String
@@ -192,6 +192,10 @@ class Prefs(context: Context) {
     var keyRadius: Float
         get() = float("key_corner", KeyboardStyle.KEY_RADIUS_DP, KeyboardStyle.KEY_RADIUS_MIN_DP, KeyboardStyle.KEY_RADIUS_MAX_DP)
         set(v) = sp.edit { putFloat("key_corner", v) }
+    /** Frosted glass keys, 0 (off) – 1. */
+    var keyGlass: Float
+        get() = float("key_glass", 0f, 0f, 1f)
+        set(v) = sp.edit { putFloat("key_glass", v) }
     /** A thin edge around each key. */
     var keyOutline: Boolean
         get() = sp.getBoolean("key_outline", false)
@@ -201,7 +205,7 @@ class Prefs(context: Context) {
         listOf(
             "theme_light", "theme_dark", "accent", "key_radius", "key_gap", "label_scale", "key_borders",
             "key_shadows", "bold_labels", "photo_bg", "photo_dim", "key_opacity", "one_handed", "bottom_padding", "height",
-            "key_color", "key_width", "top_gap", "key_corner", "key_outline",
+            "key_color", "key_width", "top_gap", "key_corner", "key_outline", "key_glass",
         ).forEach { remove(it) }
     }
 

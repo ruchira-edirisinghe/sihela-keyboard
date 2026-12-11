@@ -117,6 +117,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
     val hasPhoto = remember(photoStamp) { KeyboardStyle.loadPhoto(ctx) != null }
     var dim by remember(generation) { mutableFloatStateOf(prefs.photoDim) }
     var opacity by remember(generation) { mutableFloatStateOf(prefs.keyOpacity) }
+    var glass by remember(generation) { mutableFloatStateOf(prefs.keyGlass) }
 
     val baseTheme = if (editDark) KeyboardTheme.byId(darkId, KeyboardTheme.MIDNIGHT) else KeyboardTheme.byId(lightId, KeyboardTheme.FROST)
     val theme = if (accent != 0) baseTheme.withAccent(accent) else baseTheme
@@ -126,7 +127,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         labelScale = labelSize,
         shadows = shadows,
         boldLabels = bold,
-        keyOpacity = if (photo != null) opacity else 1f,
+        keyOpacity = opacity,
         photo = photo,
         photoDim = dim,
         oneHanded = oneHanded,
@@ -136,6 +137,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         topGapDp = topGap,
         keyRadiusDp = corner,
         keyOutline = outlined,
+        glass = glass,
     )
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -260,6 +262,17 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             }
         }
 
+        // ------------------------------------------------------------ glass
+        SectionLabel("Glass and transparency")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            Soft("Let the background show through the keys. Glass blurs it, like frosted glass; it looks best with a background photo or a theme with glows.", size = 13)
+            Spacer(Modifier.height(4.dp))
+            SliderRow("Key transparency", 1f - opacity, 0f..0.8f, label = { "${(it * 100).roundToInt()}%" },
+                onChange = { opacity = 1f - it }, onDone = { prefs.keyOpacity = opacity })
+            SliderRow("Glass effect", glass, 0f..1f, label = { if (it < 0.01f) "Off" else "${(it * 100).roundToInt()}%" },
+                onChange = { glass = it }, onDone = { prefs.keyGlass = glass })
+        }
+
         // ------------------------------------------------------------ one-handed
         SectionLabel("One-handed")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
@@ -301,8 +314,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
                 if (photoOn) {
                     SliderRow("Darken photo", dim, 0f..0.8f, label = { "${(it * 100).toInt()}%" },
                         onChange = { dim = it }, onDone = { prefs.photoDim = dim })
-                    SliderRow("Key see-through", 1f - opacity, 0f..0.8f, label = { "${(it * 100).toInt()}%" },
-                        onChange = { opacity = 1f - it }, onDone = { prefs.keyOpacity = opacity })
+                    Soft("See-through and glass keys are under Glass and transparency.", size = 12)
                 }
             }
         }

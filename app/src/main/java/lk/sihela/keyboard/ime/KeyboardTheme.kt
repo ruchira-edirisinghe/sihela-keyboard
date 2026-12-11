@@ -249,6 +249,11 @@ class KeyboardStyle(
     val keyRadiusDp: Float = KEY_RADIUS_DP,
     /** A thin edge around each key. */
     val keyOutline: Boolean = false,
+    /**
+     * Frosted glass keys, 0 (off) – 1: the keys let a blurred copy of the background through
+     * and catch a soft light at the top.
+     */
+    val glass: Float = 0f,
 ) {
     companion object {
         /**
@@ -286,7 +291,7 @@ class KeyboardStyle(
                 labelScale = prefs.labelScale,
                 shadows = prefs.keyShadows,
                 boldLabels = prefs.boldLabels,
-                keyOpacity = if (photo != null) prefs.keyOpacity else 1f,
+                keyOpacity = prefs.keyOpacity,
                 photo = photo,
                 photoDim = prefs.photoDim,
                 oneHanded = prefs.oneHanded,
@@ -296,6 +301,7 @@ class KeyboardStyle(
                 topGapDp = prefs.topGap,
                 keyRadiusDp = prefs.keyRadius,
                 keyOutline = prefs.keyOutline,
+                glass = prefs.keyGlass,
             )
         }
 
@@ -332,6 +338,62 @@ class KeyboardStyle(
                 ?: return false
             File(context.filesDir, PHOTO_FILE).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
             return true
+        }
+    }
+}
+
+/**
+ * The blurred background that glass keys show through. It is made once (when the keyboard
+ * opens with a new look or size), small and then stretched, so typing costs nothing extra.
+ */
+object GlassBackdrop {
+    /** The backdrop is drawn at 1/[SCALE] of the keyboard size: blurring it is then cheap. */
+    const val SCALE = 8
+
+    /** [style]'s background for a [width] × [height] keyboard, blurred by [glass] (0 – 1). */
+    fun make(style: KeyboardStyle, width: Int, height: Int, glass: Float): Bitmap? {
+        if (width <= 0 || height <= 0) return null
+        val w = maxOf(1, (width + SCALE - 1) / SCALE)
+        val h = maxOf(1, (height + SCALE - 1) / SCALE)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        canvas.scale(w.toFloat() / width, h.toFloat() / height)
+        KeyboardBackground(style).apply { setBounds(0, 0, width, height) }.draw(canvas)
+        val px = IntArray(w * h)
+        bmp.getPixels(px, 0, w, 0, 0, w, h)
+        // Three box blurs look like a gaussian one. 1 – 4 small pixels = 8 – 32 real ones.
+        val r = (1 + glass.coerceIn(0f, 1f) * 3).toInt()
+        repeat(3) { blur(px, w, h, r) }
+        bmp.setPixels(px, 0, w, 0, 0, w, h)
+        return bmp
+    }
+
+    /** One horizontal and one vertical box-blur pass of radius [r], edges clamped. */
+    internal fun blur(px: IntArray, w: Int, h: Int, r: Int) {
+        val tmp = IntArray(px.size)
+        pass(px, tmp, w, h, r, 1, w)
+        pass(tmp, px, h, w, r, w, 1)
+    }
+
+    /** Blurs [lines] lines of [len] pixels: [step] apart along a line, [lineStep] between lines. */
+    private fun pass(src: IntArray, dst: IntArray, len: Int, lines: Int, r: Int, step: Int, lineStep: Int) {
+        val n = 2 * r + 1
+        for (line in 0 until lines) {
+            val base = line * lineStep
+            var a = 0; var red = 0; var g = 0; var b = 0
+            for (i in -r..r) {
+                val c = src[base + i.coerceIn(0, len - 1) * step]
+                a += c ushr 24; red += (c shr 16) and 0xFF; g += (c shr 8) and 0xFF; b += c and 0xFF
+            }
+            for (i in 0 until len) {
+                dst[base + i * step] = ((a / n) shl 24) or ((red / n) shl 16) or ((g / n) shl 8) or (b / n)
+                val out = src[base + (i - r).coerceIn(0, len - 1) * step]
+                val inc = src[base + (i + r + 1).coerceIn(0, len - 1) * step]
+                a += (inc ushr 24) - (out ushr 24)
+                red += ((inc shr 16) and 0xFF) - ((out shr 16) and 0xFF)
+                g += ((inc shr 8) and 0xFF) - ((out shr 8) and 0xFF)
+                b += (inc and 0xFF) - (out and 0xFF)
+            }
         }
     }
 }

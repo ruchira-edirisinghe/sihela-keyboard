@@ -95,6 +95,15 @@ class KeyboardView(context: Context) : View(context) {
     private var radius = dp(KeyboardStyle.KEY_RADIUS_DP)
     private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val clipPath = android.graphics.Path()
+
+    // ---- glass keys: a blurred copy of the background, made once and reused every frame ----
+    private var glassShader: android.graphics.BitmapShader? = null
+    private var glassKey: List<Any?>? = null
+    private val glassMatrix = android.graphics.Matrix()
+    private val sheenMatrix = android.graphics.Matrix()
+    private val sheenShader = android.graphics.LinearGradient(
+        0f, 0f, 0f, 1f, 0xFFFFFFFF.toInt(), 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP,
+    )
     /** One-handed mode: the strip beside the keys with "switch side" and "full width" buttons. */
     private val sideRect = RectF()
     private val sideSwap = RectF()
@@ -355,13 +364,14 @@ class KeyboardView(context: Context) : View(context) {
         val pressed = pointers.values.mapNotNull { if (it.dragging || it.gesture) null else it.box }.toSet()
         effects.removeAll { it.upAt != 0L && t - it.upAt > RELEASE_MS }
         var animating = false
+        val backdrop = glassBackdrop()
         for (b in boxes) {
             val amount = if (b in pressed) 1f else {
                 val fx = effects.lastOrNull { it.box === b }
                 if (fx == null) 0f else 1f - easeOut(((t - fx.upAt).toFloat() / RELEASE_MS).coerceIn(0f, 1f))
             }
             if (amount > 0f && b !in pressed) animating = true
-            drawKey(canvas, b, amount, t)
+            drawKey(canvas, b, amount, t, backdrop)
         }
         for (fx in effects) if (t - fx.downAt < RIPPLE_MS) animating = true
         val active = pointers.values.lastOrNull()
@@ -431,32 +441,91 @@ class KeyboardView(context: Context) : View(context) {
         return enterShader
     }
 
-    private fun drawKey(canvas: Canvas, b: KeyBox, amount: Float, t: Long) {
+    /**
+     * The blurred background behind this view, for glass keys: built when the look or the
+     * keyboard size changes, then only moved into place.
+     */
+    private fun glassBackdrop(): android.graphics.Shader? {
+        if (style.glass <= 0f) return null
+        // The view that paints the background (the keyboard root), and where we sit inside it.
+        var v: View = this
+        var dx = 0f
+        var dy = 0f
+        while (v.background !is KeyboardBackground) {
+            dx += v.left
+            dy += v.top
+            v = v.parent as? View ?: return null
+        }
+        val w = v.width
+        val h = v.height
+        val cacheKey = listOf(style.theme, System.identityHashCode(style.photo), style.photoDim, style.glass, w, h)
+        if (glassKey != cacheKey) {
+            glassKey = cacheKey
+            glassShader = GlassBackdrop.make(style, w, h, style.glass)?.let {
+                android.graphics.BitmapShader(it, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP)
+            }
+        }
+        val shader = glassShader ?: return null
+        glassMatrix.setScale(GlassBackdrop.SCALE.toFloat(), GlassBackdrop.SCALE.toFloat())
+        glassMatrix.postTranslate(-dx, -dy)
+        shader.setLocalMatrix(glassMatrix)
+        return shader
+    }
+
+    private fun drawKey(canvas: Canvas, b: KeyBox, amount: Float, t: Long, backdrop: android.graphics.Shader?) {
         val key = b.key
         val isEnter = key.code == Code.ENTER
+        val glassy = backdrop != null && !isEnter
+        // Glass keys are tinted, not filled: the blurred background shows through the colour.
+        val opacity = if (glassy) minOf(style.keyOpacity, 1f - 0.6f * style.glass) else style.keyOpacity
         val base = when {
             isEnter -> theme.accent
             // Shift on or locked is filled, so its state shows in every theme.
-            key.code == Code.SHIFT && shift != ShiftState.OFF -> withAlpha(theme.keyPressed, style.keyOpacity)
-            key.isFunction -> withAlpha(theme.keyFunction, style.keyOpacity)
+            key.code == Code.SHIFT && shift != ShiftState.OFF -> withAlpha(theme.keyPressed, opacity)
+            key.isFunction -> withAlpha(theme.keyFunction, opacity)
             key.code == '.'.code || key.code == ','.code ->
-                withAlpha(if (layout.kind == LayoutKind.ALPHA) theme.keyFunction else theme.key, style.keyOpacity)
-            else -> withAlpha(theme.key, style.keyOpacity)
+                withAlpha(if (layout.kind == LayoutKind.ALPHA) theme.keyFunction else theme.key, opacity)
+            else -> withAlpha(theme.key, opacity)
         }
-        if (style.shadows && theme.shadow != 0) {
+        // A shadow under a see-through key would show through it as a dark smudge.
+        if (style.shadows && theme.shadow != 0 && (opacity >= 0.95f || isEnter) && !glassy) {
             fill.shader = null
             fill.color = theme.shadow
             tmp.set(b.face); tmp.offset(0f, dp(1.2f))
             canvas.drawRoundRect(tmp, radius, radius, fill)
         }
         // A pressed key sinks onto its shadow, so it feels pushed in rather than just recoloured.
-        val sink = if (style.shadows && theme.shadow != 0) dp(1.2f) * amount else 0f
+        val sink = if (style.shadows && theme.shadow != 0 && !glassy) dp(1.2f) * amount else 0f
         canvas.save()
         canvas.translate(0f, sink)
+        if (glassy) {
+            fill.color = 0xFF000000.toInt()
+            fill.shader = backdrop
+            fill.isFilterBitmap = true
+            canvas.drawRoundRect(b.face, radius, radius, fill)
+            fill.shader = null
+        }
         fill.color = base
         fill.shader = if (isEnter) enterShaderFor(b.face) else null
         canvas.drawRoundRect(b.face, radius, radius, fill)
         fill.shader = null
+        if (glassy) {
+            // Light catching the top of the glass: a soft sheen fading down and a bright rim.
+            sheenMatrix.setScale(1f, b.face.height() * 0.7f)
+            sheenMatrix.postTranslate(0f, b.face.top)
+            sheenShader.setLocalMatrix(sheenMatrix)
+            fill.shader = sheenShader
+            fill.color = 0xFF000000.toInt()
+            fill.alpha = ((if (theme.dark) 0.16f else 0.4f) * style.glass * 255).toInt().coerceIn(0, 255)
+            canvas.drawRoundRect(b.face, radius, radius, fill)
+            fill.shader = null
+            fill.alpha = 255
+            outline.strokeWidth = dp(1f)
+            outline.color = withAlpha(0xFFFFFFFF.toInt(), (if (theme.dark) 0.22f else 0.6f) * style.glass)
+            val half = outline.strokeWidth / 2
+            tmp.set(b.face); tmp.inset(half, half)
+            canvas.drawRoundRect(tmp, radius - half, radius - half, outline)
+        }
         if (style.keyOutline && !isEnter) {
             // A hairline edge in the label colour: soft enough to frame the key, not box it in.
             outline.strokeWidth = dp(1f)
