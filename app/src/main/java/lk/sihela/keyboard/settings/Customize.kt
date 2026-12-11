@@ -105,6 +105,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
     var keyWidth by remember(generation) { mutableFloatStateOf(prefs.keyWidth) }
     var keyColor by remember(generation) { mutableIntStateOf(prefs.keyColor) }
     var bottom by remember(generation) { mutableFloatStateOf(prefs.bottomPadding) }
+    var topGap by remember(generation) { mutableFloatStateOf(prefs.topGap) }
     var shadows by remember(generation) { mutableStateOf(prefs.keyShadows) }
     var bold by remember(generation) { mutableStateOf(prefs.boldLabels) }
     var oneHanded by remember(generation) { mutableIntStateOf(prefs.oneHanded) }
@@ -130,6 +131,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         bottomPaddingDp = bottom,
         keyColor = keyColor,
         keyWidthScale = keyWidth,
+        topGapDp = topGap,
     )
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -240,6 +242,8 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
                 onChange = { gap = it }, onDone = { prefs.keyGap = gap })
             SliderRow("Letter size", labelSize, 0.8f..1.3f, label = { "${(it * 100).toInt()}%" },
                 onChange = { labelSize = it }, onDone = { prefs.labelScale = labelSize })
+            SliderRow("Space under the top bar", topGap, 0f..30f, label = { "${it.toInt()} dp" },
+                onChange = { topGap = it }, onDone = { prefs.topGap = topGap })
             SliderRow("Space under the keys", bottom, 0f..40f, label = { "${it.toInt()} dp" },
                 onChange = { bottom = it }, onDone = { prefs.bottomPadding = bottom })
             Rule()

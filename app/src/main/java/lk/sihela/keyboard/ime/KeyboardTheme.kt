@@ -243,6 +243,8 @@ class KeyboardStyle(
     val keyColor: Int = 0,
     /** Key width inside its slot, 0.8 – 1.1 × the default (the slot itself is fixed by the screen). */
     val keyWidthScale: Float = 1f,
+    /** Space between the top bar and the first row of keys, in dp. */
+    val topGapDp: Float = KeyboardView.PAD_TOP_DP,
 ) {
     companion object {
         /**
@@ -284,6 +286,7 @@ class KeyboardStyle(
                 bottomPaddingDp = prefs.bottomPadding,
                 keyColor = prefs.keyColor,
                 keyWidthScale = prefs.keyWidth,
+                topGapDp = prefs.topGap,
             )
         }
 

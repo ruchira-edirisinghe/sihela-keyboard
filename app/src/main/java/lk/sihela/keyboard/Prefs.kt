@@ -3,6 +3,7 @@ package lk.sihela.keyboard
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import lk.sihela.keyboard.ime.KeyboardView
 
 /** All user settings, shared by the keyboard service and the settings app. */
 class Prefs(context: Context) {
@@ -182,12 +183,16 @@ class Prefs(context: Context) {
     var keyWidth: Float
         get() = float("key_width", 1f, 0.8f, 1.1f)
         set(v) = sp.edit { putFloat("key_width", v) }
+    /** Space between the top bar and the first row of keys in dp, 0 – 30. */
+    var topGap: Float
+        get() = float("top_gap", KeyboardView.PAD_TOP_DP, 0f, 30f)
+        set(v) = sp.edit { putFloat("top_gap", v) }
 
     fun resetLook() = sp.edit {
         listOf(
             "theme_light", "theme_dark", "accent", "key_radius", "key_gap", "label_scale", "key_borders",
             "key_shadows", "bold_labels", "photo_bg", "photo_dim", "key_opacity", "one_handed", "bottom_padding", "height",
-            "key_color", "key_width",
+            "key_color", "key_width", "top_gap",
         ).forEach { remove(it) }
     }
 

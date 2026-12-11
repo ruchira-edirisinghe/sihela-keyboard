@@ -88,7 +88,7 @@ class KeyboardView(context: Context) : View(context) {
     // Spacing follows the clean One UI look: compact, nearly square keys with clear air
     // between them, more between rows than between keys.
     private val padH = dp(5.6f)
-    private val padTop = dp(PAD_TOP_DP)
+    private var padTop = dp(PAD_TOP_DP)
     private val padBottom = dp(PAD_BOTTOM_DP)
     private var gapH = dp(GAP_H_DP)
     private var gapV = dp(GAP_V_DP)
@@ -103,6 +103,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun applyMetrics() {
         gapH = dp(GAP_H_DP * style.gapScale)
         gapV = dp(GAP_V_DP * style.gapScale)
+        padTop = dp(style.topGapDp)
     }
 
     // ---- accessibility: each drawn key is a virtual view TalkBack can find and press ----
@@ -819,7 +820,8 @@ class KeyboardView(context: Context) : View(context) {
          * apart, 11.3dp between rows.
          */
         const val ROW_HEIGHT_DP = 50.4f
-        const val PAD_TOP_DP = 6f
+        /** Space between the top bar and the first row (a setting; this is the default). */
+        const val PAD_TOP_DP = 12f
         const val PAD_BOTTOM_DP = 6f
         private const val GAP_H_DP = 6.6f
         private const val GAP_V_DP = 11.3f

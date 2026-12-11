@@ -58,7 +58,7 @@ fun KeyboardPreview(
 ) {
     val rowDp = KeyboardView.ROW_HEIGHT_DP * heightScale
     val rows = if (numberRow) 4 + Layouts.NUMBER_ROW_HEIGHT else 4f
-    val totalDp = 46f + KeyboardView.PAD_TOP_DP + KeyboardView.PAD_BOTTOM_DP + rows * rowDp + style.bottomPaddingDp
+    val totalDp = 46f + style.topGapDp + KeyboardView.PAD_BOTTOM_DP + rows * rowDp + style.bottomPaddingDp
     AndroidView(
         modifier = modifier.fillMaxWidth().height(totalDp.dp).clip(RoundedCornerShape(22.dp))
             .semantics { contentDescription = "Keyboard preview" },

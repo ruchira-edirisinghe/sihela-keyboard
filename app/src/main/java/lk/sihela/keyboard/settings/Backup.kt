@@ -56,7 +56,7 @@ object Backup {
         listOf("vibration_strength", "long_press_ms", "accent", "one_handed", "key_color", "clip_retention_h").forEach { put(it, "i") }
         listOf(
             "sound_volume", "swipe_sensitivity", "height", "key_gap", "label_scale", "photo_dim", "key_opacity",
-            "bottom_padding", "key_width",
+            "bottom_padding", "key_width", "top_gap",
         ).forEach { put(it, "f") }
         listOf("sinhala_layout", "sound_pack", "theme", "theme_light", "theme_dark", "emoji_style", "recent_emoji").forEach { put(it, "s") }
     }
