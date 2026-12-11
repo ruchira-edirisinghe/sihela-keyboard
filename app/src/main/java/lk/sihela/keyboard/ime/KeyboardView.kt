@@ -888,6 +888,7 @@ class KeyboardView(context: Context) : View(context) {
         }
         pointers.clear()
         effects.clear()
+        trail = null
         redraw()
     }
 

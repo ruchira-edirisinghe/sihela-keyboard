@@ -141,6 +141,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var recentClip: String? = null
     private var recentClipAt = 0L
     private val refreshLeadingRunnable = Runnable { refreshLeading() }
+    /** The keys are on screen (between onStartInputView and onFinishInputView). */
+    private var viewActive = false
     private val otpListener: () -> Unit = { mainHandler.post { refreshLeading() } }
 
     private val rowHeightDp: Float get() = KeyboardView.ROW_HEIGHT_DP * prefs.heightScale.coerceIn(0.8f, 1.3f)
@@ -428,6 +430,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        viewActive = true
         applyTheme()
         (content.layoutParams as LinearLayout.LayoutParams).let {
             val h = contentHeight()
@@ -544,6 +547,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        // Hidden: no timers left to wake the phone. Opening the keyboard refreshes the strip.
+        viewActive = false
+        mainHandler.removeCallbacks(refreshLeadingRunnable)
+        mainHandler.removeCallbacks(predictRunnable)
         if (openPanel != null && openPanel === voicePanel) { voicePanel?.release(); finishVoiceText() }
         currentInputConnection?.finishComposingText()
         buffer.clear()
@@ -1395,7 +1402,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun refreshLeading() {
-        if (::header.isInitialized) header.setLeading(leadingChips())
+        if (!::header.isInitialized) return
+        // A copy or a code while the keyboard is hidden: nothing to redraw and no expiry timer
+        // to keep; onStartInputView shows the chips when the keyboard opens.
+        if (!viewActive) { mainHandler.removeCallbacks(refreshLeadingRunnable); return }
+        header.setLeading(leadingChips())
     }
 
     private fun updateSuggestions() {
