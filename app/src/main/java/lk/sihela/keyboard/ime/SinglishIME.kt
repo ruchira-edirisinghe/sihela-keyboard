@@ -400,11 +400,13 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         // Leaving voice typing for another panel: stop listening (keep what was heard).
         if (openPanel != null && openPanel === voicePanel && panel !== voicePanel) { voicePanel?.release(); finishVoiceText() }
         if (panel is VoicePanel) { panel.sinhala = sinhala && !englishOnly; voicePrefix = null }
+        val switching = openPanel !== panel
         openPanel?.let { content.removeView(it) }
         if (panel.parent == null) content.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         openPanel = panel
         keyboard.cancelAll()
         keyboard.visibility = View.INVISIBLE
+        if (switching) slideIn(panel)
         header.setActiveTool(icon)
         if (panel is VoicePanel) panel.open()
     }
@@ -412,10 +414,26 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun showKeys() {
         if (openPanel != null && openPanel === aiPanel) writing?.cancel()
         if (openPanel != null && openPanel === voicePanel) { voicePanel?.release(); finishVoiceText() }
+        val fromPanel = openPanel != null
         openPanel?.let { content.removeView(it) }
         openPanel = null
         keyboard.visibility = View.VISIBLE
+        if (fromPanel) slideIn(keyboard)
         header.setActiveTool(null)
+    }
+
+    /**
+     * A panel (or the keys) taking the keyboard's place: a quick fade with a short rise, so
+     * the switch reads as one motion instead of a jump. Only while the keyboard is on
+     * screen; the phone's animation scale (and "Remove animations") applies.
+     */
+    private fun slideIn(v: View) {
+        v.animate().cancel()
+        if (!content.isShown) { v.alpha = 1f; v.translationY = 0f; return }
+        v.alpha = 0f
+        v.translationY = 10f * resources.displayMetrics.density
+        v.animate().alpha(1f).translationY(0f).setDuration(190)
+            .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).start()
     }
 
     private fun openSettings(screen: String? = null) {
