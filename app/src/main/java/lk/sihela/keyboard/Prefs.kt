@@ -45,6 +45,10 @@ class Prefs(context: Context) {
     var showHints: Boolean
         get() = sp.getBoolean("hints", true)
         set(v) = sp.edit { putBoolean("hints", v) }
+    /** What the app calls the user ("" = not given). Only shown in the app, never sent anywhere. */
+    var userName: String
+        get() = (sp.getString("user_name", "") ?: "").trim().take(40)
+        set(v) = sp.edit { putString("user_name", v.trim().take(40)) }
     var numberRow: Boolean
         get() = sp.getBoolean("number_row", false)
         set(v) = sp.edit { putBoolean("number_row", v) }

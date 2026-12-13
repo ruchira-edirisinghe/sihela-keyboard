@@ -65,7 +65,7 @@ object Backup {
             "sound_volume", "swipe_sensitivity", "height", "key_gap", "label_scale", "photo_dim", "key_opacity",
             "bottom_padding", "key_width", "top_gap", "key_corner", "key_glass",
         ).forEach { put(it, "f") }
-        listOf("sinhala_layout", "sound_pack", "theme", "theme_light", "theme_dark", "emoji_style", "sinhala_font", "recent_emoji", "text_shortcuts").forEach { put(it, "s") }
+        listOf("sinhala_layout", "sound_pack", "theme", "theme_light", "theme_dark", "emoji_style", "sinhala_font", "user_name", "recent_emoji", "text_shortcuts").forEach { put(it, "s") }
     }
 
     /** The type a backup may give [key], or null if it isn't one to restore. */
