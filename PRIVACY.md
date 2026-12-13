@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 11 December 2026_
+_Last updated: 13 December 2026_
 
 සිhela is a free, open-source keyboard. It has no accounts, no ads and no analytics, and it doesn't collect any
 data about you. This page explains what the app keeps on your phone and the few cases where something can go to
@@ -19,6 +19,10 @@ someone else, always because you turned it on.
 - **OTP codes.** The app reads incoming SMS (and, if you allow notification access, notifications) only to find
   one-time codes. Codes are kept in memory only and are gone when the app closes. The activity log on the OTP
   screen shows which app a code came from, never its digits.
+- **Password manager suggestions (Android 11+).** If your password manager (for example Proton Pass) is Android's
+  autofill service, its logins can show as chips in the keyboard's top bar. The password manager draws those chips
+  in its own app and Android fills the field when you tap one, so සිhela can't read the logins or passwords; it only
+  places the chips. Turn this off under Typing → Password manager suggestions.
 - **Settings, emoji font and keyboard photo** that you choose.
 - **Backup files.** A backup holds your settings, learned words and word pairs. It goes only where you save it.
 

@@ -63,9 +63,10 @@ The [privacy policy](PRIVACY.md) has the details. සිhela is free and open so
       emoji, Twemoji, Noto, or an emoji font file you choose.
     </td>
     <td valign="top">
-      <h3>📋 Clipboard</h3>
+      <h3>📋 Clipboard and 🔐 passwords</h3>
       History with pins. A fresh copy shows as a one-tap paste chip. Copies that password managers mark
-      as sensitive are never saved.
+      as sensitive are never saved. On Android 11+ your <b>password manager's logins</b> (Proton Pass, Bitwarden) show as
+      chips in the top bar; the password manager draws them and Android fills the field, so සිhela never sees them.
     </td>
     <td valign="top">
       <h3>🔒 Private</h3>
