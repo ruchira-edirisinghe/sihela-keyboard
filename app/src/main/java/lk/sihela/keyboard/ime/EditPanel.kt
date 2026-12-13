@@ -108,6 +108,6 @@ class EditPanel(context: Context) : LinearLayout(context) {
             setPadding(dp(10f), dp(10f), dp(10f), dp(10f))
             background = bg(if (function) theme.keyFunction else theme.key)
             contentDescription = description
-            if (repeat) setOnTouchListener(RepeatTouch(onClick)) else setOnClickListener { onClick() }
+            if (repeat) RepeatTouch.attach(this, onClick) else setOnClickListener { onClick() }
         }
 }

@@ -263,7 +263,7 @@ class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(cont
             setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
             background = keyBg(theme.keyFunction)
             contentDescription = "Delete"
-            setOnTouchListener(RepeatTouch { onDelete?.invoke() })
+            RepeatTouch.attach(this) { onDelete?.invoke() }
         }
         val search = ImageView(context).apply {
             setImageDrawable(IconDrawable(Icon.SEARCH, theme.label))
@@ -280,26 +280,54 @@ class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(cont
     }
 }
 
-/** Fires on press, then repeats while held (for delete buttons outside the key grid). */
+/**
+ * Fires on press, then repeats while held (for delete buttons outside the key grid). Use
+ * [attach]: it also handles a plain click, which is how TalkBack and Switch Access press a button.
+ */
 class RepeatTouch(private val action: () -> Unit) : View.OnTouchListener {
     private val handler = Handler(Looper.getMainLooper())
+    private var held: View? = null
     private val repeat = object : Runnable {
-        override fun run() { action(); handler.postDelayed(this, 60) }
+        override fun run() {
+            // The button went away (panel closed) or lost the finger without an UP: stop.
+            val v = held
+            if (v == null || !v.isAttachedToWindow || !v.isPressed) { stop(); return }
+            action()
+            handler.postDelayed(this, 60)
+        }
+    }
+
+    private fun stop() {
+        handler.removeCallbacks(repeat)
+        held?.isPressed = false
+        held = null
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouch(v: View, e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                stop()
+                held = v
                 v.isPressed = true
                 action()
                 handler.postDelayed(repeat, 400)
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                v.isPressed = false
-                handler.removeCallbacks(repeat)
-            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> stop()
         }
         return true
+    }
+
+    companion object {
+        /** Repeats on [v] while held, and acts once on an accessibility click. */
+        fun attach(v: View, action: () -> Unit) {
+            val r = RepeatTouch(action)
+            v.setOnTouchListener(r)
+            v.setOnClickListener { action() }
+            v.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(view: View) {}
+                override fun onViewDetachedFromWindow(view: View) = r.stop()
+            })
+        }
     }
 }

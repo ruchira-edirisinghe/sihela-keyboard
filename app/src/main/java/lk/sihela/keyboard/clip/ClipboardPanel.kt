@@ -183,7 +183,7 @@ class ClipboardPanel(
             setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
             background = keyBg(theme.keyFunction)
             contentDescription = "Delete"
-            setOnTouchListener(RepeatTouch { onDelete?.invoke() })
+            RepeatTouch.attach(this) { onDelete?.invoke() }
         }
         fun lp(w: Float) = LayoutParams(0, LayoutParams.MATCH_PARENT, w).apply { setMargins(dp(3f), dp(4f), dp(3f), dp(6f)) }
         bottom.addView(abc, lp(1.5f))
