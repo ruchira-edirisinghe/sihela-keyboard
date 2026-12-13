@@ -43,7 +43,9 @@ The [privacy policy](PRIVACY.md) has the details. සිhela is free and open so
       <h3>සිං Singlish → සිංහල</h3>
       Letters turn into Sinhala as you type, spelled the way people chat (<code>hari nee</code> → හරි නේ).
       Yansaya and rakaransaya are added for you (<code>kramaya</code> → ක්‍රමය). 60,000 Sinhala and 40,000 English words drive the suggestions,
-      and loose spelling still finds the word.
+      and loose spelling still finds the word: <code>kohomada</code> → කොහොමද, with 2–3 spellings offered. Hold a consonant for all its
+      vowel forms (ක කා කැ … ක්), ශ්‍රී and ක්‍ෂ. Singlish shorthand in English mode (<code>mn</code> → මං, <code>ekk</code> → එකක්), and a
+      <b>Singlish ⇄ සිංහල converter</b> for a whole message, in the keyboard or from share and text selection.
     </td>
     <td width="33%" valign="top">
       <h3>🔑 OTP codes, right where you type</h3>
@@ -59,7 +61,8 @@ The [privacy policy](PRIVACY.md) has the details. සිhela is free and open so
   <tr>
     <td valign="top">
       <h3>😊 Emoji</h3>
-      Every emoji in 9 groups, with recents and remembered skin tones. Pick the look: your phone's own
+      Every emoji in 9 groups, with recents and remembered skin tones. <b>Search</b> in English, Singlish or Sinhala
+      (<code>hinawa</code> → 😂), and get an emoji suggested as you type (love → ❤️, ආදරෙයි → ❤️). Pick the look: your phone's own
       emoji, Twemoji, Noto, or an emoji font file you choose.
     </td>
     <td valign="top">
@@ -71,7 +74,8 @@ The [privacy policy](PRIVACY.md) has the details. සිhela is free and open so
     <td valign="top">
       <h3>🔒 Private</h3>
       No accounts, no analytics. Learned words stay on the phone and are never taken from password
-      fields. OTP codes are kept in memory only. The keyboard itself never goes online (voice typing, if you
+      fields or incognito tabs (the space bar says <b>Private</b>). A Privacy screen shows what is kept. Backups can be
+      locked with a passphrase. OTP codes are kept in memory only. The keyboard itself never goes online (voice typing, if you
       turn it on, uses the phone's speech service).
     </td>
   </tr>
@@ -83,8 +87,8 @@ The [privacy policy](PRIVACY.md) has the details. සිhela is free and open so
     </td>
     <td valign="top">
       <h3>🔄 Updates built in</h3>
-      The app looks for a new version each time you open it. Download, checksum check and install all
-      happen in the app, through Android's own install screen.
+      The app looks for a new version each time you open it, and a notification tells you when one is out. Download,
+      checksum check and install all happen in the app, through Android's own install screen. What's new shows after each update.
     </td>
     <td valign="top">
       <h3>🧭 Guided setup and help</h3>
@@ -98,7 +102,9 @@ The [privacy policy](PRIVACY.md) has the details. සිhela is free and open so
       <b>Swipe typing</b> in English and Singlish (slide over <code>kohomada</code> for කොහොමද), <b>next-word
       prediction</b> after each space, <b>autocorrect</b> (<code>teh</code> → the, <code>dont</code> → don't; backspace
       undoes it), <b>smart punctuation</b> and <b>slide left from delete</b> to delete whole words. Press and hold a
-      suggestion to make the keyboard forget a word it learned. Each one can be turned off.
+      suggestion to make the keyboard forget a word it learned; words are saved after you type them twice, and
+      <b>My words</b> lists them. <b>Text shortcuts</b> (<code>@addr</code> → your address) and an <b>editing panel</b> with
+      arrows, select, copy, paste and undo. Each one can be turned off.
     </td>
     <td valign="top">
       <h3>ශ Wijesekara and 🎤 voice</h3>
@@ -107,7 +113,9 @@ The [privacy policy](PRIVACY.md) has the details. සිhela is free and open so
     </td>
     <td valign="top">
       <h3>💾 Backup, sounds and timing</h3>
-      Save your settings and learned words to one file and restore them on a new phone. Under
+      Save your settings and learned words to one file, locked with a passphrase if you like, and restore them on a new
+      phone. Choose the <b>Sinhala key font</b> (Noto Sans Sinhala, Abhaya Libre or your own), a <b>floating keyboard</b>,
+      and a <b>split keyboard</b> on tablets and foldables. Under
       <b>Sound and vibration</b>, choose a key sound (the phone's own, Click, Soft, Typewriter, Mechanical, Bubble) and its
       volume. Set how long a long press takes and how easily a swipe starts.
     </td>

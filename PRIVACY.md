@@ -12,8 +12,10 @@ someone else, always because you turned it on.
   never goes online.
 - **Learned words and word pairs.** Words you type (and which word followed which) are counted so suggestions and
   next-word predictions get better. They are stored in the app's private storage. They are never taken from
-  password fields or fields that ask for no personalised learning. Press and hold a suggestion to forget a word,
-  or use Typing → Forget learned words to clear them all. You can also turn learning off.
+  password fields or fields that ask for no personalised learning, such as incognito browser tabs; the space bar
+  says Private there. A word is only saved (suggested, listed in My words) after you type it twice. Press and hold
+  a suggestion to forget a word, edit or delete words in My words, or use Typing → Forget learned words to clear
+  them all. You can also turn learning off. The Privacy screen in the app counts what is kept and can forget it all.
 - **Clipboard history.** Kept in the app's private storage for the time you pick (1 hour, 1 day or 7 days), unless
   pinned. Codes and copies that apps mark as sensitive are never saved. Clips aren't shown on the lock screen.
 - **OTP codes.** The app reads incoming SMS (and, if you allow notification access, notifications) only to find
@@ -23,16 +25,20 @@ someone else, always because you turned it on.
   autofill service, its logins can show as chips in the keyboard's top bar. The password manager draws those chips
   in its own app and Android fills the field when you tap one, so සිhela can't read the logins or passwords; it only
   places the chips. Turn this off under Typing → Password manager suggestions.
-- **Settings, emoji font and keyboard photo** that you choose.
-- **Backup files.** A backup holds your settings, learned words and word pairs. It goes only where you save it.
+- **Settings, text shortcuts, your name (if you give one), emoji and Sinhala font files and keyboard photo** that
+  you choose. Your name is only used to greet you in the app and in the new-version notification.
+- **Backup files.** A backup holds your settings, text shortcuts, learned words and word pairs. It goes only where
+  you save it. Lock it with a passphrase (AES-256-GCM, with a key made from the passphrase by PBKDF2) so it can't be
+  read without the passphrase.
 
 None of this is included in Android's cloud backup or phone-to-phone transfer.
 
 ## When something leaves your phone
 
-- **Update checks.** When you open the app it asks GitHub (api.github.com) for the latest release, and downloads it
-  from GitHub if you tap Update. GitHub sees your IP address, as with any web request. Switch automatic checks off
-  under Settings → Updates and about. See [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+- **Update checks.** When you open the app, and about twice a day in the background for the new-version
+  notification, it asks GitHub (api.github.com) for the latest release, and downloads it from GitHub if you tap
+  Update. Nothing about you or what you type is sent; GitHub sees your IP address, as with any web request. Switch
+  the checks or the notification off under Settings → Updates and about. See [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 - **Voice typing (off by default).** When you turn it on and speak, your voice goes to the phone's speech
   recognition service, usually Google's, which may send it to Google to recognise it.
   [Google's privacy policy](https://policies.google.com/privacy) applies to that.
@@ -49,6 +55,7 @@ None of this is included in Android's cloud backup or phone-to-phone transfer.
 | Microphone (optional) | Voice typing, only after you turn it on |
 | Internet | The update check and download from GitHub |
 | Install packages | Open Android's own "Update this app?" screen for a downloaded update |
+| Notifications (Android 13+, optional) | Tell you when a new version is out |
 | Vibrate | Key vibration |
 
 ## Children
