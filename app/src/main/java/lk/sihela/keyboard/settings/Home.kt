@@ -74,6 +74,14 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
 
     news?.let { WhatsNewDialog(it, name) { news = null } }
 
+    // Installs from before onboarding asked for a name: ask once, after any "What's new".
+    LaunchedEffect(news) {
+        if (news == null && !prefs.nameAsked) {
+            prefs.nameAsked = true
+            if (name.isEmpty()) editingName = true
+        }
+    }
+
     // Android 13+: ask once for notifications, so a new version can be announced.
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) {
@@ -88,7 +96,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
     if (editingName) {
         TextInputDialog(
             "Your name", "Name", initial = name,
-            note = "What සිhela calls you. It stays on this phone. Leave it empty for none.",
+            note = "What සිhela calls you, like ආයුබෝවන්, Nimal! It stays on this phone. Leave it empty for none.",
             check = { _, _ -> null },
             onConfirm = { a, _ -> prefs.userName = a; name = prefs.userName },
             onDismiss = { editingName = false },

@@ -74,6 +74,7 @@ private const val PAGES = 5
 /**
  * Intro pages in the style of the design: art on top, headline, text, pill button, skip.
  * One page teaches Singlish with a little practice, and the last asks what to call the user.
+ * Skipping jumps to that name page, so every new user is asked; Get started needs a name.
  */
 @Composable
 fun Onboarding(onDone: () -> Unit) {
@@ -84,6 +85,7 @@ fun Onboarding(onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     val finish = {
         prefs.userName = name
+        prefs.nameAsked = true
         onDone()
     }
     val last = pager.currentPage == PAGES - 1
@@ -104,15 +106,24 @@ fun Onboarding(onDone: () -> Unit) {
                     1 -> Intro(page, "Type it the way\nit ", "sounds", "Try a word above. Add h for the softer sound: th → ත, dh → ද. The Singlish guide in settings has the rest.")
                     2 -> Intro(page, "OTP codes, right\nwhere you ", "type", "Codes from SMS, WhatsApp and email appear at the top of the keyboard. One tap types them in.")
                     3 -> Intro(page, "Make the keyboard\ntruly ", "yours", "Glass themes, colours, key shapes, your own photo and a one-handed mode.")
-                    else -> Intro(page, "What should we\n", "call you?", "Optional. Your name stays on this phone; you can change it any time in settings.")
+                    else -> Intro(page, "What should we\n", "call you?", "So සිhela can greet you. Your name stays on this phone; you can change it any time in settings.")
                 }
             }
         }
         Spacer(Modifier.height(20.dp))
-        PillButton(if (last) "Get started" else "Continue", Modifier.fillMaxWidth()) {
+        PillButton(if (last) "Get started" else "Continue", Modifier.fillMaxWidth(), enabled = !last || name.isNotBlank()) {
             if (last) finish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
         }
-        TextLink(if (last) "Set up later" else "Skip for now", Modifier.align(Alignment.CenterHorizontally)) { finish() }
+        if (last) {
+            // Keeps the button where it was, without a way past the name.
+            Box(Modifier.height(48.dp).align(Alignment.CenterHorizontally), contentAlignment = Alignment.Center) {
+                Soft(if (name.isBlank()) "Type your name to continue" else "You can change it later in settings", size = 13)
+            }
+        } else {
+            TextLink("Skip to your name", Modifier.align(Alignment.CenterHorizontally)) {
+                scope.launch { pager.animateScrollToPage(PAGES - 1) }
+            }
+        }
     }
 }
 

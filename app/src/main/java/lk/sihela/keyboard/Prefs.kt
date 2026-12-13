@@ -69,6 +69,10 @@ class Prefs(context: Context) {
     var userName: String
         get() = (sp.getString("user_name", "") ?: "").trim().take(40)
         set(v) = sp.edit { putString("user_name", v.trim().take(40)) }
+    /** Set once the user has been asked their name (in onboarding, or once on Home for older installs). */
+    var nameAsked: Boolean
+        get() = sp.getBoolean("name_asked", false)
+        set(v) = sp.edit { putBoolean("name_asked", v) }
     var numberRow: Boolean
         get() = sp.getBoolean("number_row", false)
         set(v) = sp.edit { putBoolean("number_row", v) }
