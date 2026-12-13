@@ -117,7 +117,11 @@ fun WritingToolsScreen(prefs: Prefs, onBack: () -> Unit, preview: AiAvailability
                         check = true to "Saved. It couldn't be checked without the internet; it's checked when you use a tool."
                         after()
                     } else {
-                        check = false to ((e as? AiProblem)?.message ?: "The key couldn't be checked. Try again.")
+                        check = false to when (e.message) {
+                            // The keyboard's wording sends people here; on this screen, say what to do.
+                            Gemini.KEY_INVALID -> "Google says this key isn't valid. Copy it again from Google AI Studio (Get a free key) and paste it here."
+                            else -> (e as? AiProblem)?.message ?: "The key couldn't be checked. Try again."
+                        }
                     }
                 },
             )
