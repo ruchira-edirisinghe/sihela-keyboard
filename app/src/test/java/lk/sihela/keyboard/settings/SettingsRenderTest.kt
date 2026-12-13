@@ -34,6 +34,7 @@ class SettingsRenderTest {
         )
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         Prefs(ctx).onboardingDone = screen != null
+        Prefs(ctx).nameAsked = true
         // No network in tests: a check "just now" makes the automatic check wait.
         Prefs(ctx).lastUpdateCheck = System.currentTimeMillis()
         val intent = Intent(ctx, MainActivity::class.java)
@@ -62,6 +63,29 @@ class SettingsRenderTest {
             shot("11-updates", Screens.UPDATES, night, tall = false)
             shot("12-writing-tools", Screens.WRITING, night, tall = true)
             shot("13-backup", Screens.BACKUP, night, tall = false)
+            shot("14-top-bar", Screens.TOP_BAR, night, tall = true)
+            dialogs(night)
         }
+    }
+
+    /** Home on an install that hasn't been asked its name: draws each popup in turn (What's new, then the name). */
+    private fun dialogs(night: Boolean) {
+        RuntimeEnvironment.setQualifiers("w411dp-h891dp" + (if (night) "-night" else "-notnight") + "-xxhdpi")
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        Prefs(ctx).apply { onboardingDone = true; nameAsked = false; userName = ""; lastUpdateCheck = System.currentTimeMillis() }
+        val controller = Robolectric.buildActivity(MainActivity::class.java, Intent(ctx, MainActivity::class.java)).setup()
+        var seen: android.app.Dialog? = null
+        for (i in 1..2) {
+            repeat(6) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500)) }
+            val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() ?: break
+            if (dialog === seen || !dialog.isShowing) break
+            seen = dialog
+            val view = dialog.window!!.decorView
+            val bmp = Bitmap.createBitmap(view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bmp))
+            FileOutputStream(File(out, "15-dialog-$i-${if (night) "dark" else "light"}.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            dialog.dismiss()
+        }
+        controller.pause().stop().destroy()
     }
 }

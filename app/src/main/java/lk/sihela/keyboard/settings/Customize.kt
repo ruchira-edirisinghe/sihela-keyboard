@@ -417,6 +417,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
                 "Reset the look?",
                 "Themes, keys, photo settings and height go back to the defaults.",
                 "Reset",
+                icon = Icon.PALETTE,
                 onConfirm = {
                     prefs.resetLook()
                     generation++

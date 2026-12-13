@@ -1,5 +1,6 @@
 package lk.sihela.keyboard.settings
 
+import lk.sihela.keyboard.ime.Icon
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -228,7 +229,7 @@ fun BackupScreen(onBack: () -> Unit) {
     }
     if (askNew) {
         TextInputDialog(
-            "Lock the backup", "Passphrase", confirm = "Continue",
+            "Lock the backup", "Passphrase", confirm = "Continue", icon = Icon.KEY,
             note = "You'll need this passphrase to restore the backup. It can't be recovered if you forget it.",
             label2 = "Type it again", password = true,
             check = { a, b ->
@@ -246,7 +247,7 @@ fun BackupScreen(onBack: () -> Unit) {
     }
     locked?.let { file ->
         TextInputDialog(
-            "Locked backup", "Passphrase", confirm = "Open",
+            "Locked backup", "Passphrase", confirm = "Open", icon = Icon.KEY,
             note = "This backup is locked. Type the passphrase it was saved with.",
             password = true,
             onConfirm = { a, _ ->
@@ -269,6 +270,7 @@ fun BackupScreen(onBack: () -> Unit) {
             "Restore this backup?",
             "Your settings are replaced by the ones in the file. Its learned words are added to the ones on this phone.",
             "Restore",
+            icon = Icon.SAVE,
             onConfirm = {
                 runCatching { Backup.restore(ctx, root) }
                     .onSuccess { c -> last = "Restored ${c.settings} settings and ${c.words} learned words."; Toast.makeText(ctx, "Backup restored", Toast.LENGTH_SHORT).show() }

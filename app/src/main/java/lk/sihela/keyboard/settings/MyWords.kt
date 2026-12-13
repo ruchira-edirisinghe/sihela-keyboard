@@ -75,7 +75,7 @@ fun MyWordsScreen(onBack: () -> Unit) {
 
     editing?.let { old ->
         TextInputDialog(
-            "Edit word", "Word", initial = old,
+            "Edit word", "Word", initial = old, icon = Icon.BOOK,
             check = { a, _ -> valid(a) },
             onConfirm = { a, _ ->
                 val new = key(a)
@@ -89,7 +89,7 @@ fun MyWordsScreen(onBack: () -> Unit) {
     }
     if (adding) {
         TextInputDialog(
-            "Add a word", if (sinhala) "Word in Sinhala letters" else "Word",
+            "Add a word", icon = Icon.BOOK, label = if (sinhala) "Word in Sinhala letters" else "Word",
             note = if (sinhala) "Type it in Sinhala (switch the keyboard to සිං). It is suggested from now on." else "It is suggested from now on and never autocorrected.",
             confirm = "Add",
             check = { a, _ ->
@@ -104,6 +104,7 @@ fun MyWordsScreen(onBack: () -> Unit) {
             "Delete “$w”?",
             "It won't be suggested any more, and the keyboard forgets the word pairs it was in.",
             "Delete",
+            icon = Icon.TRASH,
             onConfirm = {
                 words.forget(w)
                 pairs.forgetMatching { it.endsWith(" $w") || it.startsWith("$w ") }

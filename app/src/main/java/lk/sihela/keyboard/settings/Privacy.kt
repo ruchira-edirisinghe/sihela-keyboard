@@ -77,6 +77,7 @@ fun PrivacyScreen(prefs: Prefs, onBack: () -> Unit) {
             "Deletes learned words, word pairs, clipboard history (pinned too), recent emoji and the OTP log. " +
                 "Your settings and text shortcuts stay.",
             "Forget",
+            icon = Icon.SHIELD,
             onConfirm = {
                 listOf(Shared.userSinhala(ctx), Shared.userEnglish(ctx), Shared.pairsSinhala(ctx), Shared.pairsEnglish(ctx))
                     .forEach { it.clear() }

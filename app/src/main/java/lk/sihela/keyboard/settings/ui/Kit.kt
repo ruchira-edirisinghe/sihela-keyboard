@@ -30,14 +30,12 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -484,22 +482,8 @@ fun Rule() {
  * e.g. "Forget"; Cancel just closes the dialog.
  */
 @Composable
-fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    val c = LocalSihela.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title, fontWeight = FontWeight.SemiBold) },
-        text = { Text(text, fontSize = 15.sp, lineHeight = 21.sp) },
-        confirmButton = {
-            TextButton(onClick = { onDismiss(); onConfirm() }) {
-                Text(confirm, color = c.warning, fontWeight = FontWeight.SemiBold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = c.text, fontWeight = FontWeight.SemiBold) }
-        },
-        containerColor = if (c.dark) Color(0xFF1C1B23) else Color(0xFFFAF9FD),
-        titleContentColor = c.text,
-        textContentColor = c.textSoft,
-    )
+fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, icon: Icon? = null) {
+    SihelaDialog(title, onDismiss, icon = icon, confirm = confirm, destructive = true, onConfirm = onConfirm) {
+        Soft(text, size = 15)
+    }
 }

@@ -47,7 +47,7 @@ fun ShortcutsScreen(prefs: Prefs, onBack: () -> Unit) {
 
     @Composable
     fun editor(old: Shortcuts.Shortcut?, onDone: () -> Unit) = TextInputDialog(
-        if (old == null) "New shortcut" else "Edit shortcut", "Shortcut, e.g. @addr",
+        if (old == null) "New shortcut" else "Edit shortcut", "Shortcut, e.g. @addr", icon = Icon.KEYBOARD,
         initial = old?.trigger.orEmpty(),
         label2 = "Text it types", initial2 = old?.text.orEmpty(),
         confirm = "Save",
@@ -70,7 +70,7 @@ fun ShortcutsScreen(prefs: Prefs, onBack: () -> Unit) {
     if (adding) editor(null) { adding = false }
     deleting?.let { s ->
         ConfirmDialog("Delete ${s.trigger}?", "The shortcut and its text are removed.", "Delete",
-            onConfirm = { save(list.filter { it !== s }) }, onDismiss = { deleting = null })
+            onConfirm = { save(list.filter { it !== s }) }, onDismiss = { deleting = null }, icon = Icon.TRASH)
     }
 
     ScreenFrame(

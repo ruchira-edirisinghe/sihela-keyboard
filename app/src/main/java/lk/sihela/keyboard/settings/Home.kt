@@ -95,7 +95,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
 
     if (editingName) {
         TextInputDialog(
-            "Your name", "Name", initial = name,
+            "Your name", "Name", initial = name, icon = Icon.EDIT,
             note = "What සිhela calls you, like ආයුබෝවන්, Nimal! It stays on this phone. Leave it empty for none.",
             check = { _, _ -> null },
             onConfirm = { a, _ -> prefs.userName = a; name = prefs.userName },

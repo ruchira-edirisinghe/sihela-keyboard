@@ -205,6 +205,7 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
             "Forget all learned words?",
             "Words the keyboard learned from your typing are deleted from this phone. This can't be undone.",
             "Forget",
+            icon = Icon.TRASH,
             onConfirm = {
                 Shared.userSinhala(ctx).clear()
                 Shared.userEnglish(ctx).clear()
@@ -314,6 +315,7 @@ fun ClipboardScreen(prefs: Prefs, onBack: () -> Unit) {
             "Clear clipboard history?",
             "Unpinned clips are deleted. Pinned clips are kept.",
             "Clear",
+            icon = Icon.CLIPBOARD,
             onConfirm = {
                 Shared.clipboard(ctx).clearUnpinned()
                 Toast.makeText(ctx, "Unpinned clips cleared", Toast.LENGTH_SHORT).show()
