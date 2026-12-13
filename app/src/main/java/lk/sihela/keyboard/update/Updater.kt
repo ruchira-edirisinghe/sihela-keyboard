@@ -29,8 +29,8 @@ import java.security.MessageDigest
 
 /**
  * Checks GitHub for a newer release, downloads its APK, checks the SHA-256 published next to
- * it and hands it to Android's package installer. This is the only network use in the app,
- * and it can be switched off. The keyboard itself never goes online.
+ * it and hands it to Android's package installer. It can be switched off. (The only other
+ * network use is the writing tools' optional online mode, see [lk.sihela.keyboard.ai.Gemini].)
  */
 object Updater {
     const val REPO = "ruchira-edirisinghe/sihela-keyboard"
