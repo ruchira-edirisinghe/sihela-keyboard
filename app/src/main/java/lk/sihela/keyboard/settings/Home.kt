@@ -179,7 +179,9 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
             TryField()
         }
 
-        PrivacyBadge { open(Screens.PRIVACY) }
+        // With the online writing tools on, what a tool runs on goes to Google: the badge says so.
+        val online = remember(tick) { prefs.aiTools && prefs.aiOnline && lk.sihela.keyboard.ai.GeminiKey.has(ctx) }
+        PrivacyBadge(online) { open(Screens.PRIVACY) }
     }
 }
 
@@ -222,7 +224,7 @@ private fun NextStepCard(setup: SetupProgress, step: SetupStep, onAllSteps: () -
 
 /** "Typing stays on this phone": opens the Privacy screen. */
 @Composable
-private fun PrivacyBadge(onClick: () -> Unit) {
+private fun PrivacyBadge(online: Boolean, onClick: () -> Unit) {
     val c = LocalSihela.current
     Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp), horizontalArrangement = Arrangement.Center) {
         Row(
@@ -230,9 +232,12 @@ private fun PrivacyBadge(onClick: () -> Unit) {
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LineIcon(Icon.SHIELD, Modifier.size(18.dp), c.success)
+            LineIcon(Icon.SHIELD, Modifier.size(18.dp), if (online) c.textSoft else c.success)
             Spacer(Modifier.width(8.dp))
-            Text("Your typing stays on this phone", color = c.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                if (online) "Typing stays on this phone · online writing tools use Google" else "Your typing stays on this phone",
+                color = c.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
