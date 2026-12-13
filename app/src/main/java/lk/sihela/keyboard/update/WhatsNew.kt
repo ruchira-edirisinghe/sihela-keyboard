@@ -12,6 +12,20 @@ object WhatsNew {
 
     val ALL: List<Notes> = listOf(
         Notes(
+            "1.6.1",
+            listOf(
+                "Rewrite shows every tone at once: tap the one you like, then Replace, Copy or Try again.",
+                "Writing tools online (optional): use Google's Gemini with your own free key. Works on any phone, in Sinhala and Singlish too.",
+                "Writing tools answers no longer vanish as the AI screen closes.",
+                "Top bar settings: choose which buttons and chips show above the keys. The converter and text editing start hidden.",
+                "Popups now match the app's design.",
+                "සිhela asks your name, to greet you.",
+                "Camera photos as the keyboard background now show upright.",
+                "Turning clipboard history off deletes the saved clips.",
+                "Themed app icon on Android 13 and newer, smoother copying, and TalkBack works on the edit panel's buttons.",
+            ),
+        ),
+        Notes(
             "1.6.0",
             listOf(
                 "Singlish shorthand in English mode: mn, ekk, dn, krnna and more show the Sinhala word as a suggestion.",
