@@ -246,7 +246,7 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
         SectionLabel("Words")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
             ToggleRow("Word suggestions", initial = prefs.suggestions) { prefs.suggestions = it }
-            ToggleRow("Learn words I type", "Stored on this phone only; never in password fields", prefs.learnWords) { prefs.learnWords = it }
+            ToggleRow("Learn words I type", "Saved once you have typed a word twice. Stored on this phone only; never in password fields. See them in My words.", prefs.learnWords) { prefs.learnWords = it }
             ToggleRow("Auto-capitalise (English)", initial = prefs.autoCaps) { prefs.autoCaps = it }
             ToggleRow("Double-space types a full stop", initial = prefs.doubleSpacePeriod) { prefs.doubleSpacePeriod = it }
             Rule()

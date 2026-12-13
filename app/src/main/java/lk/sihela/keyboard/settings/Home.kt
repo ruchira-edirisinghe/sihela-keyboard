@@ -109,6 +109,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
         Glass(Modifier.fillMaxWidth(), padding = 10.dp) {
             NavRow(Icon.PALETTE, "Themes and keys", "Colours, key shape, glass, sounds, photo") { open(Screens.CUSTOMIZE) }
             NavRow(Icon.TEXT, "Typing", "Prediction, autocorrect, swipe, Wijesekara, voice") { open(Screens.TYPING) }
+            NavRow(Icon.BOOK, "My words", "Words the keyboard saved: add, edit or delete") { open(Screens.MY_WORDS) }
         }
         SectionLabel("Features")
         Glass(Modifier.fillMaxWidth(), padding = 10.dp) {
