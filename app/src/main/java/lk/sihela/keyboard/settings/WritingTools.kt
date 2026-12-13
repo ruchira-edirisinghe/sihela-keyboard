@@ -204,9 +204,9 @@ fun WritingToolsScreen(prefs: Prefs, onBack: () -> Unit, preview: AiAvailability
                         models = emptyList()
                         check = true to "Key removed. The writing tools use the on-device AI."
                     }
-                } else {
-                    TextLink("Get a free key") { openUrl(Gemini.KEY_PAGE) }
                 }
+                // Always there: a rejected key is fixed by copying it again from AI Studio.
+                TextLink("Get a free key") { openUrl(Gemini.KEY_PAGE) }
             }
             if (keyHint != null && models.isNotEmpty()) {
                 Rule()
