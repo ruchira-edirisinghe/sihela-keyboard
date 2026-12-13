@@ -87,6 +87,54 @@ private val TYPING = listOf(
         "Open typing settings", Screens.TYPING,
     ),
     Faq(
+        "I type mn or ekk in English mode. Can I get Sinhala?",
+        "Yes. Common Singlish shorthand (mn, ekk, dn, krnna, ow …) shows the Sinhala word (මං, එකක්, දැන්, කරන්න, ඔව්) " +
+            "as a suggestion; tap it. To change a whole message, open the tools (the arrow at the top left) and tap the " +
+            "globe: it turns the text in the box into Sinhala, or back into Singlish.",
+        "Open the converter", Screens.CONVERT,
+    ),
+    Faq(
+        "How do I get ශ්‍රී, ක්‍ෂ or a vowel form like කෙ?",
+        "Press and hold a consonant key in Sinhala mode: a grid opens with all its vowel forms (ක කා කැ … ක්), the " +
+            "yansaya (ක්‍ය) and rakaransaya (ක්‍ර) forms, and ශ්‍රී or ක්‍ෂ on their keys. Slide to one and let go. The " +
+            "Singlish guide shows how to type joined letters too.",
+        "Open the Singlish guide", Screens.GUIDE,
+    ),
+    Faq(
+        "When does the keyboard save a new word?",
+        "After you type it twice, or straight away if it's in the dictionary, so a one-off typo isn't learned. " +
+            "See, edit and delete saved words in My words, or press and hold a suggestion to forget it.",
+        "Open My words", Screens.MY_WORDS,
+    ),
+    Faq(
+        "How do I find an emoji?",
+        "In the emoji panel, tap the search button at the bottom and type in English, Singlish or Sinhala " +
+            "(hinawa or හිනා finds 😂). While you type a message, a matching emoji also shows above the keys (love → ❤️).",
+    ),
+    Faq(
+        "How do I make a text shortcut?",
+        "Open Text shortcuts and add one, such as @addr for your address. Type @addr and tap the suggestion above the keys.",
+        "Open text shortcuts", Screens.SHORTCUTS,
+    ),
+    Faq(
+        "How do I move the cursor or select text?",
+        "Slide your finger along the space bar to move the cursor. For more, open the tools and tap the cursor icon: " +
+            "arrows, select, select all, copy, cut, paste, undo and redo.",
+    ),
+    Faq(
+        "Can the keyboard float, or split on a tablet?",
+        "Yes. In Themes and keys, under Floating and split, turn on Floating keyboard: drag the bar on top to move it, " +
+            "and tap the arrows at its right to dock it. On tablets and unfolded foldables the letters split in two halves.",
+        "Open Themes and keys", Screens.CUSTOMIZE,
+    ),
+    Faq(
+        "Can I change the Sinhala font on the keys?",
+        "Yes: Themes and keys › Sinhala letters. Pick Noto Sans Sinhala, Abhaya Libre or the phone's own font. " +
+            "Iskoola Pota belongs to Microsoft and can't come with the app, but if you have the file (iskpota.ttf from a " +
+            "Windows PC), choose Your font and pick it.",
+        "Open Themes and keys", Screens.CUSTOMIZE,
+    ),
+    Faq(
         "How do I type by voice?",
         "Turn on Voice typing under Typing and allow the microphone. A mic button appears above the keys: tap it, pick " +
             "සිංහල or English and speak. It uses the phone's speech service (usually Google's), which may send your voice to Google.",
@@ -167,17 +215,21 @@ private val OTHER = listOf(
             "only to check GitHub for updates, which you can switch off. If you turn on the writing tools, your text is " +
             "still processed on the phone, but Google's ML Kit sends Google basic usage diagnostics (never the text). " +
             "Voice typing, if you turn it on, uses the phone's speech service, which may send your voice to Google. " +
+            "In password fields and incognito tabs nothing is learned, and the space bar says Private. " +
             "Android shows a standard warning for every keyboard that isn't built in.",
+        "Open Privacy", Screens.PRIVACY,
     ),
     Faq(
         "How do I move to a new phone?",
         "Open Backup and restore, save a backup file (to Google Drive, for example), then restore it in සිhela on the new phone. " +
-            "It brings your settings and the words the keyboard learned.",
+            "It brings your settings, text shortcuts and the words the keyboard learned. Lock it with a passphrase so " +
+            "nobody else can read it; you'll need the passphrase to restore it.",
         "Open backup", Screens.BACKUP,
     ),
     Faq(
         "How do I get updates?",
-        "සිhela checks for a new version each time you open the app and shows a card on the home screen. You can also check by hand.",
+        "සිhela checks for a new version each time you open the app and shows a card on the home screen, and a " +
+            "notification tells you when one is out. After an update, it shows what's new. You can also check by hand.",
         "Open updates", Screens.UPDATES,
     ),
 )
