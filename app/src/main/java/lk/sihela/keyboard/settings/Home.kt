@@ -23,7 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +73,17 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
     var news by remember { mutableStateOf(lk.sihela.keyboard.update.WhatsNew.takeUnseen(ctx)) }
 
     news?.let { WhatsNewDialog(it, name) { news = null } }
+
+    // Android 13+: ask once for notifications, so a new version can be announced.
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !prefs.notificationsAsked &&
+            lk.sihela.keyboard.update.UpdateNotifier.enabled(prefs) && !lk.sihela.keyboard.update.UpdateNotifier.allowed(ctx)
+        ) {
+            prefs.notificationsAsked = true
+            notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     if (editingName) {
         TextInputDialog(

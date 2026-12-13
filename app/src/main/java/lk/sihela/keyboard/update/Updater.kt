@@ -329,7 +329,7 @@ object Updater {
         return String(bytes, Charsets.UTF_8)
     }
 
-    private fun fetchLatest(): Release {
+    internal fun fetchLatest(): Release {
         val conn = open(LATEST_API)
         conn.setRequestProperty("Accept", "application/vnd.github+json")
         try {

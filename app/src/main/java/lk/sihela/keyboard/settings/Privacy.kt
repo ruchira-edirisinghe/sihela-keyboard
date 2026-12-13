@@ -122,7 +122,7 @@ fun PrivacyScreen(prefs: Prefs, onBack: () -> Unit) {
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
             Point(
                 Icon.FORWARD, "Update check",
-                (if (prefs.autoUpdateCheck) "On" else "Off") + ". Asks GitHub for the latest version number. Nothing you typed is sent.",
+                (if (prefs.autoUpdateCheck) "On" else "Off") + ". When you open the app, and about twice a day for the new-version notification, it asks GitHub for the latest version number. Nothing you typed is sent.",
             )
             Point(Icon.MIC, "Voice typing", "Only when you tap the mic. Your voice goes to the phone's speech service, often Google's.")
             Point(

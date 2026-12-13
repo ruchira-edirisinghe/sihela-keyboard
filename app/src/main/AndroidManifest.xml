@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Installs a downloaded update through Android's own "Update this app?" screen. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- "A new version is out" (Android 13+ asks the user; can be turned off in Updates). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- SMS codes and voice typing are extras: tablets and Chromebooks without a SIM or
          microphone can still install the keyboard. -->
@@ -103,6 +105,11 @@
         <receiver
             android:name=".update.UpdateInstallReceiver"
             android:exported="false" />
+
+        <service
+            android:name=".update.UpdateCheckJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service
             android:name=".ime.SinglishIME"

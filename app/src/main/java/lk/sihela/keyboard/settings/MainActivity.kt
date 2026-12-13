@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
         Updater.onAppVisible(this, true)
         // Look for a new version every time the app is opened (if the user allows it).
         if (Prefs(this).onboardingDone) Updater.autoCheck(this)
+        lk.sihela.keyboard.update.UpdateNotifier.schedule(this)
     }
 
     override fun onPause() {

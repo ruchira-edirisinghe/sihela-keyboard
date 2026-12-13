@@ -190,6 +190,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
+        // The keyboard starts with the phone: keep the twice-a-day new-version check scheduled.
+        // (Scheduling only; the check itself runs in its own job, not in the keyboard.)
+        lk.sihela.keyboard.update.UpdateNotifier.schedule(this)
         userSi = Shared.userSinhala(this)
         userEn = Shared.userEnglish(this)
         pairsSi = Shared.pairsSinhala(this)

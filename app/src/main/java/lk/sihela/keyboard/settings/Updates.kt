@@ -43,12 +43,20 @@ import lk.sihela.keyboard.settings.ui.Soft
 import lk.sihela.keyboard.settings.ui.TextLink
 import lk.sihela.keyboard.settings.ui.Title
 import lk.sihela.keyboard.settings.ui.ToggleRow
+import lk.sihela.keyboard.update.UpdateNotifier
 import lk.sihela.keyboard.update.Updater
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import lk.sihela.keyboard.update.Updater.State
 
 @Composable
 fun UpdatesScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
     val ctx = LocalContext.current
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) android.widget.Toast.makeText(ctx, "Notifications are off for සිhela in Android settings", android.widget.Toast.LENGTH_LONG).show()
+    }
     val c = LocalSihela.current
     val state = Updater.state
     val version = remember { Updater.currentVersion(ctx) }
@@ -159,10 +167,19 @@ fun UpdatesScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
         SectionLabel("Settings")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
             ToggleRow(
-                "Check when I open the app",
-                "Looks for a new version on GitHub each time you open සිhela",
+                "Check for new versions",
+                "Looks on GitHub each time you open සිhela, and about twice a day for the notification below",
                 prefs.autoUpdateCheck,
-            ) { prefs.autoUpdateCheck = it }
+            ) { prefs.autoUpdateCheck = it; UpdateNotifier.schedule(ctx) }
+            ToggleRow(
+                "Tell me when there's a new version",
+                "A notification when a new version is out",
+                prefs.updateNotifications,
+            ) {
+                prefs.updateNotifications = it
+                UpdateNotifier.schedule(ctx)
+                if (it && Build.VERSION.SDK_INT >= 33 && !UpdateNotifier.allowed(ctx)) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
             Rule()
             Soft(
                 "Checking only asks GitHub for the latest version number. Nothing about you or what you type is sent. " +

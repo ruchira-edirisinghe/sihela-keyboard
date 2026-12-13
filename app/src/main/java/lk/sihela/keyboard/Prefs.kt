@@ -35,6 +35,18 @@ class Prefs(context: Context) {
     var whatsNewSeen: String
         get() = sp.getString("whats_new_seen", "") ?: ""
         set(v) = sp.edit { putString("whats_new_seen", v) }
+    /** A notification when a new version is out (also needs [autoUpdateCheck]). */
+    var updateNotifications: Boolean
+        get() = sp.getBoolean("update_notifications", true)
+        set(v) = sp.edit { putBoolean("update_notifications", v) }
+    /** The last version a notification was posted for, so each version is announced once. */
+    var notifiedVersion: String
+        get() = sp.getString("notified_version", "") ?: ""
+        set(v) = sp.edit { putString("notified_version", v) }
+    /** Android 13+: the notification permission was asked for once already. */
+    var notificationsAsked: Boolean
+        get() = sp.getBoolean("notifications_asked", false)
+        set(v) = sp.edit { putBoolean("notifications_asked", v) }
     var lastUpdateCheck: Long
         get() = sp.getLong("last_update_check", 0L)
         set(v) = sp.edit { putLong("last_update_check", v) }
