@@ -329,7 +329,18 @@ fun ClipboardScreen(prefs: Prefs, onBack: () -> Unit) {
         onBack = onBack,
     ) {
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            ToggleRow("Keep clipboard history", "Copies marked sensitive (passwords) are never saved", prefs.clipboardHistory) { prefs.clipboardHistory = it }
+            ToggleRow(
+                "Keep clipboard history",
+                "Copies marked sensitive (passwords) are never saved. Turning it off deletes the unpinned clips.",
+                prefs.clipboardHistory,
+            ) {
+                prefs.clipboardHistory = it
+                // Off means nothing copied stays on the phone; pinned clips were kept on purpose.
+                if (!it) {
+                    Shared.clipboard(ctx).clearUnpinned()
+                    Toast.makeText(ctx, "Clipboard history off. Unpinned clips deleted.", Toast.LENGTH_SHORT).show()
+                }
+            }
         }
         SectionLabel("Keep unpinned clips for")
         var hours by remember { mutableIntStateOf(prefs.clipRetentionHours) }
