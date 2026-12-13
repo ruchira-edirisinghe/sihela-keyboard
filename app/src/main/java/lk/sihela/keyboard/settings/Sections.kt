@@ -363,6 +363,27 @@ fun GuideScreen(onBack: () -> Unit) {
                 "eeka" to "ඒක", "lassana" to "ලස්සන", "laxkaava" to "ලංකාව", "sthuuthiyi" to "ස්තූතියි")
                 .forEach { (k, v) -> GuideRow(k, v) }
         }
+        SectionLabel("Joined letters")
+        Glass(Modifier.fillMaxWidth(), padding = 16.dp) {
+            Soft(
+                "Yansaya and rakaransaya join by themselves: a y or r straight after a consonant joins it. " +
+                    "Or hold a consonant key: its pop-up has every vowel form and the joined letters.",
+                size = 13,
+            )
+            Spacer(Modifier.height(8.dp))
+            listOf(
+                "kya" to "Yansaya: y after a consonant", "vaakya" to null,
+                "kra" to "Rakaransaya: r after a consonant", "prashnaya" to null, "graamaya" to null,
+                "shrii" to "Shri: sh, r, then ii", "shrii laxkaa" to null,
+                "ksha" to "k then sh makes ෂ", "pakshaya" to null,
+                "kaxda" to "x is ං (anusvara)", "nnda" to "nnd / nndh: ඬ / ඳ", "mmba" to "mmb: ඹ", "nnga" to "nng: ඟ",
+            ).forEach { (keys, note) ->
+                GuideRow(keys, Singlish.toSinhala(keys))
+                if (note != null) Soft(note, size = 12, modifier = Modifier.padding(bottom = 4.dp))
+            }
+            Spacer(Modifier.height(6.dp))
+            Soft("On the Wijesekara layout, ්‍ය is shift + ය and ්‍ර has its own key, typed after the letter.", size = 12)
+        }
         SectionLabel("Every key")
         Glass(Modifier.fillMaxWidth(), padding = 16.dp) {
             Singlish.guide().forEach { (keys, result) -> GuideRow(keys, result) }
