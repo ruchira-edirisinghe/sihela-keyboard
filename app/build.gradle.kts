@@ -26,8 +26,8 @@ android {
         // apps that target API 37+ (compat change FILTER_GENERIC_OTP), so raising this
         // would break SMS OTP detection.
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.6.2"
+        versionCode = 18
+        versionName = "1.6.3"
     }
 
     signingConfigs {

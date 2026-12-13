@@ -12,6 +12,13 @@ object WhatsNew {
 
     val ALL: List<Notes> = listOf(
         Notes(
+            "1.6.3",
+            listOf(
+                "Codes from SMS now fill the one-digit code boxes many banking apps use, not just the first box.",
+                "The emoji tab uses WhatsApp's groups and order: hearts in Symbols, clothes with people, sports in Activity.",
+            ),
+        ),
+        Notes(
             "1.6.2",
             listOf(
                 "Online writing tools are much faster: they use Gemini Flash-Lite first, which answers in about a second.",
