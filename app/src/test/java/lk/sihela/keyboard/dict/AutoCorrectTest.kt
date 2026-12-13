@@ -44,8 +44,13 @@ class AutoCorrectTest {
     }
 
     @Test fun learnedWordsAreNeverChanged() {
-        val user = UserWords(null).apply { learn("helo") }
+        val user = UserWords(null).apply { learn("helo"); learn("helo") }
         assertNull(ac(userEn = user).english("helo"))
+    }
+
+    @Test fun aWordTypedOnceIsStillCorrected() {
+        val user = UserWords(null).apply { learn("helo") }
+        assertEquals("hello", ac(userEn = user).english("helo"))
     }
 
     @Test fun sinhalaSoundsAlike() {

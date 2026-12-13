@@ -35,7 +35,7 @@ class Suggester(
             }
         }
         // Learned words that are not in the bundled list.
-        for ((word, n) in userSi.snapshot()) {
+        for ((word, n) in userSi.savedWords()) {
             if (sinhala.contains(word)) continue
             val wk = Fuzzy.ofSinhala(word)
             for (key in keys) {
@@ -93,7 +93,7 @@ class Suggester(
             scores[hit.word] = ln(hit.weight + 1.0) - 0.25 * extra + 2.0 * ln(1.0 + userEn.count(hit.word)) +
                 (if (hit.word in boost) 3.0 else 0.0)
         }
-        for ((word, n) in userEn.snapshot()) {
+        for ((word, n) in userEn.savedWords()) {
             if (!english.contains(word) && word.startsWith(lower) && word != lower) {
                 scores.merge(word, 12.0 + 2.0 * ln(1.0 + n), ::maxOf)
             }

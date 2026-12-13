@@ -13,7 +13,7 @@ import lk.sihela.keyboard.translit.Singlish
  * Sinhala: when the Singlish spelling isn't a known word but a common word sounds the same
  * (kohomada → කොහොමද).
  *
- * Words you have typed before (learned words) are never changed.
+ * Words you have saved (typed twice, see [UserWords.saved]) are never changed.
  */
 class AutoCorrect(
     private val sinhala: WordList,
@@ -29,7 +29,7 @@ class AutoCorrect(
         val lower = typed.lowercase()
         if (lower == "i") return "I"
         CONTRACTIONS[lower]?.let { return withCase(it, typed, allCaps) }
-        if (lower.length < 3 || userEn.count(lower) > 0) return null
+        if (lower.length < 3 || userEn.saved(lower)) return null
         val typedWeight = english.weightOf(lower)
         if (typedWeight >= 5000) return null
         var best: String? = null
@@ -50,7 +50,7 @@ class AutoCorrect(
     fun sinhala(latin: String): String? {
         if (latin.length < 3 || !latin.all { it.isLetter() }) return null
         val literal = Singlish.toSinhala(latin)
-        if (sinhala.contains(literal) || userSi.count(literal) > 0) return null
+        if (sinhala.contains(literal) || userSi.saved(literal)) return null
         // A common English word typed in Sinhala mode (ok, bus) is left alone.
         if (english.weightOf(latin.lowercase()) >= 50_000) return null
         var best: WordList.Hit? = null

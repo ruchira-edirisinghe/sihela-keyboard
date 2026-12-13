@@ -1084,10 +1084,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         updateSuggestions()
     }
 
-    private fun learn(word: String) {
+    private fun learn(word: String, times: Int = 1) {
         if (incognito || !prefs.learnWords) return
-        if (word.any { it in '඀'..'෿' }) userSi.learn(word)
-        else if (word.all { it.isLetter() || it == '\'' }) userEn.learn(word.lowercase())
+        if (word.any { it in '඀'..'෿' }) userSi.learn(word, times)
+        else if (word.all { it.isLetter() || it == '\'' }) userEn.learn(word.lowercase(), times)
     }
 
     /**
@@ -1136,7 +1136,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         ic.commitText(c.original + c.tail.dropLast(1), 1)
         ic.endBatchEdit()
         keptWords += c.original
-        learn(c.original)
+        // Put back on purpose: saved now, not after a second time.
+        learn(c.original, UserWords.SAVED)
         updateSuggestions()
         updateAutoShift()
         return true

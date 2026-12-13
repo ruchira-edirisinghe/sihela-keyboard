@@ -19,9 +19,20 @@ class UserWords(private val file: File?, private val maxLength: Int = 40) {
 
     @Synchronized fun count(word: String): Int = counts[word] ?: 0
 
-    @Synchronized fun learn(word: String) {
+    /**
+     * Saved: typed at least [SAVED] times (or added by hand). A word typed once is only counted:
+     * it isn't suggested, listed or kept from autocorrect until it is typed again, so a slip
+     * typed once is never learned. Words in the bundled dictionary don't need this.
+     */
+    @Synchronized fun saved(word: String): Boolean = (counts[word] ?: 0) >= SAVED
+
+    /** The saved words with their counts. */
+    @Synchronized fun savedWords(): Map<String, Int> = counts.filterValues { it >= SAVED }
+
+    /** [times] > 1 for a word the user clearly wants (put back after autocorrect). */
+    @Synchronized fun learn(word: String, times: Int = 1) {
         if (word.length < 2 || word.length > maxLength) return
-        counts[word] = (counts[word] ?: 0) + 1
+        counts[word] = (counts[word] ?: 0) + times
         dirty = true
         if (counts.size > 5000) {
             // Drop the rarest half so the file stays small.
@@ -29,6 +40,24 @@ class UserWords(private val file: File?, private val maxLength: Int = 40) {
             counts.clear()
             keep.forEach { counts[it.key] = it.value }
         }
+    }
+
+    /** Adds [word] by hand (saved straight away), or keeps its count if it is already saved. */
+    @Synchronized fun add(word: String): Boolean {
+        val w = word.trim()
+        if (w.length < 2 || w.length > maxLength || w.any { it.isWhitespace() }) return false
+        if ((counts[w] ?: 0) < SAVED) { counts[w] = SAVED; dirty = true }
+        return true
+    }
+
+    /** Renames [old] to [new], keeping the higher count. */
+    @Synchronized fun rename(old: String, new: String): Boolean {
+        val w = new.trim()
+        if (w.length < 2 || w.length > maxLength || w.any { it.isWhitespace() }) return false
+        val n = maxOf(counts.remove(old) ?: 0, counts[w] ?: 0, SAVED)
+        counts[w] = n
+        dirty = true
+        return true
     }
 
     @Synchronized fun forget(word: String) {
@@ -74,5 +103,10 @@ class UserWords(private val file: File?, private val maxLength: Int = 40) {
             tmp.renameTo(target) || run { target.delete(); tmp.renameTo(target) }
             dirty = false
         }
+    }
+
+    companion object {
+        /** How many times a word must be typed before it is saved. */
+        const val SAVED = 2
     }
 }
