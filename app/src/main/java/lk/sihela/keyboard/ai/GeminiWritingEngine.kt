@@ -33,12 +33,11 @@ fun interface GeminiHttp {
  * free requests, not six).
  *
  * [models] are tried in order: a model that is gone (404) or out of free requests (429) passes
- * the job to the next. [onModelWorked] hears which one answered, so it is tried first next time.
+ * the job to the next.
  */
 class GeminiWritingEngine(
     private val key: String,
     private val models: List<String>,
-    private val onModelWorked: (String) -> Unit = {},
     private val http: GeminiHttp = UrlConnectionHttp(),
     private val background: Executor = Executors.newSingleThreadExecutor(),
     private val post: (() -> Unit) -> Unit = { r -> Handler(Looper.getMainLooper()).post(r) },
@@ -69,9 +68,7 @@ class GeminiWritingEngine(
             if (gen != generation) throw AiProblem("Cancelled")
             val reply = http.send("${Gemini.BASE}/models/$model:generateContent", key, body)
             if (reply.code == 200) {
-                val out = Gemini.parse(task, reply.body)
-                onModelWorked(model)
-                return out
+                return Gemini.parse(task, reply.body)
             }
             val problem = Gemini.httpProblem(reply)
             last = problem
@@ -91,8 +88,11 @@ object Gemini {
     const val BASE = "https://generativelanguage.googleapis.com/v1beta"
     const val KEY_PAGE = "https://aistudio.google.com/apikey"
 
-    /** Tried when the key's own model list isn't known yet: Google's alias for its newest Flash model first. */
-    val DEFAULT_MODELS = listOf("gemini-flash-latest", "gemini-flash-lite-latest")
+    /**
+     * Tried when the key's own model list isn't known yet. Flash-Lite comes first: it answers in about
+     * a second and has more free requests a day, while full Flash can take from 5 s to over a minute.
+     */
+    val DEFAULT_MODELS = listOf("gemini-flash-lite-latest", "gemini-flash-latest")
 
     /** Longest text sent (characters), so one request stays within the free tier's limits. */
     const val MAX_CHARS = 8000
@@ -249,14 +249,19 @@ object Gemini {
         val usable = ids.filter { id -> id.startsWith("gemini") && "flash" in id && NOT_TEXT.none { it in id } }
         fun version(id: String) = Regex("""gemini-(\d+(?:\.\d+)?)""").find(id)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
         return usable.sortedWith(
-            compareBy<String>({ if (it == "gemini-flash-latest") 0 else 1 }, { if ("lite" in it) 1 else 0 }, { -version(it) }, { it })
+            // Flash-Lite first (fast), then full Flash; Google's "-latest" alias before numbered versions.
+            compareBy<String>({ if ("lite" in it) 0 else 1 }, { if (it.endsWith("-latest")) 0 else 1 }, { -version(it) }, { it })
         ).distinct()
     }
 
-    /** The order to try models in: the user's pick alone, or the one that last worked, then the key's list. */
-    fun candidates(chosen: String, lastWorked: String, known: List<String>): List<String> =
+    /**
+     * The order to try models in: the user's pick alone, or the key's list in [rankModels] order (re-ranked,
+     * as a saved list may come from an older version). The order stays fixed: a model that ran out of
+     * free requests for the day passes the job on, and is first again once Google resets it.
+     */
+    fun candidates(chosen: String, known: List<String>): List<String> =
         if (chosen.isNotEmpty()) listOf(chosen)
-        else (listOfNotNull(lastWorked.takeIf { it.isNotEmpty() }) + known + DEFAULT_MODELS).distinct().take(4)
+        else (rankModels(known) + DEFAULT_MODELS).distinct().take(4)
 }
 
 /** HTTPS only, with timeouts: a request never waits for ever. */

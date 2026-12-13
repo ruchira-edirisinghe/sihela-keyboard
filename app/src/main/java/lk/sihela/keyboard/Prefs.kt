@@ -288,10 +288,6 @@ class Prefs(context: Context) {
     var geminiModels: List<String>
         get() = (sp.getString("gemini_models", "") ?: "").split(',').filter { it.isNotBlank() }
         set(v) = sp.edit { putString("gemini_models", v.joinToString(",")) }
-    /** The model that last answered, tried first next time. */
-    var geminiLastModel: String
-        get() = sp.getString("gemini_last_model", "") ?: ""
-        set(v) = sp.edit { putString("gemini_last_model", v) }
 
     /** Text shortcuts (@addr → the whole address), as JSON (see [lk.sihela.keyboard.dict.Shortcuts]). */
     var textShortcuts: String

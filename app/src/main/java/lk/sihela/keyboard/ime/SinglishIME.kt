@@ -1739,8 +1739,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             onlineWriting?.cancel()
             onlineExecutorStarted = true
             val engine = GeminiWritingEngine(
-                key, Gemini.candidates(prefs.geminiModel, prefs.geminiLastModel, prefs.geminiModels),
-                onModelWorked = { prefs.geminiLastModel = it }, background = onlineExecutor,
+                key, Gemini.candidates(prefs.geminiModel, prefs.geminiModels), background = onlineExecutor,
             )
             onlineWriting = engine
             engine.run(task, t.text.trim(), onProgress = {}, onDone = { r ->

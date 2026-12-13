@@ -200,7 +200,6 @@ fun WritingToolsScreen(prefs: Prefs, onBack: () -> Unit, preview: AiAvailability
                         online = false
                         prefs.aiOnline = false
                         prefs.geminiModels = emptyList()
-                        prefs.geminiLastModel = ""
                         models = emptyList()
                         check = true to "Key removed. The writing tools use the on-device AI."
                     }
@@ -212,11 +211,11 @@ fun WritingToolsScreen(prefs: Prefs, onBack: () -> Unit, preview: AiAvailability
                 Rule()
                 Title("Model", size = 15)
                 Spacer(Modifier.height(4.dp))
-                ModelRow("Automatic (recommended)", "Picks the best model your key can use, and another if one runs out of free requests", model.isEmpty()) {
+                ModelRow("Automatic (recommended)", "Uses the fastest model your key has, and another if one runs out of free requests", model.isEmpty()) {
                     model = ""; prefs.geminiModel = ""
                 }
                 models.take(6).forEach { id ->
-                    ModelRow(id, if ("lite" in id) "Faster, more free requests a day" else "Better writing", model == id) {
+                    ModelRow(id, if ("lite" in id) "Fast, more free requests a day" else "Fuller writing, can take a minute", model == id) {
                         model = id; prefs.geminiModel = id
                     }
                 }

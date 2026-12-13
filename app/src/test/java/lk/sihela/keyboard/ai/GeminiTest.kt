@@ -75,7 +75,6 @@ class GeminiTest {
     }
 
     @Test fun goneOrOutOfQuotaModelsPassToTheNext() {
-        val worked = ArrayList<String>()
         val replies = arrayOf(
             error(404, "NOT_FOUND", "models/old is not found"),
             error(429, "RESOURCE_EXHAUSTED", "Quota exceeded"),
@@ -84,12 +83,12 @@ class GeminiTest {
         var i = 0
         val urls = ArrayList<String>()
         var result: Result<AiOutput>? = null
-        GeminiWritingEngine("k".repeat(39), listOf("old", "busy", "good"), onModelWorked = { worked += it },
+        GeminiWritingEngine("k".repeat(39), listOf("old", "busy", "good"),
             http = { url, _, _ -> urls += url; replies[i++] }, background = { it.run() }, post = { it() })
             .run(AiTask.Proofread, "fine", {}) { result = it }
         assertEquals(3, urls.size)
         assertEquals("Fine.", result!!.getOrThrow().options.single().second)
-        assertEquals(listOf("good"), worked)
+        assertEquals("${Gemini.BASE}/models/good:generateContent", urls.last())
     }
 
     @Test fun errorsReadAsPlainMessages() {
@@ -146,9 +145,11 @@ class GeminiTest {
             listOf("gemini-3.5-flash-lite", "gemini-embedding-001", "gemini-3.8-flash", "gemini-3.1-flash-image", "gemini-3.6-flash",
                 "gemini-flash-latest", "gemini-3.1-pro-preview", "gemini-3.8-flash-tts", "gemini-3.1-flash-lite")
         )
-        assertEquals(listOf("gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"), ranked)
-        assertEquals(listOf("mine"), Gemini.candidates("mine", "x", listOf("y")))
-        assertEquals(listOf("x", "y", "gemini-flash-latest", "gemini-flash-lite-latest"), Gemini.candidates("", "x", listOf("y")))
+        assertEquals(listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash"), ranked)
+        assertEquals(listOf("mine"), Gemini.candidates("mine", listOf("gemini-3.8-flash")))
+        // A list saved by 1.6.1 (full Flash first) is re-ranked: Flash-Lite goes first.
+        assertEquals(listOf("gemini-flash-lite-latest", "gemini-flash-latest"), Gemini.candidates("", listOf("gemini-flash-latest", "gemini-flash-lite-latest")))
+        assertEquals(listOf("gemini-flash-lite-latest", "gemini-flash-latest"), Gemini.candidates("", emptyList()))
     }
 
     @Test fun listModelsReadsTheKeysModels() {
