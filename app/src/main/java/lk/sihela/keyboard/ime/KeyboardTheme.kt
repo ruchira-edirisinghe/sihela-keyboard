@@ -343,10 +343,36 @@ class KeyboardStyle(
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
             var sample = 1
             while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
-            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
                 ?: return false
-            File(context.filesDir, PHOTO_FILE).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+            // Camera photos keep their rotation in EXIF, which decoding ignores: turn them upright.
+            val bmp = upright(decoded, bytes)
+            // Written next to the photo first, so a failed save never leaves half a picture.
+            val target = File(context.filesDir, PHOTO_FILE)
+            val tmp = File(context.filesDir, "$PHOTO_FILE.tmp")
+            tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+            if (!tmp.renameTo(target)) { target.delete(); if (!tmp.renameTo(target)) return false }
             return true
+        }
+
+        /** [bmp] turned and mirrored as the EXIF orientation in [bytes] says. */
+        internal fun upright(bmp: Bitmap, bytes: ByteArray): Bitmap {
+            val orientation = runCatching {
+                android.media.ExifInterface(java.io.ByteArrayInputStream(bytes))
+                    .getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)
+            }.getOrDefault(android.media.ExifInterface.ORIENTATION_NORMAL)
+            val m = android.graphics.Matrix()
+            when (orientation) {
+                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> m.postRotate(90f)
+                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> m.postRotate(180f)
+                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> m.postRotate(270f)
+                android.media.ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> m.postScale(-1f, 1f)
+                android.media.ExifInterface.ORIENTATION_FLIP_VERTICAL -> m.postScale(1f, -1f)
+                android.media.ExifInterface.ORIENTATION_TRANSPOSE -> { m.postRotate(90f); m.postScale(-1f, 1f) }
+                android.media.ExifInterface.ORIENTATION_TRANSVERSE -> { m.postRotate(270f); m.postScale(-1f, 1f) }
+                else -> return bmp
+            }
+            return runCatching { Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true) }.getOrDefault(bmp)
         }
     }
 }
