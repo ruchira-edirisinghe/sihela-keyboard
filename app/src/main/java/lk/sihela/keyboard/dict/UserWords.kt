@@ -31,8 +31,8 @@ class UserWords(private val file: File?, private val maxLength: Int = 40) {
 
     /** [times] > 1 for a word the user clearly wants (put back after autocorrect). */
     @Synchronized fun learn(word: String, times: Int = 1) {
-        if (word.length < 2 || word.length > maxLength) return
-        counts[word] = (counts[word] ?: 0) + times
+        if (word.length < 2 || word.length > maxLength || !storable(word)) return
+        counts[word] = ((counts[word] ?: 0).toLong() + times).coerceAtMost(MAX_COUNT.toLong()).toInt()
         dirty = true
         if (counts.size > 5000) {
             // Drop the rarest half so the file stays small.
@@ -81,8 +81,11 @@ class UserWords(private val file: File?, private val maxLength: Int = 40) {
 
     /** Adds words from a backup: each keeps the higher of the two counts. */
     @Synchronized fun mergeFrom(other: Map<String, Int>) {
-        for ((w, c) in other) {
-            if (w.isBlank() || w.length > maxLength || c <= 0) continue
+        for ((w, raw) in other) {
+            // A backup is a file anyone can edit: a tab or line break would break the word file's
+            // lines, and a huge count would overflow on the next learn().
+            if (w.isBlank() || w.length > maxLength || raw <= 0 || !storable(w)) continue
+            val c = raw.coerceAtMost(MAX_COUNT)
             if (c > (counts[w] ?: 0)) { counts[w] = c; dirty = true }
         }
         if (counts.size > 5000) {
@@ -108,5 +111,10 @@ class UserWords(private val file: File?, private val maxLength: Int = 40) {
     companion object {
         /** How many times a word must be typed before it is saved. */
         const val SAVED = 2
+        /** Counts stop here: plenty to rank words, far from overflowing. */
+        const val MAX_COUNT = 1_000_000
+
+        /** No tabs, line breaks or other control characters: the file is one "word<TAB>count" per line. */
+        internal fun storable(word: String): Boolean = word.none { it.isISOControl() || it == '\u2028' || it == '\u2029' }
     }
 }

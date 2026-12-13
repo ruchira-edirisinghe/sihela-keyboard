@@ -52,4 +52,20 @@ class UserWordsTest {
         u.forget("bro")
         assertFalse(u.saved("bro"))
     }
+
+    @Test fun backupsCantPlantBrokenWords() {
+        val dir = createTempDir()
+        val file = java.io.File(dir, "w.tsv")
+        val u = UserWords(file)
+        u.mergeFrom(mapOf("a\tb" to 3, "line\nbreak" to 3, "ok" to Int.MAX_VALUE))
+        assertEquals(0, u.count("a\tb"))
+        assertEquals(0, u.count("line\nbreak"))
+        assertEquals(UserWords.MAX_COUNT, u.count("ok"))
+        u.learn("ok")
+        assertEquals(UserWords.MAX_COUNT, u.count("ok")) // no overflow
+        u.save()
+        assertEquals(listOf("ok\t${UserWords.MAX_COUNT}"), file.readLines())
+        assertEquals(UserWords.MAX_COUNT, UserWords(file).count("ok"))
+        dir.deleteRecursively()
+    }
 }

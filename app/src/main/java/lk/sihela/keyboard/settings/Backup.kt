@@ -182,7 +182,7 @@ object Backup {
             val map = HashMap<String, Int>()
             for (w in o.keys()) {
                 val c = o.optInt(w, 0)
-                if (c > 0 && w.length <= 80) map[w] = c
+                if (c > 0 && w.length <= 80 && UserWords.storable(w)) map[w] = c
             }
             store.mergeFrom(map)
             store.save()
