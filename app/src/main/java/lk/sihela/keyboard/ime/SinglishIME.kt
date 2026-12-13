@@ -829,7 +829,12 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
      * Android 11+: asks the autofill service (Proton Pass, Bitwarden ...) for its logins as chips
      * in our top bar, styled like our own chips. The service draws them in its own process and a
      * tap fills the field through Android: the keyboard never sees the vault or the password.
+     *
+     * RestrictedApi: setBackground/setPadding/setLayoutMargin are declared on a library-private
+     * base class but are public on the style builders (ViewStyle, TextViewStyle ...) that apps
+     * use; AOSP's own inline-autofill keyboard sample calls them the same way. Lint can't tell.
      */
+    @android.annotation.SuppressLint("RestrictedApi")
     @androidx.annotation.RequiresApi(30)
     override fun onCreateInlineSuggestionsRequest(uiExtras: android.os.Bundle): android.view.inputmethod.InlineSuggestionsRequest? {
         if (!prefs.passwordSuggestions) return null
