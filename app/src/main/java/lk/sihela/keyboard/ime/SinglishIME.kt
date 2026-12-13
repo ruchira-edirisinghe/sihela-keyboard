@@ -471,16 +471,16 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         applyFloating()
     }
 
-    /** Toolbar buttons shown when nothing is being typed. */
+    /** Toolbar buttons shown when nothing is being typed: those turned on in Settings › Top bar. */
     private fun toolbarTools(): List<HeaderBar.Tool> = listOfNotNull(
-        HeaderBar.Tool(Icon.EMOJI, "Emoji", pinned = true) { togglePanel(Icon.EMOJI) },
+        if (prefs.barTool("emoji")) HeaderBar.Tool(Icon.EMOJI, "Emoji", pinned = true) { togglePanel(Icon.EMOJI) } else null,
         // Writing tools: only when turned on, never on the lock screen or in password fields.
-        if (prefs.aiTools && !locked && !password) HeaderBar.Tool(Icon.SPARKLE, "Writing tools") { togglePanel(Icon.SPARKLE) } else null,
-        if (prefs.voiceTyping && !locked && !password) HeaderBar.Tool(Icon.MIC, "Voice typing") { togglePanel(Icon.MIC) } else null,
-        if (!locked && !password) HeaderBar.Tool(Icon.GLOBE, "Convert Singlish and Sinhala") { togglePanel(Icon.GLOBE) } else null,
-        HeaderBar.Tool(Icon.EDIT, "Text editing") { togglePanel(Icon.EDIT) },
-        if (locked) null else HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) },
-        if (locked) null else HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
+        if (prefs.aiTools && prefs.barTool("ai") && !locked && !password) HeaderBar.Tool(Icon.SPARKLE, "Writing tools") { togglePanel(Icon.SPARKLE) } else null,
+        if (prefs.voiceTyping && prefs.barTool("voice") && !locked && !password) HeaderBar.Tool(Icon.MIC, "Voice typing") { togglePanel(Icon.MIC) } else null,
+        if (prefs.barTool("convert") && !locked && !password) HeaderBar.Tool(Icon.GLOBE, "Convert Singlish and Sinhala") { togglePanel(Icon.GLOBE) } else null,
+        if (prefs.barTool("edit")) HeaderBar.Tool(Icon.EDIT, "Text editing") { togglePanel(Icon.EDIT) } else null,
+        if (prefs.barTool("clipboard") && !locked) HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) } else null,
+        if (prefs.barTool("settings") && !locked) HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() } else null,
     )
 
     private fun phoneLocked(): Boolean =
@@ -1912,7 +1912,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
         val clip = recentClip
         val clipIsTheOtp = otp != null && clip != null && OtpExtractor.bareCode(clip) == otp.code
-        if (clip != null && !clipIsTheOtp && buffer.isEmpty() && SystemClock.uptimeMillis() - recentClipAt < PASTE_CHIP_MS) {
+        if (clip != null && prefs.pasteChip && !clipIsTheOtp && buffer.isEmpty() && SystemClock.uptimeMillis() - recentClipAt < PASTE_CHIP_MS) {
             chips += HeaderBar.Chip(
                 text = clip.replace('\n', ' ').take(28),
                 icon = Icon.CLIPBOARD,

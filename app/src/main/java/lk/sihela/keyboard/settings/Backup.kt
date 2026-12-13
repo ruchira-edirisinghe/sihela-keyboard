@@ -57,7 +57,7 @@ object Backup {
         listOf(
             "onboarding_done", "otp_setup_skipped", "auto_update_check", "update_notifications", "sinhala_default", "per_app_lang", "hints",
             "number_row", "split_layout", "suggestions", "learn_words", "auto_caps", "double_space", "prediction", "autocorrect", "sinhala_spelling", "emoji_suggestions", "password_suggestions",
-            "delete_swipe", "voice_typing", "swipe_typing", "smart_punctuation", "vibrate", "sound", "preview",
+            "paste_chip", "delete_swipe", "voice_typing", "swipe_typing", "smart_punctuation", "vibrate", "sound", "preview",
             "key_shadows", "key_outline", "switch_right", "bold_labels", "ai_tools", "clip_history", "otp_sms", "otp_notif", "otp_clip", "otp_cleanup",
         ).forEach { put(it, "b") }
         listOf("vibration_strength", "long_press_ms", "accent", "one_handed", "key_color", "clip_retention_h").forEach { put(it, "i") }
@@ -73,6 +73,7 @@ object Backup {
         key in SKIP -> null
         key.startsWith("lang_") && key.length in 6..160 -> "b"
         key.startsWith("tone_") && key.length in 6..40 -> "s"
+        key.startsWith("bar_") && key.removePrefix("bar_") in lk.sihela.keyboard.BAR_TOOLS -> "b"
         else -> KINDS[key]
     }
 

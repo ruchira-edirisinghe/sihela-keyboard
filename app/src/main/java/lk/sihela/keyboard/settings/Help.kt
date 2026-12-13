@@ -188,9 +188,17 @@ private val OTHER = listOf(
     ),
     Faq(
         "Can I move the EN | සිං switch to the right?",
-        "Yes. In Themes and keys, under Top bar, choose Right. The switch then sits next to the hide arrow, and " +
+        "Yes. In Top bar, under Language switch, choose Right. The switch then sits next to the hide arrow, and " +
             "emoji moves to the left end of the bar.",
-        "Open Themes and keys", Screens.CUSTOMIZE,
+        "Open Top bar", Screens.TOP_BAR,
+    ),
+    Faq(
+        "How do I choose the top bar buttons?",
+        "Open Top bar and turn each button on or off: emoji, writing tools, voice typing, the Singlish ⇄ සිංහල " +
+            "converter, text editing, clipboard and settings. The converter and text editing are off at first. You can " +
+            "also hide the paste chip, emoji suggestions and password manager suggestions there. Fewer buttons leave " +
+            "more room for word suggestions.",
+        "Open Top bar", Screens.TOP_BAR,
     ),
     Faq(
         "Can I get Samsung or Apple emoji?",

@@ -55,6 +55,8 @@ fun KeyboardPreview(
     numberRow: Boolean = false,
     showHints: Boolean = true,
     wijesekara: Boolean = false,
+    /** The top bar buttons to show; null for a typical set. */
+    tools: List<Icon>? = null,
 ) {
     val rowDp = KeyboardView.ROW_HEIGHT_DP * heightScale
     val rows = if (numberRow) 4 + Layouts.NUMBER_ROW_HEIGHT else 4f
@@ -92,11 +94,7 @@ fun KeyboardPreview(
             header.sinhalaFont = style.sinhalaFont
             header.setLanguage(true)
             header.setTools(
-                listOf(
-                    HeaderBar.Tool(Icon.EMOJI, "Emoji", pinned = true) {},
-                    HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") {},
-                    HeaderBar.Tool(Icon.SETTINGS, "Settings") {},
-                )
+                (tools ?: listOf(Icon.EMOJI, Icon.CLIPBOARD, Icon.SETTINGS)).map { HeaderBar.Tool(it, it.name, pinned = it == Icon.EMOJI) {} }
             )
             header.setLeading(if (showOtp) listOf(HeaderBar.Chip("482913 · SMS", Icon.KEY, true, "Sample code", {}, shortText = "482913")) else emptyList())
             if (shownNumberRow[0] != numberRow || shownNumberRow[1] != wijesekara) {

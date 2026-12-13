@@ -276,14 +276,6 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             }
         }
 
-        // ------------------------------------------------------------ top bar
-        SectionLabel("Top bar")
-        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            Soft("Where the EN | සිං switch sits. On the right it is next to the hide arrow, and emoji moves to the left.", size = 13)
-            Spacer(Modifier.height(10.dp))
-            Segmented(listOf(false to "Left", true to "Right"), switchRight) { switchRight = it; prefs.switchRight = it }
-        }
-
         // ------------------------------------------------------------ glass
         SectionLabel("Glass and transparency")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {

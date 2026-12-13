@@ -7,6 +7,10 @@ import lk.sihela.keyboard.ime.KeyboardStyle
 import lk.sihela.keyboard.ime.KeyboardView
 
 /** All user settings, shared by the keyboard service and the settings app. */
+/** Top bar buttons a user can show or hide, by id. */
+val BAR_TOOLS = listOf("emoji", "ai", "voice", "convert", "edit", "clipboard", "settings")
+private val BAR_HIDDEN_BY_DEFAULT = setOf("convert", "edit")
+
 class Prefs(context: Context) {
     val sp: SharedPreferences = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -319,6 +323,17 @@ class Prefs(context: Context) {
         val list = (listOf(e) + recentEmoji().filter { it != e }).take(32)
         sp.edit { putString("recent_emoji", list.joinToString("\u0001")) }
     }
+
+    /**
+     * Top bar buttons: whether button [id] (see [BAR_TOOLS]) shows. The converter and the
+     * editing panel are hidden until the user turns them on.
+     */
+    fun barTool(id: String): Boolean = sp.getBoolean("bar_$id", id !in BAR_HIDDEN_BY_DEFAULT)
+    fun setBarTool(id: String, on: Boolean) = sp.edit { putBoolean("bar_$id", on) }
+    /** A just-copied text offered as a one-tap paste chip in the top bar. */
+    var pasteChip: Boolean
+        get() = sp.getBoolean("paste_chip", true)
+        set(v) = sp.edit { putBoolean("paste_chip", v) }
 
     fun clearRecentEmoji() = sp.edit { remove("recent_emoji") }
 
