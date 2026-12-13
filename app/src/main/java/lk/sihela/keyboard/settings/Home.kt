@@ -116,6 +116,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
             NavRow(Icon.KEY, "OTP codes", "Codes from SMS, WhatsApp and email above the keys") { open(Screens.OTP) }
             NavRow(Icon.CLIPBOARD, "Clipboard", "Copied text history and pins") { open(Screens.CLIPBOARD) }
             NavRow(Icon.SPARKLE, "Writing tools", if (prefs.aiTools) "On · rewrite, proofread, summarise" else "Rewrite, proofread and summarise with on-device AI") { open(Screens.WRITING) }
+            NavRow(Icon.GLOBE, "Singlish ⇄ සිංහල", "Convert a message, paste or share it in") { open(Screens.CONVERT) }
             NavRow(Icon.BOOK, "Singlish guide", "Which keys make which letters") { open(Screens.GUIDE) }
         }
         SectionLabel("Help and app")

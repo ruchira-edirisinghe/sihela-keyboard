@@ -60,6 +60,27 @@
             </intent-filter>
         </activity>
 
+        <!-- Converts text between Singlish and Sinhala: "Convert" in any app's text-selection menu,
+             or සිhela in the Share sheet. -->
+        <activity
+            android:name=".settings.ConvertActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/convert_label"
+            android:taskAffinity="lk.sihela.keyboard.convert"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter android:label="@string/convert_label">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter android:label="@string/convert_share_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- Runs a writing-tools job while on screen: Android's on-device AI only answers the app
              that is on screen, which a keyboard never is. Its own task, so closing it returns
              to the app being typed in. -->

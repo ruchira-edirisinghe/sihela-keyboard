@@ -43,7 +43,8 @@ object Screens {
     const val WRITING = "writing"
     const val BACKUP = "backup"
     const val MY_WORDS = "my_words"
-    val ALL = setOf(ONBOARDING, HOME, SETUP, CUSTOMIZE, OTP, TYPING, CLIPBOARD, GUIDE, HELP, UPDATES, WRITING, BACKUP, MY_WORDS)
+    const val CONVERT = "convert"
+    val ALL = setOf(ONBOARDING, HOME, SETUP, CUSTOMIZE, OTP, TYPING, CLIPBOARD, GUIDE, HELP, UPDATES, WRITING, BACKUP, MY_WORDS, CONVERT)
 }
 
 /** Onboarding, setup, customisation and settings for the keyboard. */
@@ -150,6 +151,7 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
             Screens.WRITING -> WritingToolsScreen(prefs, back)
             Screens.BACKUP -> BackupScreen(back)
             Screens.MY_WORDS -> MyWordsScreen(back)
+            Screens.CONVERT -> ConvertScreen(onBack = back)
             Screens.GUIDE -> GuideScreen(back)
             Screens.HELP -> HelpScreen(back, open)
             Screens.UPDATES -> UpdatesScreen(prefs, tick, back)

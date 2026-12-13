@@ -4,4 +4,6 @@
     <string name="ime_name">සිhela</string>
     <string name="otp_listener_label">සිhela OTP codes</string>
     <string name="subtype_label">Sinhala (Singlish) &amp; English</string>
+    <string name="convert_label">Convert (සිhela)</string>
+    <string name="convert_share_label">Convert with සිhela</string>
 </resources>
