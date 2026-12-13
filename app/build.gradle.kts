@@ -61,12 +61,13 @@ android {
     testOptions {
         // The render tests draw real views and read the bundled assets.
         unitTests.isIncludeAndroidResources = true
-        // Robolectric's native graphics has no Windows ARM64 build: run the render tests
-        // with an x64 JDK (JAVA_HOME) to get the PNGs; on an ARM64 JDK they are skipped.
+        // Robolectric's native runtime has no Windows ARM64 build: run the render tests (and the
+        // other Robolectric tests, *RoboTest) with an x64 JDK (JAVA_HOME); on an ARM64 JDK they are skipped.
         unitTests.all { test ->
             val os = System.getProperty("os.name").orEmpty()
             if (os.startsWith("Windows") && System.getProperty("os.arch") == "aarch64") {
                 test.exclude("**/*RenderTest*")
+                test.exclude("**/*RoboTest*")
             }
         }
     }

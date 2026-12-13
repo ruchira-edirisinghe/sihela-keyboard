@@ -114,6 +114,16 @@ private val CODES = listOf(
 
 private val OTHER = listOf(
     Faq(
+        "How do I get Proton Pass (or another password manager) logins above the keys?",
+        "On Android 11 or newer, set the password manager as Android's autofill service: Settings › Passwords & " +
+            "accounts (on some phones Passwords, passkeys and autofill) › Autofill service › Proton Pass. Then turn " +
+            "on its inline or keyboard suggestions option in the password manager's own settings. On a login screen " +
+            "its logins show as chips in the keyboard's top bar; tap one to fill the username and password. The " +
+            "password manager draws the chips and Android fills the field, so සිhela never sees your passwords. " +
+            "Turn it off with Password manager suggestions in Typing; the password manager then shows its own drop-down.",
+        "Open Typing", Screens.TYPING,
+    ),
+    Faq(
         "How do I change how the keyboard looks?",
         "Open Themes and keys here. From the keyboard, tap the gear button in its top bar to open the app, then tap " +
             "Themes and keys. You can pick a theme for light " +

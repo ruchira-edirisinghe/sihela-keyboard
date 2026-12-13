@@ -50,7 +50,7 @@ object Backup {
     private val KINDS: Map<String, String> = buildMap {
         listOf(
             "onboarding_done", "otp_setup_skipped", "auto_update_check", "sinhala_default", "per_app_lang", "hints",
-            "number_row", "suggestions", "learn_words", "auto_caps", "double_space", "prediction", "autocorrect", "sinhala_spelling", "emoji_suggestions",
+            "number_row", "suggestions", "learn_words", "auto_caps", "double_space", "prediction", "autocorrect", "sinhala_spelling", "emoji_suggestions", "password_suggestions",
             "delete_swipe", "voice_typing", "swipe_typing", "smart_punctuation", "vibrate", "sound", "preview",
             "key_shadows", "key_outline", "switch_right", "bold_labels", "ai_tools", "clip_history", "otp_sms", "otp_notif", "otp_clip", "otp_cleanup",
         ).forEach { put(it, "b") }
@@ -80,6 +80,14 @@ object Backup {
     )
 
     fun write(ctx: Context, uri: Uri): Counts {
+        val (root, counts) = toJson(ctx)
+        val out = ctx.contentResolver.openOutputStream(uri, "wt") ?: error("Couldn't open the file")
+        out.use { it.write(root.toString().toByteArray(Charsets.UTF_8)) }
+        return counts
+    }
+
+    /** The backup: settings a backup may carry, and the learned words. */
+    internal fun toJson(ctx: Context): Pair<JSONObject, Counts> {
         val root = JSONObject()
         root.put("app", APP)
         root.put("version", 1)
@@ -110,9 +118,7 @@ object Backup {
             root.put(name, o)
             if (name.startsWith("words")) words += o.length() else pairs += o.length()
         }
-        val out = ctx.contentResolver.openOutputStream(uri, "wt") ?: error("Couldn't open the file")
-        out.use { it.write(root.toString().toByteArray(Charsets.UTF_8)) }
-        return Counts(n, words, pairs)
+        return root to Counts(n, words, pairs)
     }
 
     /** Reads a backup; throws with a message for the user if it isn't one. */

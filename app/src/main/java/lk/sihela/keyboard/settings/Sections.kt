@@ -252,6 +252,15 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
             Rule()
             TextLink("Forget learned words") { confirmForget = true }
         }
+        SectionLabel("Passwords")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            ToggleRow(
+                "Password manager suggestions",
+                "Show your password manager's logins (e.g. Proton Pass) in the top bar. සිhela never sees your passwords. " +
+                    "Needs Android 11 or newer and the password manager set as the autofill service.",
+                prefs.passwordSuggestions,
+            ) { prefs.passwordSuggestions = it }
+        }
         SectionLabel("Voice typing")
         var voiceOn by remember { mutableStateOf(prefs.voiceTyping) }
         var micAllowed by remember { mutableStateOf(ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
