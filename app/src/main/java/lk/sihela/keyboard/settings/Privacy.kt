@@ -129,7 +129,7 @@ fun PrivacyScreen(prefs: Prefs, onBack: () -> Unit) {
                 Icon.SPARKLE, "Writing tools",
                 (if (prefs.aiTools) "On" else "Off") + ". The AI runs on the phone (Gemini Nano). Your text isn't sent anywhere.",
             )
-            Point(Icon.SAVE, "Backups", "Only when you make one, saved where you choose.")
+            Point(Icon.SAVE, "Backups", "Only when you make one, saved where you choose. You can lock it with a passphrase.")
         }
         Soft("Full details are in the privacy policy on GitHub.", size = 12)
     }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,12 +22,17 @@ import lk.sihela.keyboard.Shared
 import lk.sihela.keyboard.dict.UserWords
 import lk.sihela.keyboard.otp.OtpNotificationListener
 import lk.sihela.keyboard.settings.ui.ConfirmDialog
+import lk.sihela.keyboard.settings.ui.TextInputDialog
+import lk.sihela.keyboard.settings.ui.ToggleRow
 import lk.sihela.keyboard.settings.ui.Glass
 import lk.sihela.keyboard.settings.ui.PillButton
 import lk.sihela.keyboard.settings.ui.ScreenFrame
 import lk.sihela.keyboard.settings.ui.SectionLabel
 import lk.sihela.keyboard.settings.ui.Soft
 import lk.sihela.keyboard.settings.ui.Title
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -79,10 +85,12 @@ object Backup {
         "pairs_si" to Shared.pairsSinhala(ctx), "pairs_en" to Shared.pairsEnglish(ctx),
     )
 
-    fun write(ctx: Context, uri: Uri): Counts {
+    /** Saves the backup to [uri], locked with [passphrase] if there is one. */
+    fun write(ctx: Context, uri: Uri, passphrase: String? = null): Counts {
         val (root, counts) = toJson(ctx)
+        val file = if (passphrase.isNullOrEmpty()) root else BackupCrypto.lock(APP, root, passphrase)
         val out = ctx.contentResolver.openOutputStream(uri, "wt") ?: error("Couldn't open the file")
-        out.use { it.write(root.toString().toByteArray(Charsets.UTF_8)) }
+        out.use { it.write(file.toString().toByteArray(Charsets.UTF_8)) }
         return counts
     }
 
@@ -121,7 +129,10 @@ object Backup {
         return root to Counts(n, words, pairs)
     }
 
-    /** Reads a backup; throws with a message for the user if it isn't one. */
+    /**
+     * Reads a backup; throws with a message for the user if it isn't one. A locked backup comes
+     * back still locked ([BackupCrypto.isLocked]): open it with [BackupCrypto.unlock].
+     */
     fun read(ctx: Context, uri: Uri): JSONObject {
         val bytes = ctx.contentResolver.openInputStream(uri)?.use { input ->
             val buf = java.io.ByteArrayOutputStream()
@@ -184,19 +195,73 @@ object Backup {
 @Composable
 fun BackupScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<JSONObject?>(null) }
     var last by remember { mutableStateOf<String?>(null) }
+    var lock by remember { mutableStateOf(true) }
+    var askNew by remember { mutableStateOf(false) }
+    // The passphrase for the file being saved, held only until the file picker returns.
+    var newPass by remember { mutableStateOf<String?>(null) }
+    var locked by remember { mutableStateOf<JSONObject?>(null) }
+    var working by remember { mutableStateOf(false) }
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val pass = newPass
+        newPass = null
         if (uri == null) return@rememberLauncherForActivityResult
-        runCatching { Backup.write(ctx, uri) }
-            .onSuccess { c -> last = "Saved ${c.settings} settings and ${c.words} learned words."; Toast.makeText(ctx, "Backup saved", Toast.LENGTH_SHORT).show() }
-            .onFailure { Toast.makeText(ctx, it.message ?: "Couldn't save the backup", Toast.LENGTH_LONG).show() }
+        working = true
+        scope.launch {
+            // Making the key from the passphrase takes a moment on purpose: off the main thread.
+            val r = withContext(Dispatchers.Default) { runCatching { Backup.write(ctx, uri, pass) } }
+            working = false
+            r.onSuccess { c ->
+                last = "Saved ${c.settings} settings and ${c.words} learned words" + if (pass != null) ", locked with your passphrase." else "."
+                Toast.makeText(ctx, "Backup saved", Toast.LENGTH_SHORT).show()
+            }.onFailure { Toast.makeText(ctx, it.message ?: "Couldn't save the backup", Toast.LENGTH_LONG).show() }
+        }
     }
     val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching { Backup.read(ctx, uri) }
-            .onSuccess { pending = it }
+            .onSuccess { if (BackupCrypto.isLocked(it)) locked = it else pending = it }
             .onFailure { Toast.makeText(ctx, it.message ?: "Couldn't read that file", Toast.LENGTH_LONG).show() }
+    }
+    if (askNew) {
+        TextInputDialog(
+            "Lock the backup", "Passphrase", confirm = "Continue",
+            note = "You'll need this passphrase to restore the backup. It can't be recovered if you forget it.",
+            label2 = "Type it again", password = true,
+            check = { a, b ->
+                when {
+                    a.isEmpty() -> ""
+                    a.length < 6 -> "At least 6 characters"
+                    b.isEmpty() -> ""
+                    a != b -> "The two don't match"
+                    else -> null
+                }
+            },
+            onConfirm = { a, _ -> newPass = a; saver.launch(Backup.fileName()) },
+            onDismiss = { askNew = false },
+        )
+    }
+    locked?.let { file ->
+        TextInputDialog(
+            "Locked backup", "Passphrase", confirm = "Open",
+            note = "This backup is locked. Type the passphrase it was saved with.",
+            password = true,
+            onConfirm = { a, _ ->
+                working = true
+                scope.launch {
+                    val r = withContext(Dispatchers.Default) { runCatching { BackupCrypto.unlock(file, a) } }
+                    working = false
+                    r.onSuccess { pending = it }.onFailure {
+                        Toast.makeText(ctx, it.message ?: "Couldn't open the backup", Toast.LENGTH_LONG).show()
+                        // A mistyped passphrase: ask again rather than making them pick the file again.
+                        if (it is BackupCrypto.WrongPassphrase) locked = file
+                    }
+                }
+            },
+            onDismiss = { locked = null },
+        )
     }
     pending?.let { root ->
         ConfirmDialog(
@@ -218,15 +283,23 @@ fun BackupScreen(onBack: () -> Unit) {
     ) {
         Glass(Modifier.fillMaxWidth(), padding = 16.dp) {
             Title("Save a backup", size = 16)
-            Soft("Choose where to save it: Downloads, Google Drive or anywhere else. The file holds your settings, learned words and word pairs. It doesn't hold your clipboard, codes or keyboard photo.", size = 13)
-            Spacer(Modifier.height(12.dp))
-            PillButton("Save backup file", Modifier.fillMaxWidth()) { saver.launch(Backup.fileName()) }
+            Soft("Choose where to save it: Downloads, Google Drive or anywhere else. The file holds your settings, learned words, word pairs and text shortcuts. It doesn't hold your clipboard, codes or keyboard photo.", size = 13)
+            Spacer(Modifier.height(4.dp))
+            ToggleRow(
+                "Lock with a passphrase",
+                "Without it, anyone with the file can read the words you've typed",
+                initial = lock,
+            ) { lock = it }
+            Spacer(Modifier.height(8.dp))
+            PillButton(if (working) "Working…" else "Save backup file", Modifier.fillMaxWidth(), enabled = !working) {
+                if (lock) askNew = true else saver.launch(Backup.fileName())
+            }
         }
         Glass(Modifier.fillMaxWidth(), padding = 16.dp) {
             Title("Restore", size = 16)
             Soft("Pick a backup file saved from this app. Settings are replaced; learned words are added to the ones already here.", size = 13)
             Spacer(Modifier.height(12.dp))
-            PillButton("Restore from file", Modifier.fillMaxWidth()) { opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) }
+            PillButton("Restore from file", Modifier.fillMaxWidth(), enabled = !working) { opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) }
         }
         last?.let { SectionLabel("Done"); Soft(it, size = 13) }
     }
