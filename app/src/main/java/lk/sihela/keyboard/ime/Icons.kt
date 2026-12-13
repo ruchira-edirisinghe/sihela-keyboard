@@ -8,7 +8,7 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 
-enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE, KEYBOARD, CHECK, BOOK, TEXT, GLOBE, SPARKLE, SUMMARY, MIC, SAVE, APPS }
+enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE, KEYBOARD, CHECK, BOOK, TEXT, GLOBE, SPARKLE, SUMMARY, MIC, SAVE, APPS, UP, EDIT }
 
 /** Draws simple line icons on a 24×24 grid, scaled into any rect. No image assets needed. */
 object Icons {
@@ -90,6 +90,21 @@ object Icons {
             Icon.HIDE -> {
                 path.reset()
                 path.moveTo(6f, 9.5f); path.lineTo(12f, 15.5f); path.lineTo(18f, 9.5f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.UP -> {
+                path.reset()
+                path.moveTo(6f, 14.5f); path.lineTo(12f, 8.5f); path.lineTo(18f, 14.5f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.EDIT -> {
+                // A text cursor (I-beam) between two small arrows: moving and selecting text.
+                path.reset()
+                path.moveTo(12f, 5f); path.lineTo(12f, 19f)
+                path.moveTo(9.5f, 5f); path.lineTo(14.5f, 5f)
+                path.moveTo(9.5f, 19f); path.lineTo(14.5f, 19f)
+                path.moveTo(6f, 9.5f); path.lineTo(3.5f, 12f); path.lineTo(6f, 14.5f)
+                path.moveTo(18f, 9.5f); path.lineTo(20.5f, 12f); path.lineTo(18f, 14.5f)
                 canvas.drawPath(path, paint)
             }
             Icon.BACK -> {

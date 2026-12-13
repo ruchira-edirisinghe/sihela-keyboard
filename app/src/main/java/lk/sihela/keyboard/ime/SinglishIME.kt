@@ -82,6 +82,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var aiPanel: AiPanel? = null
     private var voicePanel: VoicePanel? = null
     private var convertPanel: ConvertPanel? = null
+    private var editPanel: EditPanel? = null
     /** Voice typing: words heard so far are composing text, after this space (or none). */
     private var voicePrefix: String? = null
     /** Started the first time the writing tools are used. */
@@ -260,6 +261,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         (clipboardPanel?.parent as? ViewGroup)?.removeView(clipboardPanel)
         (aiPanel?.parent as? ViewGroup)?.removeView(aiPanel)
         (convertPanel?.parent as? ViewGroup)?.removeView(convertPanel)
+        (editPanel?.parent as? ViewGroup)?.removeView(editPanel)
         voicePanel?.release()
         (voicePanel?.parent as? ViewGroup)?.removeView(voicePanel)
         voicePanel = null
@@ -359,6 +361,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         clipboardPanel?.applyTheme(theme)
         aiPanel?.applyTheme(theme)
         convertPanel?.applyTheme(theme)
+        editPanel?.applyTheme(theme)
     }
 
     /** Toolbar buttons shown when nothing is being typed. */
@@ -368,6 +371,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (prefs.aiTools && !locked && !password) HeaderBar.Tool(Icon.SPARKLE, "Writing tools") { togglePanel(Icon.SPARKLE) } else null,
         if (prefs.voiceTyping && !locked && !password) HeaderBar.Tool(Icon.MIC, "Voice typing") { togglePanel(Icon.MIC) } else null,
         if (!locked && !password) HeaderBar.Tool(Icon.GLOBE, "Convert Singlish and Sinhala") { togglePanel(Icon.GLOBE) } else null,
+        HeaderBar.Tool(Icon.EDIT, "Text editing") { togglePanel(Icon.EDIT) },
         if (locked) null else HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) },
         if (locked) null else HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
     )
@@ -387,6 +391,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         Icon.SPARKLE -> aiPanel
         Icon.MIC -> voicePanel
         Icon.GLOBE -> convertPanel
+        Icon.EDIT -> editPanel
         else -> null
     }
 
@@ -439,8 +444,15 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 p.onReplace = { replaceCaptured(it, convertSource) { msg -> convertPanel?.showMessage(msg) } }
                 convertPanel = p
             }
+            Icon.EDIT -> editPanel ?: EditPanel(this).also { p ->
+                p.applyTheme(theme)
+                p.onBack = { showKeys() }
+                p.onAction = { a, select -> editAction(a, select) }
+                editPanel = p
+            }
             else -> return
         }
+        if (panel is EditPanel) panel.reset()
         if (panel is EmojiPanel) panel.refresh()
         if (panel is ConvertPanel) panel.showMenu(convertNote(captureAiText()))
         if (panel is ClipboardPanel) panel.refresh()
@@ -514,7 +526,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
         currentPackage = info.packageName ?: ""
         locked = phoneLocked()
-        if (locked && openPanel != null && (openPanel === clipboardPanel || openPanel === aiPanel || openPanel === voicePanel || openPanel === convertPanel)) showKeys()
+        if (locked && openPanel != null && (openPanel === clipboardPanel || openPanel === aiPanel || openPanel === voicePanel || openPanel === convertPanel || openPanel === editPanel)) showKeys()
 
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
@@ -617,6 +629,42 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         super.onWindowShown()
         // An answer that came back while the keyboard was away: show it now it is on screen.
         if (relayJob?.finished == true) showRelayResult()
+    }
+
+    // ---------------------------------------------------------------- text editing
+
+    private fun editAction(a: EditAction, select: Boolean) {
+        val ic = currentInputConnection ?: return
+        commitBuffer()
+        lastCorrection = null
+        lastSwipe = null
+        spaceJustAdded = false
+        if (prefs.vibrate) haptics.key(prefs.vibrationStrength)
+        fun key(code: Int, meta: Int = 0) {
+            val now = SystemClock.uptimeMillis()
+            ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, meta))
+            ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0, meta))
+        }
+        val shiftMeta = if (select) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0
+        when (a) {
+            EditAction.LEFT -> key(KeyEvent.KEYCODE_DPAD_LEFT, shiftMeta)
+            EditAction.RIGHT -> key(KeyEvent.KEYCODE_DPAD_RIGHT, shiftMeta)
+            EditAction.UP -> key(KeyEvent.KEYCODE_DPAD_UP, shiftMeta)
+            EditAction.DOWN -> key(KeyEvent.KEYCODE_DPAD_DOWN, shiftMeta)
+            EditAction.LINE_START -> key(KeyEvent.KEYCODE_MOVE_HOME, shiftMeta)
+            EditAction.LINE_END -> key(KeyEvent.KEYCODE_MOVE_END, shiftMeta)
+            EditAction.SELECT_ALL -> ic.performContextMenuAction(android.R.id.selectAll)
+            EditAction.COPY -> ic.performContextMenuAction(android.R.id.copy)
+            EditAction.CUT -> ic.performContextMenuAction(android.R.id.cut)
+            EditAction.PASTE -> ic.performContextMenuAction(android.R.id.paste)
+            // Ctrl+Z / Ctrl+Shift+Z: what Android's text boxes (and most apps) take for undo / redo.
+            EditAction.UNDO -> key(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
+            EditAction.REDO -> key(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON or KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+            EditAction.DELETE -> {
+                val selected = ic.getSelectedText(0)
+                if (!selected.isNullOrEmpty()) ic.commitText("", 1) else key(KeyEvent.KEYCODE_DEL)
+            }
+        }
     }
 
     // ---------------------------------------------------------------- emoji search
