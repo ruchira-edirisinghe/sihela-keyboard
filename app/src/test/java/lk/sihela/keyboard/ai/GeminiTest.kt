@@ -121,6 +121,26 @@ class GeminiTest {
         assertFalse(answered)
     }
 
+    @Test fun cancellingStopsTheRequestAndTheNextModel() {
+        var aborted = 0
+        var sent = 0
+        lateinit var engine: GeminiWritingEngine
+        val http = object : GeminiHttp {
+            override fun send(url: String, key: String, body: String?): HttpReply {
+                sent++
+                engine.cancel() // the user leaves while the first model is answering "out of quota"
+                return HttpReply(429, "{}")
+            }
+            override fun abort() { aborted++ }
+        }
+        var answered = false
+        engine = GeminiWritingEngine("k", listOf("a", "b", "c"), http = http, background = { it.run() }, post = { it() })
+        engine.run(AiTask.Proofread, "x", {}) { answered = true }
+        assertEquals(1, sent)
+        assertEquals(1, aborted)
+        assertFalse(answered)
+    }
+
     @Test fun modelsAreRankedAndFiltered() {
         val ranked = Gemini.rankModels(
             listOf("gemini-3.5-flash-lite", "gemini-embedding-001", "gemini-3.8-flash", "gemini-3.1-flash-image", "gemini-3.6-flash",

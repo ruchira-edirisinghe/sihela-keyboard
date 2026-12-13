@@ -20,6 +20,9 @@ class HttpReply(val code: Int, val body: String)
 fun interface GeminiHttp {
     /** [body] null means GET. Throws IOException when there is no answer at all. */
     fun send(url: String, key: String, body: String?): HttpReply
+
+    /** Drops the request in progress, if any (the job was cancelled). */
+    fun abort() {}
 }
 
 /**
@@ -49,7 +52,8 @@ class GeminiWritingEngine(
     override fun run(task: AiTask, text: String, onProgress: (String) -> Unit, onDone: (Result<AiOutput>) -> Unit) {
         val gen = ++generation
         background.execute {
-            val r = runCatching { ask(task, text) }.fold(
+            if (gen != generation) return@execute
+            val r = runCatching { ask(gen, task, text) }.fold(
                 onSuccess = { Result.success(it) },
                 onFailure = { Result.failure(Gemini.explain(it)) },
             )
@@ -57,10 +61,12 @@ class GeminiWritingEngine(
         }
     }
 
-    private fun ask(task: AiTask, text: String): AiOutput {
+    private fun ask(gen: Int, task: AiTask, text: String): AiOutput {
         val body = Gemini.request(task, text).toString()
         var last: Throwable = AiProblem(Gemini.NO_MODEL)
         for (model in models.distinct()) {
+            // Cancelled: don't spend another free request on the next model.
+            if (gen != generation) throw AiProblem("Cancelled")
             val reply = http.send("${Gemini.BASE}/models/$model:generateContent", key, body)
             if (reply.code == 200) {
                 val out = Gemini.parse(task, reply.body)
@@ -75,9 +81,9 @@ class GeminiWritingEngine(
         throw last
     }
 
-    override fun cancel() { generation++ }
+    override fun cancel() { generation++; http.abort() }
 
-    override fun close() { generation++ }
+    override fun close() { cancel() }
 }
 
 /** The Gemini API: requests, answers, errors and the list of models a key can use. */
@@ -255,6 +261,10 @@ object Gemini {
 
 /** HTTPS only, with timeouts: a request never waits for ever. */
 class UrlConnectionHttp : GeminiHttp {
+    @Volatile private var current: HttpsURLConnection? = null
+
+    override fun abort() { runCatching { current?.disconnect() } }
+
     private fun readCapped(s: java.io.InputStream): String {
         val out = java.io.ByteArrayOutputStream()
         val buf = ByteArray(8192)
@@ -271,6 +281,7 @@ class UrlConnectionHttp : GeminiHttp {
 
     override fun send(url: String, key: String, body: String?): HttpReply {
         val c = URL(url).openConnection() as HttpsURLConnection
+        current = c
         try {
             c.connectTimeout = 15_000
             c.readTimeout = 45_000
@@ -291,6 +302,7 @@ class UrlConnectionHttp : GeminiHttp {
             val text = stream?.use { s -> readCapped(s) }.orEmpty()
             return HttpReply(code, text)
         } finally {
+            if (current === c) current = null
             c.disconnect()
         }
     }

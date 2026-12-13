@@ -591,7 +591,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun showKeys() {
-        if (openPanel != null && openPanel === aiPanel) writing?.cancel()
+        // Leaving the writing tools stops their job; an online one would still use a free request.
+        if (openPanel != null && openPanel === aiPanel) { writing?.cancel(); onlineWriting?.cancel(); onlineWriting = null }
         if (openPanel != null && openPanel === voicePanel) { voicePanel?.release(); finishVoiceText() }
         val fromPanel = openPanel != null
         openPanel?.let { content.removeView(it) }
