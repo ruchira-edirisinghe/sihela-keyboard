@@ -148,14 +148,16 @@ class AiPanel(context: Context) : LinearLayout(context) {
         row.addView(tile(Icon.CHECK, "Proofread", "Fix spelling and grammar") { onRun?.invoke(AiTask.Proofread) }, tileParams())
         row.addView(tile(Icon.SUMMARY, "Summarise", "Shorten to the key points") { onRun?.invoke(AiTask.Summarise) }, tileParams())
         col.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { setMargins(dp(6f), dp(2f), dp(6f), 0) })
+        // On a card like the tiles: over a background photo, bare text was hard to read.
         col.addView(TextView(context).apply {
             text = note
-            setTextColor(theme.labelHint)
+            setTextColor(theme.label)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             gravity = Gravity.CENTER
             maxLines = 2
-            setPadding(dp(12f), dp(6f), dp(12f), dp(8f))
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            background = rounded(theme.key, 12f)
+            setPadding(dp(12f), dp(5f), dp(12f), dp(5f))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(10f), dp(4f), dp(10f), dp(6f)) })
         body.addView(col, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
     }
 
@@ -188,14 +190,19 @@ class AiPanel(context: Context) : LinearLayout(context) {
         }
 
     private fun buildWorking() {
-        val col = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER }
+        val col = LinearLayout(context).apply {
+            orientation = VERTICAL
+            gravity = Gravity.CENTER
+            background = rounded(theme.key, 14f)
+            setPadding(0, dp(12f), 0, dp(12f))
+        }
         col.addView(ProgressBar(context).apply {
             isIndeterminate = true
             indeterminateTintList = ColorStateList.valueOf(theme.label)
         }, LayoutParams(dp(36f), dp(36f)))
         col.addView(TextView(context).apply {
             text = working
-            setTextColor(theme.labelHint)
+            setTextColor(theme.label)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             gravity = Gravity.CENTER
             setPadding(dp(16f), dp(10f), dp(16f), 0)
@@ -207,7 +214,9 @@ class AiPanel(context: Context) : LinearLayout(context) {
             gravity = Gravity.CENTER
             setPadding(dp(16f), dp(4f), dp(16f), 0)
         })
-        body.addView(col, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        body.addView(col, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply {
+            setMargins(dp(10f), dp(2f), dp(10f), dp(4f))
+        })
         // A job that never answers must never leave the user stuck on the spinner.
         bottom.setPadding(dp(6f), dp(2f), dp(6f), dp(6f))
         bottom.addView(pill("Cancel", theme.keyFunction, theme.label) { back() }, pillParams())
@@ -277,14 +286,18 @@ class AiPanel(context: Context) : LinearLayout(context) {
     }
 
     private fun buildMessage() {
+        // On a card: over a background photo, bare hint-coloured text was hard to read.
         body.addView(TextView(context).apply {
             text = this@AiPanel.text
-            setTextColor(theme.labelHint)
+            setTextColor(theme.label)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             gravity = Gravity.CENTER
             setLineSpacing(0f, 1.15f)
-            setPadding(dp(24f), dp(8f), dp(24f), dp(8f))
-        }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            background = rounded(theme.key, 14f)
+            setPadding(dp(18f), dp(14f), dp(18f), dp(14f))
+        }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply {
+            setMargins(dp(10f), dp(2f), dp(10f), dp(4f))
+        })
         val t = task ?: return
         bottom.setPadding(dp(6f), dp(2f), dp(6f), dp(6f))
         bottom.addView(pill("Try again", theme.accent, theme.onAccent) { onRun?.invoke(t) }, pillParams())
