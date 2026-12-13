@@ -13,6 +13,8 @@ object AiRelay {
         /** The answer, once there is one. */
         @Volatile var result: Result<String>? = null
         @Volatile var cancelled = false
+        /** [AiRunActivity] opened for this job (Android can refuse to open it). */
+        @Volatile var started = false
         val finished: Boolean get() = result != null || cancelled
     }
 

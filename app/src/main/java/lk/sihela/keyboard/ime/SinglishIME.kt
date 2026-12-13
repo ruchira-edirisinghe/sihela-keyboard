@@ -59,6 +59,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     companion object {
         private const val PASTE_CHIP_MS = 60_000L
+        /** How long the writing tools' screen may take to open before we say it didn't. */
+        private const val RELAY_START_MS = 4_000L
         /** Height of the system keyboard nav bar (back, switcher, hide) in AOSP and One UI. */
         private const val IME_NAV_BAR_DP = 48f
     }
@@ -581,6 +583,12 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (mic != null && mic == attribute.packageName && attribute.inputType != InputType.TYPE_NULL && Build.VERSION.SDK_INT >= 28) {
             mainHandler.postDelayed({ if (MicPermissionActivity.pendingPackage == mic && !isInputViewShown) requestShowSelf(0) }, 250)
         }
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        // An answer that came back while the keyboard was away: show it now it is on screen.
+        if (relayJob?.finished == true) showRelayResult()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -1280,7 +1288,18 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             }.onFailure {
                 relayJob = null
                 panel.showMessage(task, "Couldn't start the writing tools. Try again.")
+                return
             }
+            // Android can refuse to open the screen without saying so (the call above doesn't
+            // fail): don't leave the spinner turning for ever.
+            mainHandler.postDelayed({
+                if (relayJob === job && !job.started && !job.finished) {
+                    job.cancelled = true
+                    relayJob = null
+                    if (AiRelay.job === job) AiRelay.job = null
+                    if (aiPanel?.isWorking == true) aiPanel?.showMessage(task, "Android didn't let the writing tools open. Tap Try again.")
+                }
+            }, RELAY_START_MS)
             return
         }
         val engine = writing ?: MlKitWritingEngine(this).also { writing = it }
@@ -1297,7 +1316,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     /** Back in the app after [AiRunActivity]: show its answer in place of the keys. */
     private fun showRelayResult() {
         val job = relayJob ?: return
-        if (!job.finished || job.packageName != currentPackage || !isInputViewShown || !::content.isInitialized) return
+        // viewActive rather than isInputViewShown: while onStartInputView runs Android still reports
+        // the keyboard as hidden, and the answer that arrived meanwhile was then never shown.
+        if (!job.finished || job.packageName != currentPackage || !viewActive || !::content.isInitialized) return
         relayJob = null
         // The text and the answer don't stay in memory once shown.
         if (AiRelay.job === job) AiRelay.job = null

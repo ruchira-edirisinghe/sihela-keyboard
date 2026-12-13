@@ -35,6 +35,7 @@ class AiRunActivity : Activity() {
         // Recreated after the job ended (or the process restarted): nothing to do.
         if (j == null || j.finished || savedInstanceState != null) { finishQuietly(); return }
         job = j
+        j.started = true
         val theme = runCatching { KeyboardStyle.load(this, Prefs(this)).theme.withKeyColor(Prefs(this).keyColor) }.getOrNull()
         val cardColor = theme?.key ?: 0xFFFFFFFF.toInt()
         val textColor = theme?.label ?: 0xFF17171C.toInt()

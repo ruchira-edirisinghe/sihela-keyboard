@@ -122,8 +122,18 @@ class MlKitWritingEngine(context: Context) : WritingEngine {
 
     override fun run(task: AiTask, text: String, onProgress: (String) -> Unit, onDone: (Result<String>) -> Unit) {
         val gen = ++generation
-        val done: (Result<String>) -> Unit = { if (gen == generation) onDone(it) }
-        val progress: (String) -> Unit = { if (gen == generation) onProgress(it) }
+        var answered = false
+        val done: (Result<String>) -> Unit = {
+            if (gen == generation && !answered) {
+                answered = true
+                clearDeadline()
+                onDone(it)
+            }
+        }
+        val progress: (String) -> Unit = { if (gen == generation && !answered) onProgress(it) }
+        // AICore can leave a request hanging (a model still downloading, a busy service): never
+        // wait for ever. Downloads push the deadline back each time they report progress.
+        deadline(gen, ANSWER_MS) { done(Result.failure(AiProblem(NO_ANSWER))) }
         try {
             start()
             when (task) {
@@ -168,21 +178,32 @@ class MlKitWritingEngine(context: Context) : WritingEngine {
         whenDone(status) { r ->
             when (r.getOrElse { done(Result.failure(explain(it))); return@whenDone }) {
                 FeatureStatus.AVAILABLE -> go()
-                // Already downloading: a request made now runs once the download is done.
-                FeatureStatus.DOWNLOADING -> { progress("Getting the AI model ready…"); go() }
-                FeatureStatus.DOWNLOADABLE -> {
+                // Downloading (by Android or by us): a request made then could wait for the whole
+                // download with no word. Follow the download instead, and run once it is done.
+                FeatureStatus.DOWNLOADING, FeatureStatus.DOWNLOADABLE -> {
                     progress("Downloading the AI model…")
+                    val gen = generation
                     var total = 0L
-                    download(object : DownloadCallback {
-                        override fun onDownloadStarted(bytesToDownload: Long) { total = bytesToDownload }
-                        override fun onDownloadProgress(totalBytesDownloaded: Long) {
-                            if (total > 0) main.post {
-                                progress("Downloading the AI model… ${(totalBytesDownloaded * 100 / total).coerceIn(0, 100)}%")
+                    // No progress for a while: Android is holding the download back (often until Wi-Fi).
+                    deadline(gen, STALL_MS) { done(Result.failure(AiProblem(DOWNLOAD_WAITING))) }
+                    runCatching {
+                        download(object : DownloadCallback {
+                            override fun onDownloadStarted(bytesToDownload: Long) {
+                                total = bytesToDownload
+                                main.post { deadline(gen, STALL_MS) { done(Result.failure(AiProblem(DOWNLOAD_WAITING))) } }
                             }
-                        }
-                        override fun onDownloadCompleted() { main.post(go) }
-                        override fun onDownloadFailed(e: GenAiException) { main.post { done(Result.failure(explain(e))) } }
-                    })
+                            override fun onDownloadProgress(totalBytesDownloaded: Long) {
+                                main.post {
+                                    deadline(gen, STALL_MS) { done(Result.failure(AiProblem(DOWNLOAD_WAITING))) }
+                                    if (total > 0) progress("Downloading the AI model… ${(totalBytesDownloaded * 100 / total).coerceIn(0, 100)}%")
+                                }
+                            }
+                            override fun onDownloadCompleted() {
+                                main.post { deadline(gen, ANSWER_MS) { done(Result.failure(AiProblem(NO_ANSWER))) }; go() }
+                            }
+                            override fun onDownloadFailed(e: GenAiException) { main.post { done(Result.failure(explain(e))) } }
+                        })
+                    }.onFailure { done(Result.failure(explain(it))) }
                 }
                 else -> done(Result.failure(AiProblem(UNAVAILABLE)))
             }
@@ -228,9 +249,25 @@ class MlKitWritingEngine(context: Context) : WritingEngine {
         )
     }
 
-    override fun cancel() { generation++ }
+    /** Runs [onTimeout] in [ms] unless job [gen] answers first; a new deadline replaces the old one. */
+    private fun deadline(gen: Int, ms: Long, onTimeout: () -> Unit) {
+        clearDeadline()
+        val r = Runnable { if (gen == generation) onTimeout() }
+        timer = r
+        main.postDelayed(r, ms)
+    }
+
+    private var timer: Runnable? = null
+
+    private fun clearDeadline() {
+        timer?.let { main.removeCallbacks(it) }
+        timer = null
+    }
+
+    override fun cancel() { clearDeadline(); generation++ }
 
     override fun close() {
+        clearDeadline()
         generation++
         runCatching { proofreader?.close() }
         summarizers.values.forEach { runCatching { it.close() } }
@@ -253,6 +290,16 @@ class MlKitWritingEngine(context: Context) : WritingEngine {
 
         /** The summariser (ARTICLE input) refuses anything shorter than this many characters. */
         const val SUMMARY_MIN_CHARS = 400
+
+        /** How long a request may take once the model is on the phone. */
+        private const val ANSWER_MS = 45_000L
+        /** How long a model download may go without any progress. */
+        private const val STALL_MS = 25_000L
+
+        const val NO_ANSWER = "The on-device AI didn't answer. Close the writing tools and try again; if it keeps " +
+            "happening, restart the phone (Android's AI service can get stuck)."
+        const val DOWNLOAD_WAITING = "Android is still getting the on-device AI model ready and hasn't started the " +
+            "download. Connect to Wi-Fi, keep the phone charging for a while, then try again."
 
         const val UNAVAILABLE = "This phone doesn't have Google's on-device AI (Gemini Nano). It is on recent " +
             "flagships such as the Galaxy S25 and Pixel 9 series."

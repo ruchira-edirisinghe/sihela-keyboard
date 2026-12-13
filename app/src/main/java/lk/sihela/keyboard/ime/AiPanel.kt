@@ -214,7 +214,17 @@ class AiPanel(context: Context) : LinearLayout(context) {
             gravity = Gravity.CENTER
             setPadding(dp(16f), dp(10f), dp(16f), 0)
         })
+        col.addView(TextView(context).apply {
+            text = "On-device AI · your text stays on this phone"
+            setTextColor(theme.labelHint)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            gravity = Gravity.CENTER
+            setPadding(dp(16f), dp(4f), dp(16f), 0)
+        })
         body.addView(col, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        // A job that never answers must never leave the user stuck on the spinner.
+        bottom.setPadding(dp(6f), dp(2f), dp(6f), dp(6f))
+        bottom.addView(pill("Cancel", theme.keyFunction, theme.label) { back() }, pillParams())
     }
 
     private fun buildResult() {
@@ -249,6 +259,9 @@ class AiPanel(context: Context) : LinearLayout(context) {
             setLineSpacing(0f, 1.15f)
             setPadding(dp(24f), dp(8f), dp(24f), dp(8f))
         }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        val t = task ?: return
+        bottom.setPadding(dp(6f), dp(2f), dp(6f), dp(6f))
+        bottom.addView(pill("Try again", theme.accent, theme.onAccent) { onRun?.invoke(t) }, pillParams())
     }
 
     private fun pillParams() = LayoutParams(0, dp(42f), 1f).apply { setMargins(dp(4f), 0, dp(4f), 0) }
