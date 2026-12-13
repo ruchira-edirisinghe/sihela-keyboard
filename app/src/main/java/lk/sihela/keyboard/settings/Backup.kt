@@ -59,7 +59,7 @@ object Backup {
             "sound_volume", "swipe_sensitivity", "height", "key_gap", "label_scale", "photo_dim", "key_opacity",
             "bottom_padding", "key_width", "top_gap", "key_corner", "key_glass",
         ).forEach { put(it, "f") }
-        listOf("sinhala_layout", "sound_pack", "theme", "theme_light", "theme_dark", "emoji_style", "recent_emoji").forEach { put(it, "s") }
+        listOf("sinhala_layout", "sound_pack", "theme", "theme_light", "theme_dark", "emoji_style", "recent_emoji", "text_shortcuts").forEach { put(it, "s") }
     }
 
     /** The type a backup may give [key], or null if it isn't one to restore. */
@@ -157,7 +157,7 @@ object Backup {
                     if (f.isNaN() || f.isInfinite()) continue
                     editor.putFloat(k, f)
                 }
-                "s" -> editor.putString(k, (v as? String)?.takeIf { it.length <= 4000 } ?: continue)
+                "s" -> editor.putString(k, (v as? String)?.takeIf { it.length <= (if (k == "text_shortcuts") 250_000 else 4000) } ?: continue)
             }
             n++
         }

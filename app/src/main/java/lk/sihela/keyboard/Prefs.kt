@@ -230,6 +230,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("ai_tools", false)
         set(v) = sp.edit { putBoolean("ai_tools", v) }
 
+    /** Text shortcuts (@addr → the whole address), as JSON (see [lk.sihela.keyboard.dict.Shortcuts]). */
+    var textShortcuts: String
+        get() = sp.getString("text_shortcuts", "[]") ?: "[]"
+        set(v) = sp.edit { putString("text_shortcuts", v) }
+
     // Passwords
     /**
      * The password manager's logins (Proton Pass, Bitwarden ...) as chips in the top bar, through

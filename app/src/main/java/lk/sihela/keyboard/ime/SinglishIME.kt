@@ -36,6 +36,7 @@ import lk.sihela.keyboard.dict.AutoCorrect
 import lk.sihela.keyboard.dict.EmojiKeywords
 import lk.sihela.keyboard.dict.NextWords
 import lk.sihela.keyboard.dict.Shorthand
+import lk.sihela.keyboard.dict.Shortcuts
 import lk.sihela.keyboard.dict.Suggester
 import lk.sihela.keyboard.dict.UserWords
 import lk.sihela.keyboard.dict.WordList
@@ -112,6 +113,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     @Volatile private var emojiWords: EmojiKeywords = EmojiKeywords.EMPTY
     /** Emoji search: the keys type into this query instead of the app; null when not searching. */
     private var emojiQuery: StringBuilder? = null
+    /** The text shortcut in the strip for the word being typed: what it shows, and the match. */
+    private var shortcutShown: Pair<String, Pair<Shortcuts.Shortcut, Int>>? = null
+    private var shortcutList: List<Shortcuts.Shortcut> = emptyList()
     /** Emoji now in the strip as suggestions for the word being typed. */
     private var emojiSuggested: Set<String> = emptySet()
     @Volatile private var swipeSi: SwipeDecoder? = null
@@ -566,6 +570,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         keyboard.longPressMs = prefs.longPressMs.toLong()
         keyboard.swipeSensitivity = prefs.swipeSensitivity
         wijesekaraPref = prefs.sinhalaLayout == "wijesekara"
+        shortcutList = Shortcuts.parse(prefs.textShortcuts)
         buildSwipeWords()
         lastSwipe = null
         // No letter pop-ups in password fields: they show each character to anyone watching.
@@ -1456,6 +1461,24 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             endEmojiSearch(backToPanel = true)
             return
         }
+        val sc = shortcutShown
+        if (sc != null && sc.first == word && buffer.isNotEmpty()) {
+            // A text shortcut: the trigger (with the symbols before it) becomes the whole text.
+            shortcutShown = null
+            ic.beginBatchEdit()
+            ic.setComposingText("", 1)
+            ic.finishComposingText()
+            if (sc.second.second > 0) ic.deleteSurroundingText(sc.second.second, 0)
+            ic.commitText(sc.second.first.text + " ", 1)
+            ic.endBatchEdit()
+            buffer.clear()
+            lastCorrection = null
+            lastSwipe = null
+            spaceJustAdded = true
+            updateSuggestions()
+            updateAutoShift()
+            return
+        }
         if (word in emojiSuggested && buffer.isNotEmpty()) {
             // An emoji for the word: the word stays (as space would type it) and the emoji follows.
             emojiSuggested = emptySet()
@@ -1847,6 +1870,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         val prev = composePrev
         val ac = if (wantCorrection() && literal !in keptWords) autoCorrect else null
         val emojiOn = prefs.emojiSuggestions
+        // A text shortcut: the characters just before the word (the @ of @addr) count too.
+        val shortcut = if (password || shortcutList.isEmpty()) null else {
+            val before = currentInputConnection?.getTextBeforeCursor(40, 0)?.toString().orEmpty().dropLast(literal.length)
+            Shortcuts.match(shortcutList, before, typed)
+        }
         if (suggestExecutor.isShutdown) return
         suggestExecutor.execute {
             val boost = if (prev != null && prefs.prediction) predictionsFor(prev, 8) else emptyList()
@@ -1874,10 +1902,14 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             val emoji = if (!emojiOn) emptyList() else
                 listOf(typed, literal, list.firstOrNull().orEmpty()).firstNotNullOfOrNull { w -> emojiWords.forWord(w, 1).takeIf { it.isNotEmpty() } }.orEmpty()
             if (emoji.isNotEmpty()) list = list.take(3) + emoji + list.drop(3).filter { it !in emoji }
+            // The shortcut's text right after what space types (one line, shortened, in the strip).
+            val shortcutLabel = shortcut?.first?.text?.replace('\n', ' ')?.let { if (it.length > 40) it.take(39) + "…" else it }
+            if (shortcutLabel != null) list = list.take(1) + shortcutLabel + list.drop(1).filter { it != shortcutLabel }
             mainHandler.post {
                 // Only the newest lookup may change the strip.
                 if (generation != suggestGeneration || buffer.isEmpty()) return@post
                 emojiSuggested = emoji.toSet()
+                shortcutShown = if (shortcut != null && shortcutLabel != null) shortcutLabel to shortcut else null
                 if (list.isEmpty()) header.showToolbar() else header.showSuggestions(list)
             }
         }
