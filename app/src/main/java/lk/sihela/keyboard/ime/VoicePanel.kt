@@ -86,12 +86,22 @@ class VoicePanel(context: Context) : LinearLayout(context) {
     private fun rebuildTop() {
         topBar.removeAllViews()
         topBar.addView(iconButton(Icon.BACK, "Back to keyboard") { onBack?.invoke() })
-        topBar.addView(TextView(context).apply {
+        val titles = LinearLayout(context).apply { orientation = VERTICAL }
+        titles.addView(TextView(context).apply {
             text = "Voice typing"
             setTextColor(theme.label)
             setTypeface(typeface, Typeface.BOLD)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-        }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        })
+        // Unlike typing, voice leaves Sihela: say so where it happens.
+        titles.addView(TextView(context).apply {
+            text = "Your voice goes to the phone's speech service (often Google)"
+            setTextColor(theme.labelHint)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        topBar.addView(titles, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         topBar.addView(iconButton(Icon.BACKSPACE, "Delete") { onDelete?.invoke() })
         topBar.addView(iconButton(Icon.KEYBOARD, "Back to keyboard") { onBack?.invoke() })
     }
