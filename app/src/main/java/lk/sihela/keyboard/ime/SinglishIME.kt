@@ -509,6 +509,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         viewActive = true
+        // A new field: the last field's logins go (Android sends this field's own, if any, next).
+        if (!restarting) clearInlineSuggestions()
         reconnectOtpListener()
         applyTheme()
         (content.layoutParams as LinearLayout.LayoutParams).let {
@@ -716,7 +718,98 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         return found.toList()
     }
 
+    // ---------------------------------------------------------------- password manager (inline autofill)
+
+    /** Bumped for every new response (and when cleared), so a late inflation never shows. */
+    private var inlineGeneration = 0
+
+    /**
+     * Android 11+: asks the autofill service (Proton Pass, Bitwarden ...) for its logins as chips
+     * in our top bar, styled like our own chips. The service draws them in its own process and a
+     * tap fills the field through Android: the keyboard never sees the vault or the password.
+     */
+    @androidx.annotation.RequiresApi(30)
+    override fun onCreateInlineSuggestionsRequest(uiExtras: android.os.Bundle): android.view.inputmethod.InlineSuggestionsRequest? {
+        if (!prefs.passwordSuggestions) return null
+        if (androidx.autofill.inline.UiVersions.INLINE_UI_VERSION_1 !in androidx.autofill.inline.UiVersions.getVersions(uiExtras)) return null
+        val d = resources.displayMetrics.density
+        val t = style.theme.withKeyColor(style.keyColor)
+        val chipBg = android.graphics.drawable.Icon.createWithResource(this, lk.sihela.keyboard.R.drawable.inline_chip_bg).setTint(t.chip)
+        val pad = (10 * d).toInt()
+        val ui = androidx.autofill.inline.v1.InlineSuggestionUi.newStyleBuilder()
+            .setChipStyle(
+                androidx.autofill.inline.common.ViewStyle.Builder()
+                    .setBackground(chipBg)
+                    .setPadding(pad, 0, pad, 0)
+                    .build()
+            )
+            .setTitleStyle(
+                androidx.autofill.inline.common.TextViewStyle.Builder()
+                    .setTextColor(t.label)
+                    .setTextSize(15f)
+                    .setTypeface("sans-serif-medium", android.graphics.Typeface.BOLD)
+                    .build()
+            )
+            .setSubtitleStyle(
+                androidx.autofill.inline.common.TextViewStyle.Builder()
+                    .setTextColor(t.labelHint)
+                    .setTextSize(13f)
+                    .setLayoutMargin((6 * d).toInt(), 0, 0, 0)
+                    .build()
+            )
+            .setStartIconStyle(
+                androidx.autofill.inline.common.ImageViewStyle.Builder()
+                    .setLayoutMargin(0, 0, (6 * d).toInt(), 0)
+                    .build()
+            )
+            .build()
+        val styles = androidx.autofill.inline.UiVersions.newStylesBuilder().addStyle(ui).build()
+        val h = (HeaderBar.CHIP_HEIGHT_DP * d).toInt()
+        val spec = android.widget.inline.InlinePresentationSpec.Builder(
+            android.util.Size((60 * d).toInt(), h), android.util.Size((240 * d).toInt(), h),
+        ).setStyle(styles).build()
+        // The last spec is used for any further suggestions and the pinned one.
+        return android.view.inputmethod.InlineSuggestionsRequest.Builder(listOf(spec))
+            .setMaxSuggestionCount(3)
+            .build()
+    }
+
+    @androidx.annotation.RequiresApi(30)
+    override fun onInlineSuggestionsResponse(response: android.view.inputmethod.InlineSuggestionsResponse): Boolean {
+        val gen = ++inlineGeneration
+        val list = response.inlineSuggestions
+        // Locked phone: nothing from the password manager, as for codes and copies.
+        if (list.isEmpty() || !prefs.passwordSuggestions || phoneLocked() || !::header.isInitialized) {
+            clearInlineSuggestions()
+            return false
+        }
+        val h = (HeaderBar.CHIP_HEIGHT_DP * resources.displayMetrics.density).toInt()
+        val views = arrayOfNulls<View>(list.size)
+        var waiting = list.size
+        list.forEachIndexed { i, suggestion ->
+            val done: (View?) -> Unit = { v ->
+                views[i] = v
+                if (--waiting == 0 && gen == inlineGeneration && viewActive) {
+                    // Same order as the service gave; its pinned chip (the logo) stays beside the tools.
+                    val pinnedAt = list.indices.firstOrNull { list[it].info.isPinned && views[it] != null }
+                    val chips = list.indices.filter { it != pinnedAt }.mapNotNull { views[it] }
+                    header.setInlineSuggestions(chips, pinnedAt?.let { views[it] })
+                }
+            }
+            runCatching {
+                suggestion.inflate(this, android.util.Size(ViewGroup.LayoutParams.WRAP_CONTENT, h), mainExecutor) { v -> done(v) }
+            }.onFailure { done(null) }
+        }
+        return true
+    }
+
+    private fun clearInlineSuggestions() {
+        inlineGeneration++
+        if (::header.isInitialized) header.setInlineSuggestions(emptyList(), null)
+    }
+
     override fun onFinishInputView(finishingInput: Boolean) {
+        clearInlineSuggestions()
         emojiQuery = null
         // Hidden: no timers left to wake the phone. Opening the keyboard refreshes the strip.
         viewActive = false

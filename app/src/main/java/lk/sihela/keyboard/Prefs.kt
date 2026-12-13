@@ -230,6 +230,15 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("ai_tools", false)
         set(v) = sp.edit { putBoolean("ai_tools", v) }
 
+    // Passwords
+    /**
+     * The password manager's logins (Proton Pass, Bitwarden ...) as chips in the top bar, through
+     * Android's inline autofill (11+). The keyboard only places the chips; it never sees the logins.
+     */
+    var passwordSuggestions: Boolean
+        get() = sp.getBoolean("password_suggestions", true)
+        set(v) = sp.edit { putBoolean("password_suggestions", v) }
+
     // Clipboard
     var clipboardHistory: Boolean
         get() = sp.getBoolean("clip_history", true)

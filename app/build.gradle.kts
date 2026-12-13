@@ -91,6 +91,8 @@ tasks.configureEach {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.customview) // ExploreByTouchHelper: TalkBack for the drawn keys
+    // Inline autofill (Android 11+): the style of the password manager's chips in the top bar.
+    implementation(libs.androidx.autofill)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
