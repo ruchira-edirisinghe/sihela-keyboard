@@ -12,6 +12,13 @@ object WhatsNew {
 
     val ALL: List<Notes> = listOf(
         Notes(
+            "1.6.2",
+            listOf(
+                "Online writing tools are much faster: they use Gemini Flash-Lite first, which answers in about a second.",
+                "The Gemini key box no longer says keys start with AIza. Newer keys from Google AI Studio start with AQ. and work too.",
+            ),
+        ),
+        Notes(
             "1.6.1",
             listOf(
                 "Rewrite shows every tone at once: tap the one you like, then Replace, Copy or Try again.",
