@@ -66,6 +66,12 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         private const val PASTE_CHIP_MS = 60_000L
         /** How long the writing tools' screen may take to open before we say it didn't. */
         private const val RELAY_START_MS = 4_000L
+        /**
+         * After the answer is shown, Android may still restart the input once (the writing tools'
+         * screen closing hands the text box back), which resets the keyboard to its keys. Within
+         * this long the answer is put back.
+         */
+        private const val RELAY_RESHOW_MS = 3_000L
         /** Height of the system keyboard nav bar (back, switcher, hide) in AOSP and One UI. */
         private const val IME_NAV_BAR_DP = 48f
     }
@@ -497,6 +503,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun showPanel(icon: Icon) {
+        // Another panel chosen: a writing-tools answer waiting to come back no longer should.
+        if (icon != Icon.SPARKLE) dropRelay()
         if (icon == Icon.CLIPBOARD && phoneLocked()) return
         if (emojiQuery != null) { emojiQuery = null; refreshLeading() }
         commitBuffer()
@@ -521,11 +529,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             }
             Icon.SPARKLE -> aiPanel ?: AiPanel(this).also { p ->
                 p.applyTheme(theme)
-                p.onBack = { showKeys() }
+                p.onBack = { dropRelay(); showKeys() }
                 p.onRun = { runWritingTool(it) }
-                p.onCancel = { writing?.cancel(); AiRelay.job?.cancelled = true; relayJob = null }
-                p.onCopy = { copyText(it) }
-                p.onReplace = { replaceWithAi(it) }
+                p.onCancel = { writing?.cancel(); AiRelay.job?.cancelled = true; dropRelay() }
+                p.onCopy = { dropRelay(); copyText(it) }
+                p.onReplace = { dropRelay(); replaceWithAi(it) }
                 aiPanel = p
             }
             Icon.MIC -> voicePanel ?: VoicePanel(this).also { p ->
@@ -1676,6 +1684,14 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     /** A job running in [AiRunActivity] for the app being typed in; answered when we're back. */
     private var relayJob: AiRelay.Job? = null
+    /** When [relayJob]'s answer was first shown (0 = not yet); see [RELAY_RESHOW_MS]. */
+    private var relayShownAt = 0L
+
+    /** The user moved on from the answer (or started again): never put it back. */
+    private fun dropRelay() {
+        relayJob = null
+        relayShownAt = 0L
+    }
 
     private fun runWritingTool(task: AiTask) {
         val panel = aiPanel ?: return
@@ -1689,6 +1705,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             val job = AiRelay.Job(task, t.text.trim(), currentPackage)
             AiRelay.job = job
             relayJob = job
+            relayShownAt = 0L
             AiRelay.onFinished = { mainHandler.post { showRelayResult() } }
             runCatching {
                 startActivity(
@@ -1727,13 +1744,18 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     /** Back in the app after [AiRunActivity]: show its answer in place of the keys. */
     private fun showRelayResult() {
         val job = relayJob ?: return
+        val now = SystemClock.uptimeMillis()
+        if (relayShownAt != 0L && now - relayShownAt > RELAY_RESHOW_MS) { dropRelay(); return }
         // viewActive rather than isInputViewShown: while onStartInputView runs Android still reports
         // the keyboard as hidden, and the answer that arrived meanwhile was then never shown.
         if (!job.finished || job.packageName != currentPackage || !viewActive || !::content.isInitialized) return
-        relayJob = null
-        // The text and the answer don't stay in memory once shown.
+        // Kept for a moment rather than dropped: the answer often arrives while the writing tools'
+        // screen is still closing, and Android then starts the input again, which shows the keys
+        // (seen on a Galaxy S25 Ultra). onStartInputView calls this again and the answer comes back.
+        if (relayShownAt == 0L) relayShownAt = now
         if (AiRelay.job === job) AiRelay.job = null
         if (job.cancelled) {
+            dropRelay()
             if (openPanel === aiPanel) aiPanel?.showMenu(writingNote(captureAiText()))
             return
         }
