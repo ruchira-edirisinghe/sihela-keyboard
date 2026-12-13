@@ -1121,8 +1121,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         return fix?.takeIf { it != shown }
     }
 
-    private fun wantCorrection(): Boolean = prefs.autocorrect && !password && layoutKind == LayoutKind.ALPHA && !wijesekara &&
-        (if (sinhala) !englishOnly && prefs.suggestions else englishSuggestions)
+    private fun wantCorrection(): Boolean = !password && layoutKind == LayoutKind.ALPHA && !wijesekara &&
+        (if (sinhala) prefs.sinhalaSpelling && !englishOnly && prefs.suggestions else prefs.autocorrect && englishSuggestions)
 
     /** Backspace right after autocorrect: put back the word as typed (and keep it from now on). */
     private fun undoCorrection(): Boolean {

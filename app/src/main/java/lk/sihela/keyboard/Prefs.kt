@@ -68,7 +68,14 @@ class Prefs(context: Context) {
     var autocorrect: Boolean
         get() = sp.getBoolean("autocorrect", true)
         set(v) = sp.edit { putBoolean("autocorrect", v) }
-    /** A full stop, comma, ? or ! typed after a space moves before it ("word ." -> "word. "). */
+    /**
+     * Sinhala: when the Singlish spelling isn't a word but a common word sounds the same, space
+     * types the word (kohomada → කොහොමද, not කොහොමඩ). Separate from English autocorrect, which
+     * many people turn off.
+     */
+    var sinhalaSpelling: Boolean
+        get() = sp.getBoolean("sinhala_spelling", true)
+        set(v) = sp.edit { putBoolean("sinhala_spelling", v) }
     /** Slide left from the delete key to delete whole words. */
     var deleteSwipe: Boolean
         get() = sp.getBoolean("delete_swipe", true)
