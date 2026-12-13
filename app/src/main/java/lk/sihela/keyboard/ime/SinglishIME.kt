@@ -1308,7 +1308,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         } else {
             val hadWord = buffer.isNotEmpty()
             commitBuffer(correct = punctuation)
-            currentInputConnection?.commitText(ch, 1)
+            // Digits as key presses, as Android's sendKeyChar and its own keyboard send them: code
+            // boxes on web pages and in some apps only move on when they see the key.
+            if (ch.length == 1 && ch[0] in '0'..'9') sendDownUpKeyEvents(KeyEvent.KEYCODE_0 + (ch[0] - '0'))
+            else currentInputConnection?.commitText(ch, 1)
             val c = lastCorrection
             if (c != null && punctuation && (hadWord || c.tail.isNotEmpty())) c.tail += ch else lastCorrection = null
         }
