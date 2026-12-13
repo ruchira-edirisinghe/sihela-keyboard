@@ -276,6 +276,22 @@ class Prefs(context: Context) {
     var aiTools: Boolean
         get() = sp.getBoolean("ai_tools", false)
         set(v) = sp.edit { putBoolean("ai_tools", v) }
+    /** Writing tools run online on Google's Gemini API with the user's own key (saved in [lk.sihela.keyboard.ai.GeminiKey]). */
+    var aiOnline: Boolean
+        get() = sp.getBoolean("ai_online", false)
+        set(v) = sp.edit { putBoolean("ai_online", v) }
+    /** The Gemini model the user picked, or "" to choose automatically. */
+    var geminiModel: String
+        get() = sp.getString("gemini_model", "") ?: ""
+        set(v) = sp.edit { putString("gemini_model", v) }
+    /** The models the saved key can use, best first (from the last key check). */
+    var geminiModels: List<String>
+        get() = (sp.getString("gemini_models", "") ?: "").split(',').filter { it.isNotBlank() }
+        set(v) = sp.edit { putString("gemini_models", v.joinToString(",")) }
+    /** The model that last answered, tried first next time. */
+    var geminiLastModel: String
+        get() = sp.getString("gemini_last_model", "") ?: ""
+        set(v) = sp.edit { putString("gemini_last_model", v) }
 
     /** Text shortcuts (@addr → the whole address), as JSON (see [lk.sihela.keyboard.dict.Shortcuts]). */
     var textShortcuts: String

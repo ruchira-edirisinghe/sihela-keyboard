@@ -45,6 +45,12 @@ None of this is included in Android's cloud backup or phone-to-phone transfer.
 - **Writing tools (off by default).** Rewrite, proofread and summarise run on the phone's own AI (Gemini Nano
   through Android AICore). Your text stays on the phone. When the tools are turned on, Google's ML Kit sends Google
   basic usage diagnostics, never your text.
+- **Online writing tools (off by default).** Only if you add your own Gemini API key and choose Online: when you tap
+  a tool, the text it works on is sent to Google's Gemini API (generativelanguage.googleapis.com) with your key, and
+  the answer comes back. Nothing is sent until you tap a tool, never from password or private (incognito) fields,
+  and never from the lock screen. On Gemini's free tier Google may use what you send to improve its products and
+  people may review it ([Gemini API terms](https://ai.google.dev/gemini-api/terms)), so keep private messages on the
+  on-device AI. Your key is stored encrypted with a key kept in Android's keystore, and is never in backups.
 
 ## Permissions
 
@@ -53,7 +59,7 @@ None of this is included in Android's cloud backup or phone-to-phone transfer.
 | Receive SMS | Find one-time codes in incoming texts |
 | Notification access (optional) | Find codes in WhatsApp, email and other notifications |
 | Microphone (optional) | Voice typing, only after you turn it on |
-| Internet | The update check and download from GitHub |
+| Internet | The update check and download from GitHub, and the optional online writing tools |
 | Install packages | Open Android's own "Update this app?" screen for a downloaded update |
 | Notifications (Android 13+, optional) | Tell you when a new version is out |
 | Vibrate | Key vibration |

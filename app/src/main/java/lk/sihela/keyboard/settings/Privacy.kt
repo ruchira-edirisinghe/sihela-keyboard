@@ -128,7 +128,9 @@ fun PrivacyScreen(prefs: Prefs, onBack: () -> Unit) {
             Point(Icon.MIC, "Voice typing", "Only when you tap the mic. Your voice goes to the phone's speech service, often Google's.")
             Point(
                 Icon.SPARKLE, "Writing tools",
-                (if (prefs.aiTools) "On" else "Off") + ". The AI runs on the phone (Gemini Nano). Your text isn't sent anywhere.",
+                (if (!prefs.aiTools) "Off" else if (prefs.aiOnline) "On, online" else "On, on this phone") +
+                    ". On this phone (Gemini Nano) your text isn't sent anywhere. In online mode, the text you run a tool on " +
+                    "is sent to Google's Gemini with your own key; private fields always stay on the phone.",
             )
             Point(Icon.SAVE, "Backups", "Only when you make one, saved where you choose. You can lock it with a passphrase.")
         }

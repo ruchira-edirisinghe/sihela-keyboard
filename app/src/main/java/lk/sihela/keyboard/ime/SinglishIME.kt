@@ -28,6 +28,9 @@ import lk.sihela.keyboard.Shared
 import lk.sihela.keyboard.ai.AiRelay
 import lk.sihela.keyboard.ai.AiRunActivity
 import lk.sihela.keyboard.ai.AiTask
+import lk.sihela.keyboard.ai.Gemini
+import lk.sihela.keyboard.ai.GeminiKey
+import lk.sihela.keyboard.ai.GeminiWritingEngine
 import lk.sihela.keyboard.ai.MlKitWritingEngine
 import lk.sihela.keyboard.ai.WritingEngine
 import lk.sihela.keyboard.clip.ClipboardHistory
@@ -100,6 +103,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var voicePrefix: String? = null
     /** Started the first time the writing tools are used. */
     private var writing: WritingEngine? = null
+    /** The online writing tools' job in progress (Gemini), so Cancel can silence it. */
+    private var onlineWriting: WritingEngine? = null
+    /** Network requests for the online writing tools, off the main thread. */
+    private val onlineExecutor by lazy { java.util.concurrent.Executors.newSingleThreadExecutor() }
+    private var onlineExecutorStarted = false
     /** The view shown in [content] instead of the keys (emoji, clipboard), or null for the keys. */
     private var openPanel: View? = null
 
@@ -261,6 +269,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         // them down only after it.
         super.onDestroy()
         writing?.close()
+        onlineWriting?.close()
+        if (onlineExecutorStarted) onlineExecutor.shutdownNow()
         keySounds?.release()
         mainHandler.removeCallbacksAndMessages(null)
         saveLearned()
@@ -531,7 +541,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 p.applyTheme(theme)
                 p.onBack = { dropRelay(); showKeys() }
                 p.onRun = { runWritingTool(it) }
-                p.onCancel = { writing?.cancel(); AiRelay.job?.cancelled = true; dropRelay() }
+                p.onCancel = { writing?.cancel(); onlineWriting?.cancel(); AiRelay.job?.cancelled = true; dropRelay() }
                 p.onCopy = { dropRelay(); copyText(it) }
                 p.onReplace = { dropRelay(); replaceWithAi(it) }
                 aiPanel = p
@@ -565,7 +575,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (panel is EmojiPanel) panel.refresh()
         if (panel is ConvertPanel) panel.showMenu(convertNote(captureAiText()))
         if (panel is ClipboardPanel) panel.refresh()
-        if (panel is AiPanel) panel.showMenu(writingNote(captureAiText()))
+        if (panel is AiPanel) { panel.online = aiOnline(); panel.showMenu(writingNote(captureAiText())) }
         // Leaving voice typing for another panel: stop listening (keep what was heard).
         if (openPanel != null && openPanel === voicePanel && panel !== voicePanel) { voicePanel?.release(); finishVoiceText() }
         if (panel is VoicePanel) { panel.sinhala = sinhala && !englishOnly; voicePrefix = null }
@@ -1658,18 +1668,36 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         return AiText(before + after, -1, -1, false, before.length, after.length)
     }
 
-    private fun writingNote(t: AiText?): String = when {
-        t == null || t.text.isBlank() -> "Type or select some English text first."
-        t.selected -> "Works on the text you selected. English only."
-        else -> "Works on all the text in this box. English only."
+    /**
+     * The online (Gemini) writing tools are used: turned on, with a key saved, and never in a
+     * private (incognito) field, whose text must not leave the phone.
+     */
+    private fun aiOnline(): Boolean = prefs.aiOnline && !incognito && GeminiKey.has(this)
+
+    private fun writingNote(t: AiText?): String {
+        val online = aiOnline()
+        return when {
+            t == null || t.text.isBlank() -> if (online) "Type or select some text first." else "Type or select some English text first."
+            online && t.selected -> "Works on the text you selected. Sent to Google's Gemini."
+            online -> "Works on all the text in this box. Sent to Google's Gemini."
+            t.selected -> "Works on the text you selected. English only."
+            prefs.aiOnline && incognito -> "Private field: uses the on-device AI. English only."
+            else -> "Works on all the text in this box. English only."
+        }
     }
 
     /** Why [task] can't run on [t], or null when it can. */
-    private fun writingProblem(task: AiTask, t: AiText?): String? {
+    private fun writingProblem(task: AiTask, t: AiText?, online: Boolean): String? {
         val text = t?.text?.trim().orEmpty()
+        if (online) return when {
+            text.isEmpty() -> "Type or select some text first, then open the writing tools."
+            task == AiTask.Summarise && text.length < 120 -> "That's already short. Summarise works on a few sentences or more."
+            text.length > Gemini.MAX_CHARS -> "That's too long. Select up to ${Gemini.MAX_CHARS} characters and try again."
+            else -> null
+        }
         return when {
             text.isEmpty() -> "Type or select some English text first, then open the writing tools."
-            text.any { it in '\u0D80'..'\u0DFF' } -> "The on-device AI works with English text only. Sinhala and Singlish aren't supported yet."
+            text.any { it in '\u0D80'..'\u0DFF' } -> "The on-device AI works with English text only. For Sinhala and Singlish, turn on online mode in the සිhela app, under Writing tools."
             // The summariser itself refuses shorter texts, so say how far off this one is.
             // Counted in characters, as the summariser does (a word count can look long enough).
             task == AiTask.Summarise && text.length < MlKitWritingEngine.SUMMARY_MIN_CHARS ->
@@ -1696,9 +1724,33 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun runWritingTool(task: AiTask) {
         val panel = aiPanel ?: return
         val t = captureAiText()
-        writingProblem(task, t)?.let { panel.showMessage(task, it); return }
+        val online = aiOnline()
+        panel.online = online
+        writingProblem(task, t, online)?.let { panel.showMessage(task, it); return }
         aiSource = t!!.text
         panel.showWorking(task)
+        if (online) {
+            val key = GeminiKey.get(this)
+            if (key == null) {
+                panel.showMessage(task, "Your Gemini key can't be read on this phone. Add it again in the සිhela app, under Writing tools.")
+                return
+            }
+            onlineWriting?.cancel()
+            onlineExecutorStarted = true
+            val engine = GeminiWritingEngine(
+                key, Gemini.candidates(prefs.geminiModel, prefs.geminiLastModel, prefs.geminiModels),
+                onModelWorked = { prefs.geminiLastModel = it }, background = onlineExecutor,
+            )
+            onlineWriting = engine
+            engine.run(task, t.text.trim(), onProgress = {}, onDone = { r ->
+                if (onlineWriting !== engine || aiPanel?.isWorking != true) return@run
+                r.fold(
+                    onSuccess = { panel.showResult(task, it.options) },
+                    onFailure = { panel.showMessage(task, it.message ?: "The AI couldn't do that. Try again.") },
+                )
+            })
+            return
+        }
         if (currentPackage != packageName) {
             // Android's on-device AI only answers the app on screen, never a keyboard: a
             // see-through screen of ours asks it, then closes, and the answer shows here.

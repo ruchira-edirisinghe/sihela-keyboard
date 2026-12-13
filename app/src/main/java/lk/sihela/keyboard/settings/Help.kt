@@ -213,15 +213,25 @@ private val OTHER = listOf(
     ),
     Faq(
         "How do I rewrite, proofread or summarise?",
-        "Turn on Writing tools, then tap ✨ above the keys. They use the AI built into the phone (Gemini Nano), so they " +
-            "work on supported phones such as the Galaxy S25 and Pixel 9 series, and in English only.",
+        "Turn on Writing tools, then tap ✨ above the keys. Rewrite shows every tone at once: tap the one you want, then " +
+            "Replace or Copy. On this phone they use the built-in AI (Gemini Nano) on supported phones such as the Galaxy " +
+            "S25 and Pixel 9 series, in English only. Online mode works on any phone and also handles Sinhala and Singlish.",
+        "Open writing tools", Screens.WRITING,
+    ),
+    Faq(
+        "How do I use the online writing tools?",
+        "Get a free Gemini API key at aistudio.google.com/apikey (sign in, tap Create API key, copy it). In Writing tools, " +
+            "tap Gemini API key, paste it and choose Online. The key is stored encrypted on this phone and never in backups. " +
+            "The text you run a tool on is sent to Google, which may use it on the free tier, so keep private messages on " +
+            "the on-device AI. The free key has a daily limit; Rewrite uses one request for all six tones.",
         "Open writing tools", Screens.WRITING,
     ),
     Faq(
         "Is what I type private?",
         "Yes. Words you type and learned words stay on this phone. OTP codes are kept in memory only. The app goes online " +
             "only to check GitHub for updates, which you can switch off. If you turn on the writing tools, your text is " +
-            "still processed on the phone, but Google's ML Kit sends Google basic usage diagnostics (never the text). " +
+            "processed on the phone, but Google's ML Kit sends Google basic usage diagnostics (never the text). Only if " +
+            "you choose online mode is the text you run a tool on sent to Google's Gemini. " +
             "Voice typing, if you turn it on, uses the phone's speech service, which may send your voice to Google. " +
             "In password fields and incognito tabs nothing is learned, and the space bar says Private. " +
             "Android shows a standard warning for every keyboard that isn't built in.",

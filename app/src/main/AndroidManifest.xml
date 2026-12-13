@@ -6,7 +6,8 @@
     <!-- OTP codes from incoming SMS. Sideloaded personal app: Play Store rules don't apply. -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <!-- Only for the update check and download from GitHub releases (can be switched off).
-         The keyboard service never makes network requests. -->
+         The keyboard service only goes online for the writing tools' optional online mode
+         (Google's Gemini API, with the user's own key), and only when a tool is tapped. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Voice typing, only when turned on in Typing settings (asked for there). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

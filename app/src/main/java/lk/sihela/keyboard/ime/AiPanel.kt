@@ -33,6 +33,9 @@ class AiPanel(context: Context) : LinearLayout(context) {
 
     private enum class Screen { MENU, WORKING, RESULT, MESSAGE }
 
+    /** The tools run online (Gemini) rather than on this phone: says so wherever it matters. */
+    var online = false
+
     private var screen = Screen.MENU
     private var theme = KeyboardTheme.FROST
     private var note = ""
@@ -124,7 +127,7 @@ class AiPanel(context: Context) : LinearLayout(context) {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         topBar.addView(TextView(context).apply {
-            text = "On-device AI"
+            text = if (online) "Online · Gemini" else "On-device AI"
             setTextColor(theme.labelHint)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             setPadding(0, 0, dp(4f), 0)
@@ -198,7 +201,7 @@ class AiPanel(context: Context) : LinearLayout(context) {
             setPadding(dp(16f), dp(10f), dp(16f), 0)
         })
         col.addView(TextView(context).apply {
-            text = "On-device AI · your text stays on this phone"
+            text = if (online) "Online · sent to Google's Gemini" else "On-device AI · your text stays on this phone"
             setTextColor(theme.labelHint)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             gravity = Gravity.CENTER

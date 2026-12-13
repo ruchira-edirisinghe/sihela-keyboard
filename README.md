@@ -31,7 +31,8 @@ for dark mode, or put your own photo behind the keys.
 
 **Nothing you type, copy or receive leaves your phone.** The only network request is the update check on
 GitHub, and you can switch it off. The optional writing tools run on the phone's own AI too; when you turn them on,
-Google's ML Kit sends Google basic usage diagnostics (never your text). Voice typing is off until you turn it on;
+Google's ML Kit sends Google basic usage diagnostics (never your text). Only if you add your own Gemini API key and
+choose online mode is the text you run a writing tool on sent to Google. Voice typing is off until you turn it on;
 it uses the phone's speech service (usually Google's), which may send your voice to Google to recognise it.
 The [privacy policy](PRIVACY.md) has the details. සිhela is free and open source under the [GPL-3.0](LICENSE).
 
@@ -123,10 +124,11 @@ The [privacy policy](PRIVACY.md) has the details. සිhela is free and open so
   <tr>
     <td colspan="3" valign="top">
       <h3>✨ Writing tools (optional)</h3>
-      Tap ✨ above the keys to <b>rewrite</b> English text in another tone (rephrase, friendly, professional, shorter,
-      longer, with emoji), <b>proofread</b> it or <b>summarise</b> it. The result shows where the keys are, ready to copy or
-      put in place of your text. It uses the AI built into the phone (Gemini Nano), so it needs a supported phone such as
-      the Galaxy S25 or Pixel 9 series, and it's off until you turn it on under <b>Writing tools</b>.
+      Tap ✨ above the keys to <b>rewrite</b> your text in every tone at once (rephrase, friendly, professional, shorter,
+      longer, with emoji) and pick one, <b>proofread</b> it or <b>summarise</b> it. The result shows where the keys are, ready
+      to copy or put in place of your text. It uses the AI built into the phone (Gemini Nano) on supported phones such as
+      the Galaxy S25 or Pixel 9 series, in English. <b>Online mode</b> (optional) works on any phone and handles Sinhala and
+      Singlish too, using Google's Gemini with your own free API key. It's off until you turn it on under <b>Writing tools</b>.
     </td>
   </tr>
 </table>
@@ -293,7 +295,7 @@ were made. They need an x64 JDK and are skipped on Windows ARM64.
 | `translit` | The Singlish → Sinhala engine (`Singlish`), the Wijesekara composer, Sinhala → Singlish for swipe typing (`Romanise`) and the loose sound key for matching (`Fuzzy`) |
 | `dict` | Word lists, learned words, suggestion ranking, next-word prediction and autocorrect |
 | `swipe` | The swipe-typing decoder and its word lists |
-| `ai` | The writing tools (ML Kit GenAI) and the small screen that runs them for the keyboard |
+| `ai` | The writing tools: on-device (ML Kit GenAI) with the small screen that runs them for the keyboard, and the optional online mode (Gemini API) |
 | `ime` | The input method service, key layouts, canvas keyboard, themes, header and emoji panel |
 | `clip` | Clipboard history and its panel |
 | `otp` | Code extraction, the in-memory store, SMS receiver, notification listener and activity log |
