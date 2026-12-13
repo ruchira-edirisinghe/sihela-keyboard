@@ -22,6 +22,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -110,6 +111,17 @@ class HeaderBar(context: Context) : LinearLayout(context) {
 
     private var tools: List<Tool> = emptyList()
     private var leading: List<Chip> = emptyList()
+    /**
+     * Password-manager chips (Android inline autofill): ready-made views drawn by the autofill
+     * service. They are only moved between parents, never re-created.
+     */
+    private var inline: List<View> = emptyList()
+    private var inlinePinned: View? = null
+    /** Holds the pinned autofill chip (the password manager's logo) outside the scrolling strip. */
+    private val inlinePinnedBox = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
     private var words: List<String> = emptyList()
     /** [words] are next-word predictions: none in bold. */
     private var predictive = false
@@ -163,6 +175,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         }
         addView(expandButton, LayoutParams(dp(44f), LayoutParams.MATCH_PARENT))
         addView(scroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+        addView(inlinePinnedBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         toolsScroll.addView(toolsBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         addView(toolsScroll, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         hideButton.setPadding(dp(11f), dp(ICON_PAD_V), dp(11f), dp(ICON_PAD_V))
@@ -225,6 +238,10 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         var fixed = langSwitch.measuredWidth + dp(10f)
         if (expandButton.visibility == View.VISIBLE) fixed += dp(44f)
         if (hideButton.visibility == View.VISIBLE) fixed += dp(46f)
+        if (inlinePinnedBox.visibility == View.VISIBLE) {
+            inlinePinnedBox.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.makeMeasureSpec(dp(HEIGHT_DP), MeasureSpec.EXACTLY))
+            fixed += inlinePinnedBox.measuredWidth
+        }
         val each = ((total - fixed) / buttons.size).coerceIn(dp(36f), dp(48f))
         val pad = ((each - dp(26f)) / 2).coerceIn(dp(5f), dp(11f))
         for (b in buttons) {
@@ -259,6 +276,30 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         if (chips.map { it.text } != leading.map { it.text } && chips.isNotEmpty()) toolsExpanded = false
         leading = chips
         rebuild()
+    }
+
+    /**
+     * Shows the password manager's autofill chips: [views] first in the strip, before the OTP and
+     * paste chips, and [pinned] beside the tool buttons, where it never scrolls away. Empty clears.
+     */
+    fun setInlineSuggestions(views: List<View>, pinned: View?) {
+        if (views == inline && pinned === inlinePinned) return
+        // New logins to offer: fold the tools away, as for a new code or copy.
+        if (views.isNotEmpty() || pinned != null) toolsExpanded = false
+        (inline + listOfNotNull(inlinePinned)).forEach { v -> if (v !in views && v !== pinned) detach(v) }
+        inline = views
+        inlinePinned = pinned
+        rebuild()
+    }
+
+    private fun detach(v: View) { (v.parent as? ViewGroup)?.removeView(v) }
+
+    /** Moves an autofill chip into [box] (it is never inflated again). */
+    private fun host(v: View, box: ViewGroup) {
+        if (v.parent !== box) detach(v)
+        if (v.parent == null) box.addView(v, LayoutParams(LayoutParams.WRAP_CONTENT, dp(CHIP_HEIGHT_DP)).apply {
+            marginStart = dp(4f); marginEnd = dp(4f)
+        })
     }
 
     fun showSuggestions(list: List<String>) {
@@ -400,10 +441,12 @@ class HeaderBar(context: Context) : LinearLayout(context) {
     private var langCompact = false
 
     private fun rebuild() {
+        // The autofill chips are taken out first so removeAllViews never drops one we still show.
+        inline.forEach { detach(it) }
         row.removeAllViews()
         toolsBox.removeAllViews()
         pinnedBox.removeAllViews()
-        val hasContent = words.isNotEmpty() || leading.isNotEmpty()
+        val hasContent = words.isNotEmpty() || leading.isNotEmpty() || inline.isNotEmpty()
         // A panel is open (emoji, clipboard ...): its button must stay visible to close it.
         if (activeTool != null) toolsExpanded = false
         val showTools = !hasContent || toolsExpanded || activeTool != null
@@ -412,12 +455,16 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         tools.filter { it.pinned }.forEach { pinnedBox.addView(toolView(it)) }
         if (showTools) tools.filterNot { it.pinned }.forEach { toolsBox.addView(toolView(it)) }
         if (!showTools) {
+            inline.forEach { host(it, row) }
             leading.forEach { row.addView(chipView(it)) }
             words.forEachIndexed { i, w ->
-                if (i > 0 || leading.isNotEmpty()) row.addView(divider())
+                if (i > 0 || leading.isNotEmpty() || inline.isNotEmpty()) row.addView(divider())
                 row.addView(wordView(i, w))
             }
         }
+        val pin = inlinePinned
+        if (pin != null) host(pin, inlinePinnedBox) else inlinePinnedBox.removeAllViews()
+        inlinePinnedBox.visibility = if (pin != null) View.VISIBLE else View.GONE
         pinnedBox.visibility = if (folded) View.GONE else View.VISIBLE
         toolsBox.visibility = if (showTools) View.VISIBLE else View.GONE
         toolsScroll.visibility = toolsBox.visibility
@@ -533,7 +580,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
                 setOnClickListener { close() }
             }, LayoutParams(dp(38f), LayoutParams.MATCH_PARENT))
         }
-        box.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, dp(34f)).apply {
+        box.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, dp(CHIP_HEIGHT_DP)).apply {
             marginStart = dp(4f); marginEnd = dp(4f)
         }
         return box
@@ -545,6 +592,8 @@ class HeaderBar(context: Context) : LinearLayout(context) {
          * and below, so they don't crowd the top edge of the keyboard.
          */
         const val HEIGHT_DP = 54f
+        /** Height of the chips in the strip (codes, paste, password-manager logins). */
+        const val CHIP_HEIGHT_DP = 34f
         /** Height of the language switch and of the pill behind an open tool. */
         private const val PILL_DP = 40f
         /** Width of each half (EN, සිං) of the language switch. */
