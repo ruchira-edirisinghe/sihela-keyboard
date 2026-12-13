@@ -75,6 +75,12 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private val theme: KeyboardTheme get() = style.theme
 
     private lateinit var root: LinearLayout
+    /** Holds [root]: just as tall as the keyboard, or the whole screen when it floats. */
+    private lateinit var stage: Stage
+    private lateinit var floatHandle: FloatHandle
+    private var floating = false
+    private var floatX = 0.5f
+    private var floatY = 1f
     private lateinit var header: HeaderBar
     private lateinit var content: FrameLayout
     private lateinit var keyboard: KeyboardView
@@ -298,15 +304,102 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             val bottom = if (Build.VERSION.SDK_INT >= 30) imeNavBarSpace(insets)
             else @Suppress("DEPRECATION") insets.systemWindowInsetBottom
             navInset = bottom
-            v.setPadding(0, 0, 0, bottom + extraBottomPx())
+            v.setPadding(0, 0, 0, bottomPadding())
             insets
         }
         // A finger that lands just under the bottom row (in the space kept for the system's
         // keyboard bar) still means the bottom row: hand those touches to the keys.
         root.setOnTouchListener { _, e -> forwardBelowKeys(e) }
+        floatHandle = FloatHandle(this).apply {
+            onDrag = { dx, dy -> moveFloating(dx, dy) }
+            onDragEnd = { prefs.floatX = floatX; prefs.floatY = floatY }
+            onDock = { prefs.floatingKeyboard = false; applyFloating() }
+        }
+        root.addView(floatHandle, 0, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (22 * resources.displayMetrics.density).toInt()))
+        stage = Stage(this)
+        stage.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         header.setTools(toolbarTools())
         applyTheme()
-        return root
+        return stage
+    }
+
+    // ---------------------------------------------------------------- floating keyboard
+
+    /** Lays [root] out where the user dragged it when floating; otherwise a plain frame. */
+    private inner class Stage(ctx: Context) : FrameLayout(ctx) {
+        init { clipChildren = false; clipToPadding = false }
+
+        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+            super.onLayout(changed, left, top, right, bottom)
+            if (!floating) return
+            val freeX = (width - root.measuredWidth).coerceAtLeast(0)
+            // Clear of the navigation bar or gesture handle at the bottom.
+            val freeY = (height - navInset - root.measuredHeight).coerceAtLeast(0)
+            val x = (freeX * floatX).toInt()
+            val y = (freeY * floatY).toInt()
+            root.layout(x, y, x + root.measuredWidth, y + root.measuredHeight)
+        }
+    }
+
+    private val floatOutline = object : android.view.ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: android.graphics.Outline) {
+            outline.setRoundRect(0, 0, view.width, view.height, 18 * resources.displayMetrics.density)
+        }
+    }
+
+    private fun bottomPadding(): Int = (if (floating) 0 else navInset) + extraBottomPx()
+
+    /** Docks or floats the keyboard, from the setting. */
+    private fun applyFloating() {
+        floating = prefs.floatingKeyboard
+        floatX = prefs.floatX
+        floatY = prefs.floatY
+        val dm = resources.displayMetrics
+        floatHandle.visibility = if (floating) View.VISIBLE else View.GONE
+        floatHandle.theme = theme
+        val lp = root.layoutParams as FrameLayout.LayoutParams
+        if (floating) {
+            val d = dm.density
+            lp.width = (dm.widthPixels * 0.8f).toInt().coerceIn(minOf((300 * d).toInt(), dm.widthPixels), minOf((480 * d).toInt(), dm.widthPixels))
+            stage.minimumHeight = dm.heightPixels
+            root.outlineProvider = floatOutline
+            root.clipToOutline = true
+            root.elevation = 10 * d
+        } else {
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            stage.minimumHeight = 0
+            root.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            root.clipToOutline = false
+            root.elevation = 0f
+        }
+        root.layoutParams = lp
+        root.setPadding(0, 0, 0, bottomPadding())
+        stage.requestLayout()
+    }
+
+    private fun moveFloating(dx: Float, dy: Float) {
+        val freeX = (stage.width - root.width).coerceAtLeast(1)
+        val freeY = (stage.height - navInset - root.height).coerceAtLeast(1)
+        floatX = (floatX + dx / freeX).coerceIn(0f, 1f)
+        floatY = (floatY + dy / freeY).coerceIn(0f, 1f)
+        // A new layout also has Android ask for the touchable area again (onComputeInsets).
+        stage.requestLayout()
+    }
+
+    /**
+     * Floating: the app keeps the whole screen (nothing is pushed up), and only the keyboard
+     * itself takes touches; everywhere else they go through to the app.
+     */
+    override fun onComputeInsets(outInsets: Insets) {
+        super.onComputeInsets(outInsets)
+        if (!floating || !::stage.isInitialized || stage.height == 0 || !isInputViewShown) return
+        val loc = IntArray(2)
+        stage.getLocationInWindow(loc)
+        val bottom = loc[1] + stage.height
+        outInsets.contentTopInsets = bottom
+        outInsets.visibleTopInsets = bottom
+        outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION
+        outInsets.touchableRegion.set(loc[0] + root.left, loc[1] + root.top, loc[0] + root.right, loc[1] + root.bottom)
     }
 
     private fun contentHeight(): Int {
@@ -356,7 +449,6 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun applyTheme() {
         style = KeyboardStyle.load(this, prefs)
         root.background = KeyboardBackground(style)
-        root.setPadding(0, 0, 0, navInset + extraBottomPx())
         header.theme = theme
         header.switchOnRight = style.switchOnRight
         header.sinhalaFont = style.sinhalaFont
@@ -367,6 +459,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         aiPanel?.applyTheme(theme)
         convertPanel?.applyTheme(theme)
         editPanel?.applyTheme(theme)
+        applyFloating()
     }
 
     /** Toolbar buttons shown when nothing is being typed. */

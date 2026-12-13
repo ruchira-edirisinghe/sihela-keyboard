@@ -48,6 +48,17 @@ class Prefs(context: Context) {
     var numberRow: Boolean
         get() = sp.getBoolean("number_row", false)
         set(v) = sp.edit { putBoolean("number_row", v) }
+    /** A smaller keyboard that floats over the app and can be dragged anywhere. */
+    var floatingKeyboard: Boolean
+        get() = sp.getBoolean("floating_keyboard", false)
+        set(v) = sp.edit { putBoolean("floating_keyboard", v) }
+    /** Where the floating keyboard sits, as a share (0–1) of the free space across and down. */
+    var floatX: Float
+        get() = float("float_x", 0.5f, 0f, 1f)
+        set(v) = sp.edit { putFloat("float_x", v) }
+    var floatY: Float
+        get() = float("float_y", 1f, 0f, 1f)
+        set(v) = sp.edit { putFloat("float_y", v) }
     /** On tablets and unfolded foldables, the letters split in two halves for typing with both thumbs. */
     var splitLayout: Boolean
         get() = sp.getBoolean("split_layout", true)

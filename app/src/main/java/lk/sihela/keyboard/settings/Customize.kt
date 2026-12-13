@@ -304,9 +304,14 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         }
 
         // ------------------------------------------------------------ big screens
-        SectionLabel("Tablets and foldables")
+        SectionLabel("Floating and split")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
             key(generation) {
+                ToggleRow(
+                    "Floating keyboard",
+                    "A smaller keyboard over the app. Drag the bar on top to move it; tap the arrows at its right to dock it again",
+                    initial = prefs.floatingKeyboard,
+                ) { prefs.floatingKeyboard = it }
                 ToggleRow(
                     "Split keyboard",
                     "On a tablet or an unfolded foldable, the letters split in two halves for your thumbs",
