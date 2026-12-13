@@ -123,7 +123,7 @@ fun OtpScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
         Glass(Modifier.fillMaxWidth(), padding = 16.dp) {
             if (hidden > 0) {
                 Text(
-                    "Android hid $hidden recent OTP notification(s) from this app.",
+                    "Android hid $hidden recent OTP " + (if (hidden == 1) "notification" else "notifications") + " from this app.",
                     color = c.warning, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(6.dp))
