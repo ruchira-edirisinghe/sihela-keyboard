@@ -16,7 +16,8 @@ Outputs:
   si_words.tsv   word<TAB>weight, most frequent first (subtitle words weighted up: they are
                  the colloquial words people type in chats)
   en_words.tsv   word<TAB>count
-  emoji.txt      "@Group" lines, then one emoji per line, skin-tone variants after a TAB
+  emoji.txt      "@Group" lines, then one emoji per line, skin-tone variants after a TAB; groups and
+                 order as WhatsApp's emoji keyboard (see emoji_order.py)
 """
 import argparse
 import collections
@@ -100,17 +101,19 @@ def build_english(en_path, out_path, limit=40000):
 SKIN = re.compile(r": .*skin tone")
 
 
-def build_emoji(test_path, out_path):
-    groups = collections.OrderedDict()
-    current = None
+def read_emoji_test(test_path):
+    """emoji-test.txt as (group, subgroup, name, emoji, skin-tone variants), in Unicode's order."""
+    items = collections.OrderedDict()
+    group = subgroup = None
     with open(test_path, encoding="utf-8") as f:
         for line in f:
             if line.startswith("# group:"):
-                current = line.split(":", 1)[1].strip()
-                if current != "Component":
-                    groups[current] = collections.OrderedDict()
+                group = line.split(":", 1)[1].strip()
                 continue
-            if current in (None, "Component") or not line.strip() or line.startswith("#"):
+            if line.startswith("# subgroup:"):
+                subgroup = line.split(":", 1)[1].strip()
+                continue
+            if group in (None, "Component") or not line.strip() or line.startswith("#"):
                 continue
             m = re.match(r"^[0-9A-F ]+;\s*fully-qualified\s*#\s*(\S+)\s+E[\d.]+\s+(.*)$", line.strip())
             if not m:
@@ -118,15 +121,84 @@ def build_emoji(test_path, out_path):
             emoji, name = m.group(1), m.group(2)
             if SKIN.search(name):
                 base = name.split(":", 1)[0]
-                if base in groups[current]:
-                    groups[current][base][1].append(emoji)
+                if base in items:
+                    items[base][4].append(emoji)
                 continue
-            groups[current][name] = (emoji, [])
+            items[name] = (group, subgroup, name, emoji, [])
+    return list(items.values())
+
+
+def emoji_layout(entries):
+    """Orders the emoji into the groups of tools/emoji_order.py (WhatsApp's). Fails loudly on a typo."""
+    import sys
+    import unicodedata
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # py -I leaves the script's folder out
+    import emoji_order as order
+
+    def norm(e):
+        return e.replace("\ufe0f", "")
+
+    by_form = {norm(e[3]): e for e in entries}
+    longest = max(len(k) for k in by_form)
+
+    def split(text):
+        out, i, t = [], 0, norm(text)
+        while i < len(t):
+            for n in range(min(longest, len(t) - i), 0, -1):
+                e = by_form.get(t[i:i + n])
+                if e:
+                    out.append(e)
+                    i += n
+                    break
+            else:
+                raise ValueError(f"emoji_order.py: not an emoji in emoji-test.txt: {t[i:i + 8]!r}")
+        return out
+
+    claimed = set()
+    for _, pieces in order.LAYOUT:
+        for piece in pieces:
+            if piece.startswith("sg:") or piece == "flags-by-name":
+                continue
+            for e in split(piece):
+                if e[2] in claimed:
+                    raise ValueError(f"emoji_order.py: listed twice: {e[3]} ({e[2]})")
+                claimed.add(e[2])
+
+    def flag_key(e):
+        name = e[2].split(":", 1)[1].strip()
+        name = unicodedata.normalize("NFKD", name)
+        return "".join(c for c in name if not unicodedata.combining(c)).casefold()
+
+    placed, groups = set(), collections.OrderedDict()
+    for title, pieces in order.LAYOUT:
+        out = groups[title] = []
+        for piece in pieces:
+            if piece.startswith("sg:"):
+                pick = [e for e in entries if e[1] == piece[3:] and e[2] not in claimed]
+            elif piece == "flags-by-name":
+                pick = sorted((e for e in entries if e[1] in ("country-flag", "subdivision-flag") and e[2] not in claimed),
+                              key=flag_key)
+            else:
+                pick = split(piece)
+            for e in pick:
+                if e[2] not in placed:
+                    placed.add(e[2])
+                    out.append(e)
+    left = [e for e in entries if e[2] not in placed]
+    for e in left:
+        groups[order.FALLBACK[e[0]]].append(e)
+    if left:
+        print("emoji not in emoji_order.py, put at the end of their group:", " ".join(e[3] for e in left))
+    return groups
+
+
+def build_emoji(test_path, out_path):
+    groups = emoji_layout(read_emoji_test(test_path))
     total = 0
     with open(out_path, "w", encoding="utf-8", newline="\n") as f:
         for group, items in groups.items():
             f.write(f"@{group}\n")
-            for emoji, variants in items.values():
+            for _, _, _, emoji, variants in items:
                 f.write(emoji + ("\t" + " ".join(variants) if variants else "") + "\n")
                 total += 1
     print(f"emoji.txt: {total} emoji in {len(groups)} groups")

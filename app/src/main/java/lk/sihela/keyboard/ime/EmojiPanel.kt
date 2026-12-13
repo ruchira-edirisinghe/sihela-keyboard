@@ -22,15 +22,18 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import lk.sihela.keyboard.Prefs
 
-/** Emoji from assets/emoji.txt (built from Unicode's emoji-test.txt), grouped like the Unicode chart. */
+/**
+ * Emoji from assets/emoji.txt (built from Unicode's emoji-test.txt by tools/build_assets.py), in the
+ * groups and order of WhatsApp's emoji keyboard: hearts in Symbols, clothes in Smileys & People,
+ * sports in Activity, the weather in Animals & Nature (see tools/emoji_order.py).
+ */
 object EmojiData {
     class Emoji(val base: String, val variants: List<String>)
     class Group(val name: String, val icon: String, val items: List<Emoji>)
 
     private val icons = mapOf(
-        "Smileys & Emotion" to "😀", "People & Body" to "👋", "Animals & Nature" to "🐻",
-        "Food & Drink" to "🍔", "Travel & Places" to "🚗", "Activities" to "⚽",
-        "Objects" to "💡", "Symbols" to "🔣", "Flags" to "🏳️",
+        "Smileys & People" to "😀", "Animals & Nature" to "🐻", "Food & Drink" to "🍔",
+        "Activity" to "⚽", "Travel & Places" to "🚗", "Objects" to "💡", "Symbols" to "🔣", "Flags" to "🏳️",
     )
 
     @Volatile private var cache: List<Group>? = null
