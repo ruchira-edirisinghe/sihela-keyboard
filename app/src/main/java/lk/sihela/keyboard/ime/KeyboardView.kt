@@ -83,6 +83,13 @@ class KeyboardView(context: Context) : View(context) {
     var longPressMs = 420L
     /** Higher: a shorter slide starts a swipe (typing, delete, cursor). */
     var swipeSensitivity = 1f
+    /**
+     * Long-press options decided by the keyboard at the time (Sinhala vowel forms), in place of
+     * the key's own [Key.popup]; null keeps the key's own.
+     */
+    var popupFor: ((Key) -> List<String>?)? = null
+
+    private fun popupOf(key: Key): List<String> = popupFor?.invoke(key) ?: key.popup
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
     /** Text follows the phone's font size, but only up to 115%: the keys themselves don't grow. */
@@ -223,6 +230,7 @@ class KeyboardView(context: Context) : View(context) {
         var popupAt = 0L             // when the long-press popup opened, for its grow-in
         var popupIndex = 0
         var popupRect = RectF()
+        var popupCols = 1            // long lists (Sinhala vowel forms) wrap into rows
         var dragging = false         // space-bar cursor drag, or delete-key word swipe
         var dragAnchorX = downX
         var swipeWords = 0           // words selected by a delete-key swipe
@@ -717,9 +725,14 @@ class KeyboardView(context: Context) : View(context) {
         canvas.drawRoundRect(r.left, r.top + dp(2f), r.right, r.bottom + dp(2f), radius, radius, fill)
         fill.color = theme.popup
         canvas.drawRoundRect(r, radius, radius, fill)
-        val cellW = r.width() / options.size
+        val cols = p.popupCols.coerceAtLeast(1)
+        val rows = (options.size + cols - 1) / cols
+        val cellW = r.width() / cols
+        val cellH = r.height() / rows
         options.forEachIndexed { i, opt ->
-            tmp.set(r.left + i * cellW, r.top, r.left + (i + 1) * cellW, r.bottom)
+            val cx = i % cols
+            val cy = rows - 1 - i / cols
+            tmp.set(r.left + cx * cellW, r.top + cy * cellH, r.left + (cx + 1) * cellW, r.top + (cy + 1) * cellH)
             val selected = i == p.popupIndex
             if (selected) {
                 fill.color = theme.accent
@@ -727,7 +740,7 @@ class KeyboardView(context: Context) : View(context) {
                 val inner = (radius - inset).coerceAtLeast(dp(2f))
                 canvas.drawRoundRect(tmp.left + inset, tmp.top + inset, tmp.right - inset, tmp.bottom - inset, inner, inner, fill)
             }
-            drawLabel(canvas, opt, tmp, sp(22f), if (selected) theme.onAccent else theme.label)
+            drawLabel(canvas, opt, tmp, if (rows > 1) sp(19f) else sp(22f), if (selected) theme.onAccent else theme.label)
         }
         canvas.restore()
     }
@@ -810,8 +823,15 @@ class KeyboardView(context: Context) : View(context) {
     private fun onMove(p: Pointer, x: Float, y: Float) {
         val popup = p.popup
         if (popup != null) {
-            val cellW = p.popupRect.width() / popup.size
-            val idx = ((x - p.popupRect.left) / cellW).toInt().coerceIn(0, popup.size - 1)
+            val cols = p.popupCols.coerceAtLeast(1)
+            val rows = (popup.size + cols - 1) / cols
+            val cellW = p.popupRect.width() / cols
+            val cellH = p.popupRect.height() / rows
+            val col = ((x - p.popupRect.left) / cellW).toInt().coerceIn(0, cols - 1)
+            // The first options sit in the bottom row, nearest the finger (which starts below the
+            // pop-up, on the key); sliding up reaches the rows above.
+            val row = ((p.popupRect.bottom - y) / cellH).toInt().coerceIn(0, rows - 1)
+            val idx = (row * cols + col).coerceIn(0, popup.size - 1)
             if (idx != p.popupIndex) { p.popupIndex = idx; listener?.onSlide(); redraw() }
             return
         }
@@ -884,7 +904,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun scheduleLongPress(p: Pointer) {
         val key = p.box?.key ?: return
-        val wants = key.code == Code.DELETE || key.popup.isNotEmpty() || key.longPressCode != null
+        val wants = key.code == Code.DELETE || popupOf(key).isNotEmpty() || key.longPressCode != null
         if (!wants) return
         longPressPointer = p
         // Popups wait a little longer than a slow tap, so a deliberate press on the top row
@@ -901,18 +921,26 @@ class KeyboardView(context: Context) : View(context) {
                 repeatCount = 0
                 repeatRunnable.run()
             }
-            key.popup.isNotEmpty() -> {
-                val upper = shift != ShiftState.OFF && key.code in 'a'.code..'z'.code
-                val options = if (upper) key.popup.map { it.uppercase() } else key.popup
-                val maxW = (width - 2 * padH) / options.size
-                val cellW = minOf(b.face.width() * 1.05f, maxW)
-                val total = cellW * options.size
-                val h = b.face.height() * 0.95f
+            popupOf(key).isNotEmpty() -> {
+                val own = popupFor?.invoke(key)
+                val upper = own == null && shift != ShiftState.OFF && key.code in 'a'.code..'z'.code
+                val options = own ?: if (upper) key.popup.map { it.uppercase() } else key.popup
+                // Up to a row of keys wide; more options wrap into rows (cells at least 34dp wide).
+                val avail = width - 2 * padH
+                val cols = minOf(options.size, maxOf(1, (avail / dp(34f)).toInt()), if (options.size > 10) 8 else options.size)
+                val rows = (options.size + cols - 1) / cols
+                val cellW = minOf(b.face.width() * 1.05f, avail / cols)
+                val total = cellW * cols
+                val h = b.face.height() * (if (rows > 1) 0.85f else 0.95f)
                 var left = b.face.centerX() - cellW / 2
                 // coerceIn would throw when float rounding makes the range empty.
                 left = left.coerceAtMost(width - padH - total).coerceAtLeast(padH)
-                val bottom = b.face.top + b.face.height() * 0.2f
-                p.popupRect = RectF(left, bottom - h, left + total, bottom)
+                var bottom = b.face.top + b.face.height() * 0.2f
+                // Never above the top bar, where the window ends: overlap the keys instead.
+                val ceiling = -dp(HeaderBar.HEIGHT_DP) + dp(2f)
+                if (bottom - h * rows < ceiling) bottom = ceiling + h * rows
+                p.popupRect = RectF(left, bottom - h * rows, left + total, bottom)
+                p.popupCols = cols
                 p.popup = options
                 p.popupAt = now()
                 p.popupIndex = 0

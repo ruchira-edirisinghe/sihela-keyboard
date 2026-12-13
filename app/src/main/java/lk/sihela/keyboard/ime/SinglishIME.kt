@@ -48,6 +48,7 @@ import lk.sihela.keyboard.translit.Converter
 import lk.sihela.keyboard.translit.Fuzzy
 import lk.sihela.keyboard.settings.Screens
 import lk.sihela.keyboard.translit.Singlish
+import lk.sihela.keyboard.translit.SinhalaForms
 import lk.sihela.keyboard.translit.Wijesekara
 import java.util.concurrent.Executors
 
@@ -274,6 +275,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         content = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
         keyboard = KeyboardView(this)
         keyboard.listener = this
+        keyboard.popupFor = { sinhalaPopup(it) }
         layoutNumberRow = null // a new view: setLayout must build its layout
         content.addView(keyboard, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, header.heightPx))
@@ -779,8 +781,52 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         when {
             text.length == 1 && text[0] in ".,?!;:" -> onChar(text[0].code)
             wijesekara && layoutKind == LayoutKind.ALPHA && text.any { it in '\u0D80'..'\u0DFF' } -> onSinhalaKey(text)
+            sinhala && layoutKind == LayoutKind.ALPHA && popupLatin.containsKey(text) -> onSinhalaForm(text, popupLatin[text])
             else -> commitText(text)
         }
+    }
+
+    /** The Singlish for each vowel form in the open long-press pop-up. */
+    private val popupLatin = HashMap<String, String?>()
+
+    /**
+     * Sinhala mode: a consonant's long-press pop-up has its vowel forms and joined letters
+     * (ක කා කැ … ක්‍ය ක්‍ර), plus the key's digit on the top row. Null elsewhere (the key's own).
+     */
+    private fun sinhalaPopup(key: Key): List<String>? {
+        if (!sinhala || layoutKind != LayoutKind.ALPHA) return null
+        val consonant: Char = if (wijesekara) {
+            if (!key.isSinhalaLetter) return null
+            val letter = if (shift != ShiftState.OFF) key.shiftText!! else key.label
+            letter.singleOrNull()?.takeIf { SinhalaForms.isConsonant(it) } ?: return null
+        } else {
+            if (key.code !in 'a'.code..'z'.code) return null
+            val letter = if (shift != ShiftState.OFF) key.label.uppercase() else key.label
+            Singlish.consonants[letter] ?: return null
+        }
+        val forms = SinhalaForms.of(consonant)
+        popupLatin.clear()
+        forms.forEach { popupLatin[it.text] = it.latin }
+        val extra = if (wijesekara) key.popup else key.popup.filter { it.length == 1 && it[0].isDigit() }
+        return forms.map { it.text } + extra.filter { it !in popupLatin }
+    }
+
+    /**
+     * A vowel form picked from a pop-up in Singlish mode: its Singlish joins the word being typed
+     * when that types exactly the word so far plus the form; otherwise the word ends there.
+     */
+    private fun onSinhalaForm(form: String, latin: String?) {
+        if (wijesekara || latin == null) { commitText(form); return }
+        val before = rendered()
+        if (buffer.isNotEmpty() && Singlish.toSinhala(buffer.toString() + latin) != before + form) commitBuffer()
+        lastSpaceTap = 0
+        spaceJustAdded = false
+        lastSwipe = null
+        lastCorrection = null
+        if (buffer.isEmpty()) composePrev = previousWord()
+        buffer.append(latin)
+        showComposing()
+        if (shift == ShiftState.ON) { shift = ShiftState.OFF; autoShifted = false; keyboard.shift = shift }
     }
 
     /** A Wijesekara key: its Sinhala letter joins the word being typed. */
