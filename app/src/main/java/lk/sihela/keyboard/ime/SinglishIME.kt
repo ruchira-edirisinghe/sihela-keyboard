@@ -928,7 +928,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         // Not in addresses: a swiped word comes with spaces, which an email or web address can't have.
         keyboard.swipeTyping = prefs.swipeTyping && !password && !emailOrUrl && layoutKind == LayoutKind.ALPHA && !wijesekara
         keyboard.langLabel = if (sinhala) "සිං" else "EN"
-        keyboard.spaceLabel = if (sinhala) "සිංහල" else "English"
+        // Nothing is learned in this field (a password, or the app asked): show it, as Gboard does.
+        keyboard.spaceLabel = (if (sinhala) "සිංහල" else "English") + if (incognito) " · Private" else ""
         keyboard.invalidate()
         if (::header.isInitialized) header.setLanguage(sinhala)
     }
