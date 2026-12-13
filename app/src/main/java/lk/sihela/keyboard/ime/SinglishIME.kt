@@ -44,6 +44,7 @@ import lk.sihela.keyboard.otp.OtpExtractor
 import lk.sihela.keyboard.otp.OtpIntake
 import lk.sihela.keyboard.otp.OtpNotificationListener
 import lk.sihela.keyboard.otp.OtpStore
+import lk.sihela.keyboard.translit.Converter
 import lk.sihela.keyboard.translit.Fuzzy
 import lk.sihela.keyboard.settings.Screens
 import lk.sihela.keyboard.translit.Singlish
@@ -78,6 +79,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var clipboardPanel: ClipboardPanel? = null
     private var aiPanel: AiPanel? = null
     private var voicePanel: VoicePanel? = null
+    private var convertPanel: ConvertPanel? = null
     /** Voice typing: words heard so far are composing text, after this space (or none). */
     private var voicePrefix: String? = null
     /** Started the first time the writing tools are used. */
@@ -248,6 +250,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         (emojiPanel?.parent as? ViewGroup)?.removeView(emojiPanel)
         (clipboardPanel?.parent as? ViewGroup)?.removeView(clipboardPanel)
         (aiPanel?.parent as? ViewGroup)?.removeView(aiPanel)
+        (convertPanel?.parent as? ViewGroup)?.removeView(convertPanel)
         voicePanel?.release()
         (voicePanel?.parent as? ViewGroup)?.removeView(voicePanel)
         voicePanel = null
@@ -345,6 +348,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         emojiPanel?.emojiTypeface = EmojiStyle.current(this, prefs)
         clipboardPanel?.applyTheme(theme)
         aiPanel?.applyTheme(theme)
+        convertPanel?.applyTheme(theme)
     }
 
     /** Toolbar buttons shown when nothing is being typed. */
@@ -353,6 +357,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         // Writing tools: only when turned on, never on the lock screen or in password fields.
         if (prefs.aiTools && !locked && !password) HeaderBar.Tool(Icon.SPARKLE, "Writing tools") { togglePanel(Icon.SPARKLE) } else null,
         if (prefs.voiceTyping && !locked && !password) HeaderBar.Tool(Icon.MIC, "Voice typing") { togglePanel(Icon.MIC) } else null,
+        if (!locked && !password) HeaderBar.Tool(Icon.GLOBE, "Convert Singlish and Sinhala") { togglePanel(Icon.GLOBE) } else null,
         if (locked) null else HeaderBar.Tool(Icon.CLIPBOARD, "Clipboard") { togglePanel(Icon.CLIPBOARD) },
         if (locked) null else HeaderBar.Tool(Icon.SETTINGS, "Keyboard settings") { openSettings() },
     )
@@ -371,6 +376,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         Icon.CLIPBOARD -> clipboardPanel
         Icon.SPARKLE -> aiPanel
         Icon.MIC -> voicePanel
+        Icon.GLOBE -> convertPanel
         else -> null
     }
 
@@ -413,9 +419,18 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 p.onNeedPermission = { askForMic() }
                 voicePanel = p
             }
+            Icon.GLOBE -> convertPanel ?: ConvertPanel(this).also { p ->
+                p.applyTheme(theme)
+                p.onBack = { showKeys() }
+                p.onConvert = { convertText(it) }
+                p.onCopy = { copyText(it) }
+                p.onReplace = { replaceCaptured(it, convertSource) { msg -> convertPanel?.showMessage(msg) } }
+                convertPanel = p
+            }
             else -> return
         }
         if (panel is EmojiPanel) panel.refresh()
+        if (panel is ConvertPanel) panel.showMenu(convertNote(captureAiText()))
         if (panel is ClipboardPanel) panel.refresh()
         if (panel is AiPanel) panel.showMenu(writingNote(captureAiText()))
         // Leaving voice typing for another panel: stop listening (keep what was heard).
@@ -487,7 +502,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
         currentPackage = info.packageName ?: ""
         locked = phoneLocked()
-        if (locked && openPanel != null && (openPanel === clipboardPanel || openPanel === aiPanel || openPanel === voicePanel)) showKeys()
+        if (locked && openPanel != null && (openPanel === clipboardPanel || openPanel === aiPanel || openPanel === voicePanel || openPanel === convertPanel)) showKeys()
 
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
@@ -508,7 +523,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
         fieldIsNumeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME
         englishOnly = password || emailOrUrl || fieldIsNumeric
-        if (password && openPanel != null && (openPanel === aiPanel || openPanel === voicePanel)) showKeys()
+        if (password && openPanel != null && (openPanel === aiPanel || openPanel === voicePanel || openPanel === convertPanel)) showKeys()
         header.setTools(toolbarTools())
         header.setLanguageEnabled(!englishOnly)
         emojiPanel?.incognito = incognito
@@ -1370,11 +1385,39 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     /** Puts [result] in place of the text the tool worked on, if that text is still there. */
-    private fun replaceWithAi(result: String) {
+    private fun replaceWithAi(result: String) =
+        replaceCaptured(result, aiSource) {
+            aiPanel?.showMessage(null, "The text in the box changed after the tool ran. Open the writing tools again to use the new text.")
+        }
+
+    /** The text "Convert" worked on, so Replace never overwrites something newer. */
+    private var convertSource: String? = null
+
+    private fun convertNote(t: AiText?): String = when {
+        t == null || t.text.isBlank() -> "Type or select some text first."
+        t.selected -> "Converts the text you selected."
+        else -> "Converts all the text in this box."
+    }
+
+    private fun convertText(toSinhala: Boolean) {
+        val panel = convertPanel ?: return
+        val t = captureAiText()
+        if (t == null || t.text.isBlank()) { panel.showMessage("Type or select some text first, then convert it."); return }
+        val si = siWords
+        val en = enWords
+        if (toSinhala && (si == null || en == null)) { panel.showMessage("The dictionary is still loading. Try again in a moment."); return }
+        val out = if (toSinhala) Converter(si!!, en!!).toSinhala(t.text) else Converter.toSinglish(t.text)
+        if (out == t.text) { panel.showMessage(if (toSinhala) "There's no Singlish to convert here." else "There's no Sinhala to convert here."); return }
+        convertSource = t.text
+        panel.showResult(out)
+    }
+
+    /** Puts [result] in place of the text a tool worked on ([source]), if that text is still there. */
+    private fun replaceCaptured(result: String, source: String?, changed: (String) -> Unit) {
         val ic = currentInputConnection ?: return
         val t = captureAiText()
-        if (t == null || t.text != aiSource) {
-            aiPanel?.showMessage(null, "The text in the box changed after the tool ran. Open the writing tools again to use the new text.")
+        if (t == null || t.text != source) {
+            changed("The text in the box changed. Open the tool again to use the new text.")
             return
         }
         ic.beginBatchEdit()
