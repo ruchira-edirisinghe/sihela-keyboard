@@ -226,9 +226,14 @@ fun BackupScreen(onBack: () -> Unit) {
     }
     val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        runCatching { Backup.read(ctx, uri) }
-            .onSuccess { if (BackupCrypto.isLocked(it)) locked = it else pending = it }
-            .onFailure { Toast.makeText(ctx, it.message ?: "Couldn't read that file", Toast.LENGTH_LONG).show() }
+        working = true
+        scope.launch {
+            // A file on Google Drive or another cloud may have to be downloaded: never on the main thread.
+            val r = withContext(Dispatchers.IO) { runCatching { Backup.read(ctx, uri) } }
+            working = false
+            r.onSuccess { if (BackupCrypto.isLocked(it)) locked = it else pending = it }
+                .onFailure { Toast.makeText(ctx, it.message ?: "Couldn't read that file", Toast.LENGTH_LONG).show() }
+        }
     }
     if (askNew) {
         TextInputDialog(
@@ -275,9 +280,14 @@ fun BackupScreen(onBack: () -> Unit) {
             "Restore",
             icon = Icon.SAVE,
             onConfirm = {
-                runCatching { Backup.restore(ctx, root) }
-                    .onSuccess { c -> last = "Restored ${c.settings} settings and ${c.words} learned words."; Toast.makeText(ctx, "Backup restored", Toast.LENGTH_SHORT).show() }
-                    .onFailure { Toast.makeText(ctx, it.message ?: "Couldn't restore", Toast.LENGTH_LONG).show() }
+                working = true
+                scope.launch {
+                    // Writes the word files: off the main thread.
+                    val r = withContext(Dispatchers.IO) { runCatching { Backup.restore(ctx, root) } }
+                    working = false
+                    r.onSuccess { c -> last = "Restored ${c.settings} settings and ${c.words} learned words."; Toast.makeText(ctx, "Backup restored", Toast.LENGTH_SHORT).show() }
+                        .onFailure { Toast.makeText(ctx, it.message ?: "Couldn't restore", Toast.LENGTH_LONG).show() }
+                }
             },
             onDismiss = { pending = null },
         )
@@ -305,7 +315,7 @@ fun BackupScreen(onBack: () -> Unit) {
             Title("Restore", size = 16)
             Soft("Pick a backup file saved from this app. Settings are replaced; learned words are added to the ones already here.", size = 13)
             Spacer(Modifier.height(12.dp))
-            PillButton("Restore from file", Modifier.fillMaxWidth(), enabled = !working) { opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) }
+            PillButton(if (working) "Working…" else "Restore from file", Modifier.fillMaxWidth(), enabled = !working) { opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) }
         }
         last?.let { SectionLabel("Done"); Soft(it, size = 13) }
     }
