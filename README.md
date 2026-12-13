@@ -62,7 +62,7 @@ The [privacy policy](PRIVACY.md) has the details. සිhela is free and open so
   <tr>
     <td valign="top">
       <h3>😊 Emoji</h3>
-      Every emoji in 9 groups, with recents and remembered skin tones. <b>Search</b> in English, Singlish or Sinhala
+      Every emoji, in the same groups and order as WhatsApp, with recents and remembered skin tones. <b>Search</b> in English, Singlish or Sinhala
       (<code>hinawa</code> → 😂), and get an emoji suggested as you type (love → ❤️, ආදරෙයි → ❤️). Pick the look: your phone's own
       emoji, Twemoji, Noto, or an emoji font file you choose.
     </td>
