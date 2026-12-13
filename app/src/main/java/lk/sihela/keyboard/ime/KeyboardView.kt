@@ -331,7 +331,9 @@ class KeyboardView(context: Context) : View(context) {
         val rowUnit = (height - padTop - padBottom) / layout.heightUnits
         val side = if (style.oneHanded != 0) width * 0.15f else 0f
         val keysLeft = if (style.oneHanded == 2) side else 0f
-        val unitW = (width - side - 2 * padH) / layout.units
+        // Split (tablets, foldables): a gap down the middle, letters left and right of it.
+        val splitGap = if (splitNow()) width * SPLIT_GAP else 0f
+        val unitW = (width - side - splitGap - 2 * padH) / layout.units
         sideRect.setEmpty()
         if (side > 0f) {
             if (style.oneHanded == 1) sideRect.set(width - side, padTop, width.toFloat(), height - padBottom)
@@ -345,8 +347,10 @@ class KeyboardView(context: Context) : View(context) {
             val rowH = rowUnit * row.height
             val rowUnits = row.keys.sumOf { it.width.toDouble() }.toFloat()
             var x = keysLeft + padH + (layout.units - rowUnits) * unitW / 2
-            for (key in row.keys) {
-                val w = key.width * unitW
+            val (cut, wide) = if (splitGap > 0f) splitPoint(row, rowUnits) else (-1 to null)
+            for ((i, key) in row.keys.withIndex()) {
+                if (i == cut) x += splitGap
+                val w = key.width * unitW + if (key === wide) splitGap else 0f
                 if (key.code != Code.SPACER) {
                     val cell = RectF(x, top, x + w, top + rowH)
                     // Key width: every key gives up (or gains) the same amount on each side.
@@ -366,6 +370,28 @@ class KeyboardView(context: Context) : View(context) {
             for (p in pointers.values) p.box = p.box?.let { byKey[it.key] }
             effects.replaceAll { fx -> byKey[fx.box.key]?.let { nb -> Fx(nb, fx.x, fx.y, fx.downAt).also { it.upAt = fx.upAt } } ?: fx }
         }
+    }
+
+    private fun splitNow() = style.split && style.oneHanded == 0 &&
+        (layout.kind == LayoutKind.ALPHA || layout.kind == LayoutKind.SYMBOLS || layout.kind == LayoutKind.SYMBOLS2)
+
+    /**
+     * Where [row] splits: the index of the first key on the right half, or a wide key (the
+     * space bar) that crosses the middle and stretches over the gap instead.
+     */
+    private fun splitPoint(row: Row, rowUnits: Float): Pair<Int, Key?> {
+        val mid = rowUnits / 2
+        var start = 0f
+        var best = 0
+        var bestDist = Float.MAX_VALUE
+        for ((i, key) in row.keys.withIndex()) {
+            val end = start + key.width
+            if (start < mid && end > mid && key.width >= 2.5f) return -1 to key
+            val d = abs(start - mid)
+            if (d <= bestDist) { bestDist = d; best = i }
+            start = end
+        }
+        return best to null
     }
 
     private fun boxAt(x: Float, y: Float): KeyBox? {
@@ -997,6 +1023,8 @@ class KeyboardView(context: Context) : View(context) {
         const val ROW_HEIGHT_DP = 50.4f
         /** Space between the top bar and the first row (a setting; this is the default). */
         const val PAD_TOP_DP = 12f
+        /** The split gap, as a share of the keyboard width. */
+        const val SPLIT_GAP = 0.2f
         const val PAD_BOTTOM_DP = 6f
         private const val GAP_H_DP = 7.4f
         private const val GAP_V_DP = 12f

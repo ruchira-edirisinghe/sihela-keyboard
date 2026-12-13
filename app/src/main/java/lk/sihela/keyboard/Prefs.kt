@@ -48,6 +48,10 @@ class Prefs(context: Context) {
     var numberRow: Boolean
         get() = sp.getBoolean("number_row", false)
         set(v) = sp.edit { putBoolean("number_row", v) }
+    /** On tablets and unfolded foldables, the letters split in two halves for typing with both thumbs. */
+    var splitLayout: Boolean
+        get() = sp.getBoolean("split_layout", true)
+        set(v) = sp.edit { putBoolean("split_layout", v) }
     var suggestions: Boolean
         get() = sp.getBoolean("suggestions", true)
         set(v) = sp.edit { putBoolean("suggestions", v) }

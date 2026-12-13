@@ -238,6 +238,8 @@ class KeyboardStyle(
     val photoDim: Float = 0.35f,
     /** 0 = off, 1 = keys on the left, 2 = keys on the right. */
     val oneHanded: Int = 0,
+    /** Split the letter keys in two halves (only on screens at least 600dp wide on their short side). */
+    val split: Boolean = false,
     val bottomPaddingDp: Float = 0f,
     /** The user's key colour, 0 = the theme's. */
     val keyColor: Int = 0,
@@ -299,6 +301,7 @@ class KeyboardStyle(
                 photo = photo,
                 photoDim = prefs.photoDim,
                 oneHanded = prefs.oneHanded,
+                split = prefs.splitLayout && context.resources.configuration.smallestScreenWidthDp >= 600,
                 bottomPaddingDp = prefs.bottomPadding,
                 keyColor = prefs.keyColor,
                 keyWidthScale = prefs.keyWidth,

@@ -303,6 +303,18 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             Segmented(listOf(0 to "Off", 1 to "Left", 2 to "Right"), oneHanded) { oneHanded = it; prefs.oneHanded = it }
         }
 
+        // ------------------------------------------------------------ big screens
+        SectionLabel("Tablets and foldables")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            key(generation) {
+                ToggleRow(
+                    "Split keyboard",
+                    "On a tablet or an unfolded foldable, the letters split in two halves for your thumbs",
+                    initial = prefs.splitLayout,
+                ) { prefs.splitLayout = it }
+            }
+        }
+
         // ------------------------------------------------------------ photo
         SectionLabel("Background photo")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
