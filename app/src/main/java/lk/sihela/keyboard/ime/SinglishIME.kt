@@ -34,6 +34,7 @@ import lk.sihela.keyboard.clip.ClipboardHistory
 import lk.sihela.keyboard.clip.ClipboardPanel
 import lk.sihela.keyboard.dict.AutoCorrect
 import lk.sihela.keyboard.dict.NextWords
+import lk.sihela.keyboard.dict.Shorthand
 import lk.sihela.keyboard.dict.Suggester
 import lk.sihela.keyboard.dict.UserWords
 import lk.sihela.keyboard.dict.WordList
@@ -1530,6 +1531,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             // What space will type goes first (in bold); what was typed stays next to it.
             val fix = ac?.let { runCatching { if (inSinhala) it.sinhala(typed) else it.english(typed) }.getOrNull() }
             if (fix != null && fix != literal) list = listOf(fix) + list.filter { it != fix }
+            // Chat shorthand (mn, ekk, dn): the Sinhala word right after what space types.
+            if (!script) Shorthand.lookup(typed)?.let { word ->
+                if (word !in list) list = list.take(1) + word + list.drop(1)
+            }
             mainHandler.post {
                 // Only the newest lookup may change the strip.
                 if (generation != suggestGeneration || buffer.isEmpty()) return@post
