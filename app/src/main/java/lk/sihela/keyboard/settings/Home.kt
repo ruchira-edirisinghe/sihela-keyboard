@@ -53,6 +53,7 @@ import lk.sihela.keyboard.settings.ui.PillButton
 import lk.sihela.keyboard.settings.ui.SectionLabel
 import lk.sihela.keyboard.settings.ui.SmallPill
 import lk.sihela.keyboard.settings.ui.Soft
+import lk.sihela.keyboard.settings.ui.TextInputDialog
 import lk.sihela.keyboard.settings.ui.TextLink
 import lk.sihela.keyboard.settings.ui.Title
 
@@ -64,6 +65,18 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
     val next = setup.next
     val style = remember(tick) { KeyboardStyle.load(ctx, prefs) }
     val theme = style.theme
+    var name by remember { mutableStateOf(prefs.userName) }
+    var editingName by remember { mutableStateOf(false) }
+
+    if (editingName) {
+        TextInputDialog(
+            "Your name", "Name", initial = name,
+            note = "What සිhela calls you. It stays on this phone. Leave it empty for none.",
+            check = { _, _ -> null },
+            onConfirm = { a, _ -> prefs.userName = a; name = prefs.userName },
+            onDismiss = { editingName = false },
+        )
+    }
 
     Column(
         Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
@@ -77,6 +90,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
             StatusPill(setup.keyboardReady)
         }
 
+        if (name.isNotEmpty()) Soft("ආයුබෝවන්, $name!", size = 15)
         if (next != null && !setup.keyboardReady) {
             AccentHeadline("Let's get you\n", "typing", align = androidx.compose.ui.text.style.TextAlign.Start, size = 30)
         } else {
@@ -110,6 +124,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
         SectionLabel("Make it yours")
         Glass(Modifier.fillMaxWidth(), padding = 10.dp) {
             NavRow(Icon.PALETTE, "Themes and keys", "Colours, key shape, glass, sounds, photo") { open(Screens.CUSTOMIZE) }
+            NavRow(Icon.EDIT, "Your name", name.ifEmpty { "Tell සිhela what to call you" }) { editingName = true }
             NavRow(Icon.TEXT, "Typing", "Prediction, autocorrect, swipe, Wijesekara, voice") { open(Screens.TYPING) }
             NavRow(Icon.BOOK, "My words", "Words the keyboard saved: add, edit or delete") { open(Screens.MY_WORDS) }
             NavRow(Icon.KEYBOARD, "Text shortcuts", "Type @addr, get your whole address") { open(Screens.SHORTCUTS) }
