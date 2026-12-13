@@ -67,7 +67,8 @@ fun WritingToolsScreen(prefs: Prefs, onBack: () -> Unit, preview: AiAvailability
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var on by remember { mutableStateOf(prefs.aiTools) }
-    var online by remember { mutableStateOf(prefs.aiOnline) }
+    // Online only counts with a key saved here (the keyboard ignores the setting without one).
+    var online by remember { mutableStateOf(prefs.aiOnline && (preview != null || GeminiKey.has(ctx))) }
     var status by remember { mutableStateOf(preview ?: AiAvailability.CHECKING) }
     var keyHint by remember { mutableStateOf(if (preview == null) GeminiKey.hint(ctx) else null) }
     var models by remember { mutableStateOf(prefs.geminiModels) }

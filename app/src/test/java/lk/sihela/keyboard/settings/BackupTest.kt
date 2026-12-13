@@ -16,5 +16,8 @@ class BackupTest {
         assertNull(Backup.kindOf("photo_bg"))
         assertNull(Backup.kindOf("update_url"))
         assertNull(Backup.kindOf("lang_"))
+        // Online writing tools need the Gemini key, which is never in a backup.
+        assertNull(Backup.kindOf("ai_online"))
+        assertNull(Backup.kindOf("gemini_last_model"))
     }
 }

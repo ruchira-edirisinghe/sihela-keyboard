@@ -46,8 +46,11 @@ import java.util.Locale
 object Backup {
     private const val APP = "sihela-keyboard"
     private const val MAX_BYTES = 5 * 1024 * 1024
-    /** Not carried over: they belong to this phone (the photo itself isn't in the file). */
-    private val SKIP = setOf("last_update_check", "photo_bg")
+    /**
+     * Not carried over: they belong to this phone (the photo itself isn't in the file, and the
+     * online writing tools need the Gemini key, which never leaves this phone).
+     */
+    private val SKIP = setOf("last_update_check", "photo_bg", "ai_online", "gemini_model", "gemini_models", "gemini_last_model")
 
     /**
      * The settings a backup may set, with their type: b(oolean), i(nt), f(loat) or s(tring).
@@ -59,7 +62,7 @@ object Backup {
             "onboarding_done", "otp_setup_skipped", "auto_update_check", "update_notifications", "sinhala_default", "per_app_lang", "hints",
             "number_row", "split_layout", "suggestions", "learn_words", "auto_caps", "double_space", "prediction", "autocorrect", "sinhala_spelling", "emoji_suggestions", "password_suggestions",
             "paste_chip", "delete_swipe", "voice_typing", "swipe_typing", "smart_punctuation", "vibrate", "sound", "preview",
-            "key_shadows", "key_outline", "switch_right", "bold_labels", "ai_tools", "ai_online", "clip_history", "otp_sms", "otp_notif", "otp_clip", "otp_cleanup",
+            "key_shadows", "key_outline", "switch_right", "bold_labels", "ai_tools", "clip_history", "otp_sms", "otp_notif", "otp_clip", "otp_cleanup",
         ).forEach { put(it, "b") }
         listOf("vibration_strength", "long_press_ms", "accent", "one_handed", "key_color", "clip_retention_h").forEach { put(it, "i") }
         listOf(
