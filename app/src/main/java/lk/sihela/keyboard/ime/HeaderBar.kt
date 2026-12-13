@@ -91,6 +91,11 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
     }
+    /** Holds [toolsBox]; scrolls when more tools are on than fit (narrow phones, every tool on). */
+    private val toolsScroll = HorizontalScrollView(context).apply {
+        isHorizontalScrollBarEnabled = false
+        overScrollMode = OVER_SCROLL_NEVER
+    }
     private val hideButton = ImageView(context)
     /** Where the last finger went down on the language switch, to tell which half was tapped. */
     private var langTouchX = -1f
@@ -158,7 +163,8 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         }
         addView(expandButton, LayoutParams(dp(44f), LayoutParams.MATCH_PARENT))
         addView(scroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-        addView(toolsBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+        toolsScroll.addView(toolsBox, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+        addView(toolsScroll, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         hideButton.setPadding(dp(11f), dp(ICON_PAD_V), dp(11f), dp(ICON_PAD_V))
         hideButton.contentDescription = "Hide keyboard"
         hideButton.setOnClickListener { onHide?.invoke() }
@@ -226,6 +232,11 @@ class HeaderBar(context: Context) : LinearLayout(context) {
             if (lp.width != each) lp.width = each
             if (b.paddingLeft != pad) b.setPadding(pad, dp(ICON_PAD_V), pad, dp(ICON_PAD_V))
         }
+        // Still too many at the narrowest: the tools scroll, so the hide arrow stays on screen.
+        val room = total - fixed - pinnedBox.childCount * each
+        val want = if (toolsBox.childCount * each > room && room > dp(36f)) room else LayoutParams.WRAP_CONTENT
+        val lp = toolsScroll.layoutParams
+        if (lp != null && lp.width != want) lp.width = want
     }
 
     fun setTools(list: List<Tool>) { tools = list; rebuild() }
@@ -409,6 +420,7 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         }
         pinnedBox.visibility = if (folded) View.GONE else View.VISIBLE
         toolsBox.visibility = if (showTools) View.VISIBLE else View.GONE
+        toolsScroll.visibility = toolsBox.visibility
         hideButton.visibility = if (folded) View.GONE else View.VISIBLE
         sideMargins()
         // The tools button: folds the tools away (or brings them back) while there's something to show.
