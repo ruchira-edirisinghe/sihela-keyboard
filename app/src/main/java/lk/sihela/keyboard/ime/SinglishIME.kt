@@ -49,6 +49,7 @@ import lk.sihela.keyboard.otp.OtpExtractor
 import lk.sihela.keyboard.otp.OtpIntake
 import lk.sihela.keyboard.otp.OtpNotificationListener
 import lk.sihela.keyboard.otp.OtpStore
+import lk.sihela.keyboard.otp.OtpTyper
 import lk.sihela.keyboard.translit.Converter
 import lk.sihela.keyboard.translit.Fuzzy
 import lk.sihela.keyboard.settings.Screens
@@ -189,6 +190,12 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
     /** When the keyboard last asked Android to reconnect the notification listener. */
     private var listenerRebindAt = 0L
+    /** Types codes a digit at a time, following one-digit code boxes from box to box. */
+    private val otpTyper = OtpTyper(
+        type = { typeCodeChar(it) },
+        later = { ms, job -> mainHandler.postDelayed(job, ms) },
+        now = { SystemClock.uptimeMillis() },
+    )
 
     private val rowHeightDp: Float get() {
         val base = KeyboardView.ROW_HEIGHT_DP * prefs.heightScale.coerceIn(0.8f, 1.3f)
@@ -736,6 +743,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        // A code being typed: the app moved on to the next code box, so the next digit goes there.
+        otpTyper.onNewField(attribute.packageName ?: "")
         // Back from the writing tools' screen with an answer: make sure the keyboard shows.
         val job = relayJob
         if (job != null && job.packageName == attribute.packageName && Build.VERSION.SDK_INT >= 28) {
@@ -1970,7 +1979,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 icon = Icon.CLIPBOARD,
                 accent = false,
                 description = "Paste copied text",
-                onClick = { recentClip = null; commitText(clip); refreshLeading() },
+                onClick = { recentClip = null; pasteChip(clip); refreshLeading() },
             )
             refreshIn = minOf(refreshIn, PASTE_CHIP_MS - (SystemClock.uptimeMillis() - recentClipAt))
         }
@@ -1980,11 +1989,33 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun insertOtp(otp: OtpStore.Otp) {
-        commitBuffer()
-        currentInputConnection?.commitText(otp.code, 1)
+        typeCode(otp.code)
         OtpStore.clear()
         if (prefs.otpCleanup) otp.notificationKey?.let { OtpNotificationListener.dismiss(it) }
+    }
+
+    /** A copied code is typed like one from an SMS, so it also fills one-digit code boxes. */
+    private fun pasteChip(clip: String) {
+        val t = clip.trim()
+        if (t.length in 4..8 && t.all { it in '0'..'9' }) typeCode(t) else commitText(clip)
+    }
+
+    /**
+     * Types [code] as a person would, a digit at a time ([OtpTyper]). Pasting it whole filled only
+     * one box of the one-digit code boxes many banking apps use, and left the others empty.
+     */
+    private fun typeCode(code: String) {
+        commitBuffer()
+        lastCorrection = null
+        spaceJustAdded = false
+        otpTyper.start(code, currentInputEditorInfo?.packageName ?: "")
         updateAutoShift()
+    }
+
+    /** One character into the field that has the focus now. Digits go as key presses, as Android's [sendKeyChar] does, so apps that watch keys see them too. */
+    private fun typeCodeChar(c: Char) {
+        if (c in '0'..'9') sendDownUpKeyEvents(KeyEvent.KEYCODE_0 + (c - '0'))
+        else currentInputConnection?.commitText(c.toString(), 1)
     }
 
     private fun refreshLeading() {
