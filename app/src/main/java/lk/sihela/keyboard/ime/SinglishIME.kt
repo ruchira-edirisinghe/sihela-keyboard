@@ -1624,6 +1624,12 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             if (!script) Shorthand.lookup(typed)?.let { word ->
                 if (word !in list) list = list.take(1) + word + list.drop(1)
             }
+            // An English word typed in Sinhala mode (phone): keep it in English with one tap, so it
+            // sits third at most instead of at the end, where the strip scrolled it out of sight.
+            if (inSinhala && !script) {
+                val at = list.indexOf(typed)
+                if (at > 2) list = list.take(2) + typed + list.drop(2).filter { it != typed }
+            }
             mainHandler.post {
                 // Only the newest lookup may change the strip.
                 if (generation != suggestGeneration || buffer.isEmpty()) return@post
