@@ -142,6 +142,12 @@ fun UpdatesScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
             }
         }
 
+        val installed = remember { lk.sihela.keyboard.update.WhatsNew.forVersion(Updater.currentVersion(ctx)) }
+        if (installed != null) {
+            SectionLabel("New in this version (${installed.version})")
+            Glass(Modifier.fillMaxWidth(), padding = 16.dp) { WhatsNewList(installed) }
+        }
+
         val release = Updater.available
         if (release != null && release.notes.isNotBlank()) {
             SectionLabel("What's new in ${release.version}")

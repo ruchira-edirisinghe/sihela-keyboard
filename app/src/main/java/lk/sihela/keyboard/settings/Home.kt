@@ -67,6 +67,9 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
     val theme = style.theme
     var name by remember { mutableStateOf(prefs.userName) }
     var editingName by remember { mutableStateOf(false) }
+    var news by remember { mutableStateOf(lk.sihela.keyboard.update.WhatsNew.takeUnseen(ctx)) }
+
+    news?.let { WhatsNewDialog(it, name) { news = null } }
 
     if (editingName) {
         TextInputDialog(

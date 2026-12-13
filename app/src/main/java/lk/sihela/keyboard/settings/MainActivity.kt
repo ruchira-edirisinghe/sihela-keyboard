@@ -142,6 +142,7 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
         when (s) {
             Screens.ONBOARDING -> Onboarding {
                 prefs.onboardingDone = true
+                lk.sihela.keyboard.update.WhatsNew.markSeen(ctx)
                 stack = listOf(Screens.HOME)
                 Updater.autoCheck(ctx)
             }

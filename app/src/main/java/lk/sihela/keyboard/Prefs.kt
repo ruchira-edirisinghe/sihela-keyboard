@@ -31,6 +31,10 @@ class Prefs(context: Context) {
     var autoUpdateCheck: Boolean
         get() = sp.getBoolean("auto_update_check", true)
         set(v) = sp.edit { putBoolean("auto_update_check", v) }
+    /** The version whose What's new was last shown ("" before 1.6.0 or on a fresh install). */
+    var whatsNewSeen: String
+        get() = sp.getString("whats_new_seen", "") ?: ""
+        set(v) = sp.edit { putString("whats_new_seen", v) }
     var lastUpdateCheck: Long
         get() = sp.getLong("last_update_check", 0L)
         set(v) = sp.edit { putLong("last_update_check", v) }

@@ -1,0 +1,54 @@
+package lk.sihela.keyboard.update
+
+import android.content.Context
+import lk.sihela.keyboard.Prefs
+
+/**
+ * Release notes that ship inside the app, shown once on the first open after an update (the
+ * GitHub notes need the internet and can be switched off). Add an entry for every version.
+ */
+object WhatsNew {
+    class Notes(val version: String, val items: List<String>)
+
+    val ALL: List<Notes> = listOf(
+        Notes(
+            "1.6.0",
+            listOf(
+                "Singlish shorthand in English mode: mn, ekk, dn, krnna and more show the Sinhala word as a suggestion.",
+                "Convert a whole message: Singlish ⇄ සිංහල from the keyboard's tools, or select text and share it to සිhela.",
+                "Dictionary-checked Sinhala: kohomada becomes කොහොමද, with 2–3 spellings to choose from.",
+                "Hold a consonant for all its vowel forms (ක කා කැ … ක්), plus ශ්‍රී, ක්‍ෂ, yansaya and rakaransaya.",
+                "Words are saved after you type them twice. See, edit and delete them in My words; hold a suggestion to forget it.",
+                "Emoji suggestions as you type (love → ❤️, ආදරෙයි → ❤️) and emoji search in Sinhala or Singlish (hinawa → 😂).",
+                "Editing panel: arrows, select, select all, copy, paste, undo and redo.",
+                "Text shortcuts: type @addr and get your whole address.",
+                "Password manager logins (e.g. Proton Pass) in the top bar on Android 11 and up.",
+                "Choose the font for Sinhala letters: Noto Sans Sinhala, Abhaya Libre or your own.",
+                "Floating keyboard, and a split keyboard on tablets and foldables.",
+                "Privacy screen, a Private label in password and incognito fields, and backups locked with a passphrase.",
+                "Writing tools no longer spin forever: they time out with a clear message, and you can cancel.",
+                "A notification when a new version is out (you can turn it off in Updates).",
+            ),
+        ),
+    )
+
+    fun forVersion(version: String): Notes? = ALL.firstOrNull { it.version == version.substringBefore('-').substringBefore('+') }
+
+    /**
+     * The notes to show now, once per version: after an update, not on a fresh install
+     * (onboarding marks its version as seen), and only if this version has notes. Marks the
+     * version as seen. Before 1.6.0 nothing was recorded, so an empty record after onboarding
+     * means an update from an older version.
+     */
+    fun takeUnseen(ctx: Context): Notes? {
+        val prefs = Prefs(ctx)
+        if (!prefs.onboardingDone) return null
+        val current = Updater.currentVersion(ctx)
+        if (prefs.whatsNewSeen == current) return null
+        prefs.whatsNewSeen = current
+        return forVersion(current)
+    }
+
+    /** Onboarding just finished: this version's news isn't news. */
+    fun markSeen(ctx: Context) { Prefs(ctx).whatsNewSeen = Updater.currentVersion(ctx) }
+}
