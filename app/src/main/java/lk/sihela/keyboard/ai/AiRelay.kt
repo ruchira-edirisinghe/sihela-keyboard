@@ -11,7 +11,7 @@ package lk.sihela.keyboard.ai
 object AiRelay {
     class Job(val task: AiTask, val text: String, val packageName: String) {
         /** The answer, once there is one. */
-        @Volatile var result: Result<String>? = null
+        @Volatile var result: Result<AiOutput>? = null
         @Volatile var cancelled = false
         /** [AiRunActivity] opened for this job (Android can refuse to open it). */
         @Volatile var started = false

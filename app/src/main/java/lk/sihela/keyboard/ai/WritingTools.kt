@@ -27,6 +27,8 @@ sealed class AiTask(val title: String, val working: String) {
     object Proofread : AiTask("Proofread", "Checking spelling and grammar…")
     object Summarise : AiTask("Summarise", "Summarising…")
     class Rewrite(val tone: Tone) : AiTask(tone.label, "Rewriting…")
+    /** Every tone at once; the user picks the one they want. */
+    object RewriteAll : AiTask("Rewrite", "Rewriting in every tone…")
 
     enum class Tone(val label: String, val outputType: Int) {
         REPHRASE("Rephrase", RewriterOptions.OutputType.REPHRASE),
@@ -38,6 +40,14 @@ sealed class AiTask(val title: String, val working: String) {
     }
 }
 
+/**
+ * What a job gives back: the options to choose from as (label, text), in order. One for
+ * Proofread and Summarise; one per tone for [AiTask.RewriteAll].
+ */
+class AiOutput(val options: List<Pair<String, String>>) {
+    init { require(options.isNotEmpty()) }
+}
+
 /** What the writing tools can do on this phone. */
 enum class AiAvailability { CHECKING, READY, NEEDS_DOWNLOAD, DOWNLOADING, UNAVAILABLE }
 
@@ -47,7 +57,7 @@ enum class AiAvailability { CHECKING, READY, NEEDS_DOWNLOAD, DOWNLOADING, UNAVAI
  */
 interface WritingEngine {
     fun availability(onResult: (AiAvailability) -> Unit)
-    fun run(task: AiTask, text: String, onProgress: (String) -> Unit, onDone: (Result<String>) -> Unit)
+    fun run(task: AiTask, text: String, onProgress: (String) -> Unit, onDone: (Result<AiOutput>) -> Unit)
     fun cancel()
     fun close()
 }
@@ -120,10 +130,10 @@ class MlKitWritingEngine(context: Context) : WritingEngine {
         }
     }
 
-    override fun run(task: AiTask, text: String, onProgress: (String) -> Unit, onDone: (Result<String>) -> Unit) {
+    override fun run(task: AiTask, text: String, onProgress: (String) -> Unit, onDone: (Result<AiOutput>) -> Unit) {
         val gen = ++generation
         var answered = false
-        val done: (Result<String>) -> Unit = {
+        val done: (Result<AiOutput>) -> Unit = {
             if (gen == generation && !answered) {
                 answered = true
                 clearDeadline()
@@ -131,81 +141,132 @@ class MlKitWritingEngine(context: Context) : WritingEngine {
             }
         }
         val progress: (String) -> Unit = { if (gen == generation && !answered) onProgress(it) }
+        val fail: (Throwable) -> Unit = { done(Result.failure(explain(it))) }
+        val noAnswer = { done(Result.failure(AiProblem(NO_ANSWER))) }
+        fun one(label: String, r: Result<String>) =
+            done(r.nonEmpty().map { AiOutput(listOf(label to it)) })
         // AICore can leave a request hanging (a model still downloading, a busy service): never
         // wait for ever. Downloads push the deadline back each time they report progress.
-        deadline(gen, ANSWER_MS) { done(Result.failure(AiProblem(NO_ANSWER))) }
+        deadline(gen, ANSWER_MS, noAnswer)
         try {
             start()
             when (task) {
                 AiTask.Proofread -> {
                     val c = proofreader()
-                    prepare(c.checkFeatureStatus(), c::downloadFeature, progress, done) {
+                    prepare(gen, c.checkFeatureStatus(), c::downloadFeature, progress, fail, noAnswer) {
                         whenDone(c.runInference(ProofreadingRequest.builder(text).build())) { r ->
-                            done(r.map { res -> res.results.firstOrNull()?.text?.trim().orEmpty() }.nonEmpty())
+                            one(task.title, r.map { res -> res.results.firstOrNull()?.text?.trim().orEmpty() })
                         }
                     }
                 }
                 AiTask.Summarise -> {
                     val c = summarizer(if (text.length > 1500) SummarizerOptions.OutputType.THREE_BULLETS else SummarizerOptions.OutputType.ONE_BULLET)
-                    prepare(c.checkFeatureStatus(), c::downloadFeature, progress, done) {
+                    prepare(gen, c.checkFeatureStatus(), c::downloadFeature, progress, fail, noAnswer) {
                         whenDone(c.runInference(SummarizationRequest.builder(text).build())) { r ->
-                            done(r.map { tidySummary(it.summary) }.nonEmpty())
+                            one(task.title, r.map { tidySummary(it.summary) })
                         }
                     }
                 }
                 is AiTask.Rewrite -> {
                     val c = rewriter(task.tone)
-                    prepare(c.checkFeatureStatus(), c::downloadFeature, progress, done) {
+                    prepare(gen, c.checkFeatureStatus(), c::downloadFeature, progress, fail, noAnswer) {
                         whenDone(c.runInference(RewritingRequest.builder(text).build())) { r ->
-                            done(r.map { res -> res.results.firstOrNull()?.text?.trim().orEmpty() }.nonEmpty())
+                            one(task.title, r.map { res -> res.results.firstOrNull()?.text?.trim().orEmpty() })
                         }
                     }
                 }
+                AiTask.RewriteAll -> rewriteAll(gen, text, progress, done)
             }
         } catch (e: Throwable) {
-            done(Result.failure(explain(e)))
+            fail(e)
         }
+    }
+
+    /**
+     * Every tone, one after another (the on-device model runs one request at a time). A tone
+     * that fails or says nothing is left out; the first one failing means the model itself
+     * can't be used, so that is reported. Stuck part-way: the tones done so far are shown.
+     */
+    private fun rewriteAll(gen: Int, text: String, progress: (String) -> Unit, done: (Result<AiOutput>) -> Unit) {
+        val tones = AiTask.Tone.entries
+        val out = ArrayList<Pair<String, String>>()
+        var firstError: Throwable? = null
+        fun finish() {
+            done(
+                if (out.isNotEmpty()) Result.success(AiOutput(out.toList()))
+                else Result.failure(explain(firstError ?: AiProblem("The AI didn't return anything. Try again or change the text.")))
+            )
+        }
+        val stuck = { if (out.isNotEmpty()) finish() else done(Result.failure(AiProblem(NO_ANSWER))) }
+        fun step(i: Int) {
+            if (gen != generation) return
+            if (i == tones.size) { finish(); return }
+            val tone = tones[i]
+            progress("Rewriting ${i + 1} of ${tones.size}: ${tone.label}…")
+            deadline(gen, ANSWER_MS, stuck)
+            val next: (Throwable?) -> Unit = { e ->
+                if (e != null && firstError == null) firstError = e
+                // The first tone failing is the model, not the tone: don't try five more times.
+                if (e != null && i == 0) done(Result.failure(explain(e))) else step(i + 1)
+            }
+            try {
+                val c = rewriter(tone)
+                prepare(gen, c.checkFeatureStatus(), c::downloadFeature, progress, { next(it) }, stuck) {
+                    whenDone(c.runInference(RewritingRequest.builder(text).build())) { r ->
+                        val t = r.getOrNull()?.results?.firstOrNull()?.text?.trim().orEmpty()
+                        // The same wording twice (Rephrase and Friendly can agree) is shown once.
+                        if (t.isNotEmpty() && out.none { it.second == t }) out += tone.label to t
+                        next(r.exceptionOrNull())
+                    }
+                }
+            } catch (e: Throwable) {
+                next(e)
+            }
+        }
+        step(0)
     }
 
     /** Checks the model is on the phone, downloads it if needed, then calls [go]. */
     private fun prepare(
+        gen: Int,
         status: ListenableFuture<Int>,
         download: (DownloadCallback) -> ListenableFuture<Void>,
         progress: (String) -> Unit,
-        done: (Result<String>) -> Unit,
+        fail: (Throwable) -> Unit,
+        onTimeout: () -> Unit,
         go: () -> Unit,
     ) {
         whenDone(status) { r ->
-            when (r.getOrElse { done(Result.failure(explain(it))); return@whenDone }) {
+            when (r.getOrElse { fail(it); return@whenDone }) {
                 FeatureStatus.AVAILABLE -> go()
                 // Downloading (by Android or by us): a request made then could wait for the whole
                 // download with no word. Follow the download instead, and run once it is done.
                 FeatureStatus.DOWNLOADING, FeatureStatus.DOWNLOADABLE -> {
                     progress("Downloading the AI model…")
-                    val gen = generation
                     var total = 0L
                     // No progress for a while: Android is holding the download back (often until Wi-Fi).
-                    deadline(gen, STALL_MS) { done(Result.failure(AiProblem(DOWNLOAD_WAITING))) }
+                    val stalled = { fail(AiProblem(DOWNLOAD_WAITING)) }
+                    deadline(gen, STALL_MS, stalled)
                     runCatching {
                         download(object : DownloadCallback {
                             override fun onDownloadStarted(bytesToDownload: Long) {
                                 total = bytesToDownload
-                                main.post { deadline(gen, STALL_MS) { done(Result.failure(AiProblem(DOWNLOAD_WAITING))) } }
+                                main.post { deadline(gen, STALL_MS, stalled) }
                             }
                             override fun onDownloadProgress(totalBytesDownloaded: Long) {
                                 main.post {
-                                    deadline(gen, STALL_MS) { done(Result.failure(AiProblem(DOWNLOAD_WAITING))) }
+                                    deadline(gen, STALL_MS, stalled)
                                     if (total > 0) progress("Downloading the AI model… ${(totalBytesDownloaded * 100 / total).coerceIn(0, 100)}%")
                                 }
                             }
                             override fun onDownloadCompleted() {
-                                main.post { deadline(gen, ANSWER_MS) { done(Result.failure(AiProblem(NO_ANSWER))) }; go() }
+                                main.post { deadline(gen, ANSWER_MS, onTimeout); go() }
                             }
-                            override fun onDownloadFailed(e: GenAiException) { main.post { done(Result.failure(explain(e))) } }
+                            override fun onDownloadFailed(e: GenAiException) { main.post { fail(e) } }
                         })
-                    }.onFailure { done(Result.failure(explain(it))) }
+                    }.onFailure { fail(it) }
                 }
-                else -> done(Result.failure(AiProblem(UNAVAILABLE)))
+                else -> fail(AiProblem(UNAVAILABLE))
             }
         }
     }

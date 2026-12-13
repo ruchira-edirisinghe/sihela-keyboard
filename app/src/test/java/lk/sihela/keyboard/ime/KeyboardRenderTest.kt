@@ -131,7 +131,18 @@ class KeyboardRenderTest {
         shot("15-midnight-rewrite", KeyboardStyle(KeyboardTheme.MIDNIGHT)) { h, content, kv ->
             h.setTools(aiTools); h.setActiveTool(Icon.SPARKLE)
             kv.visibility = View.INVISIBLE
-            content.addView(AiPanel(ctx).apply { applyTheme(KeyboardTheme.MIDNIGHT); showMenu(""); showTones() })
+            content.addView(AiPanel(ctx).apply {
+                applyTheme(KeyboardTheme.MIDNIGHT)
+                showResult(
+                    lk.sihela.keyboard.ai.AiTask.RewriteAll,
+                    listOf(
+                        "Rephrase" to "I'd like to go home now since it's getting late.",
+                        "Friendly" to "Hey, I think I'll head home now, it's getting pretty late!",
+                        "Professional" to "I would like to leave now, as it is getting late.",
+                        "Shorten" to "It's late, I'm going home.",
+                    ),
+                )
+            })
         }
         shot("16-frost-writing-result", KeyboardStyle(KeyboardTheme.FROST)) { h, content, kv ->
             h.setTools(aiTools); h.setActiveTool(Icon.SPARKLE)
@@ -140,7 +151,7 @@ class KeyboardRenderTest {
                 applyTheme(KeyboardTheme.FROST)
                 showResult(
                     lk.sihela.keyboard.ai.AiTask.Rewrite(lk.sihela.keyboard.ai.AiTask.Tone.PROFESSIONAL),
-                    "Thank you for the update. I will review the document and send my comments by tomorrow afternoon.",
+                    listOf("Professional" to "Thank you for the update. I will review the document and send my comments by tomorrow afternoon."),
                 )
             })
         }

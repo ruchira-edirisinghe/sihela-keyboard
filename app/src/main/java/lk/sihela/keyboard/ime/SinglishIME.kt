@@ -1735,7 +1735,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             onProgress = { if (aiPanel?.isWorking == true) panel.showWorking(task, it) },
             onDone = { r ->
                 r.fold(
-                    onSuccess = { panel.showResult(task, it) },
+                    onSuccess = { panel.showResult(task, it.options) },
                     onFailure = { panel.showMessage(task, it.message ?: "The AI couldn't do that. Try again.") },
                 )
             })
@@ -1762,7 +1762,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (openPanel !== aiPanel || aiPanel == null) showPanel(Icon.SPARKLE)
         val panel = aiPanel ?: return
         job.result?.fold(
-            onSuccess = { panel.showResult(job.task, it) },
+            onSuccess = { panel.showResult(job.task, it.options) },
             onFailure = { panel.showMessage(job.task, it.message ?: "The AI couldn't do that. Try again.") },
         )
     }

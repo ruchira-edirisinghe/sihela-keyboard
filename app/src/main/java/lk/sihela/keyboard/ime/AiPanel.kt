@@ -17,9 +17,9 @@ import android.widget.TextView
 import lk.sihela.keyboard.ai.AiTask
 
 /**
- * The writing tools, shown where the keys are: Rewrite (with a choice of tone), Proofread and
- * Summarise, then the result with Copy and Replace. The back arrow steps back one screen; the
- * keyboard button goes straight back to the keys.
+ * The writing tools, shown where the keys are: Rewrite (every tone at once, pick the one you
+ * want), Proofread and Summarise, then the result with Try again, Copy and Replace. The back
+ * arrow steps back one screen; the keyboard button goes straight back to the keys.
  */
 @SuppressLint("ViewConstructor")
 class AiPanel(context: Context) : LinearLayout(context) {
@@ -31,7 +31,7 @@ class AiPanel(context: Context) : LinearLayout(context) {
     var onReplace: ((String) -> Unit)? = null
     var onCopy: ((String) -> Unit)? = null
 
-    private enum class Screen { MENU, TONES, WORKING, RESULT, MESSAGE }
+    private enum class Screen { MENU, WORKING, RESULT, MESSAGE }
 
     private var screen = Screen.MENU
     private var theme = KeyboardTheme.FROST
@@ -39,6 +39,10 @@ class AiPanel(context: Context) : LinearLayout(context) {
     private var task: AiTask? = null
     private var text = ""
     private var working = ""
+    /** The results to choose from, as (label, text); [selected] is the one Copy and Replace use. */
+    private var options: List<Pair<String, String>> = emptyList()
+    private var selected = 0
+    private val cards = ArrayList<View>()
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
@@ -66,8 +70,6 @@ class AiPanel(context: Context) : LinearLayout(context) {
         rebuild()
     }
 
-    fun showTones() { screen = Screen.TONES; rebuild() }
-
     fun showWorking(task: AiTask, message: String = task.working) {
         this.task = task
         working = message
@@ -75,12 +77,16 @@ class AiPanel(context: Context) : LinearLayout(context) {
         rebuild()
     }
 
-    fun showResult(task: AiTask, result: String) {
+    /** The results, as (label, text); the first is selected. */
+    fun showResult(task: AiTask, results: List<Pair<String, String>>) {
         this.task = task
-        text = result
+        options = results
+        selected = 0
         screen = Screen.RESULT
         rebuild()
     }
+
+    private val chosen: String get() = options.getOrNull(selected)?.second.orEmpty()
 
     fun showMessage(task: AiTask?, message: String) {
         this.task = task
@@ -94,10 +100,9 @@ class AiPanel(context: Context) : LinearLayout(context) {
     private fun back() {
         when (screen) {
             Screen.MENU -> onBack?.invoke()
-            Screen.TONES -> showMenu(note)
             Screen.WORKING, Screen.RESULT, Screen.MESSAGE -> {
                 if (screen == Screen.WORKING) onCancel?.invoke()
-                if (task is AiTask.Rewrite) showTones() else showMenu(note)
+                showMenu(note)
             }
         }
     }
@@ -108,7 +113,7 @@ class AiPanel(context: Context) : LinearLayout(context) {
         bottom.removeAllViews()
         val title = when (screen) {
             Screen.MENU -> "Writing tools"
-            Screen.TONES -> "Rewrite"
+            Screen.RESULT -> if (options.size > 1) "${task?.title ?: "Rewrite"} · pick one" else task?.title ?: "Writing tools"
             else -> task?.title ?: "Writing tools"
         }
         topBar.addView(iconButton(Icon.BACK, if (screen == Screen.MENU) "Back to keyboard" else "Back") { back() })
@@ -127,7 +132,6 @@ class AiPanel(context: Context) : LinearLayout(context) {
         topBar.addView(iconButton(Icon.KEYBOARD, "Back to keyboard") { onBack?.invoke() })
         when (screen) {
             Screen.MENU -> buildMenu()
-            Screen.TONES -> buildTones()
             Screen.WORKING -> buildWorking()
             Screen.RESULT -> buildResult()
             Screen.MESSAGE -> buildMessage()
@@ -137,7 +141,7 @@ class AiPanel(context: Context) : LinearLayout(context) {
     private fun buildMenu() {
         val col = LinearLayout(context).apply { orientation = VERTICAL }
         val row = LinearLayout(context).apply { orientation = HORIZONTAL }
-        row.addView(tile(Icon.SPARKLE, "Rewrite", "Change the tone") { showTones() }, tileParams())
+        row.addView(tile(Icon.SPARKLE, "Rewrite", "Every tone, pick one") { onRun?.invoke(AiTask.RewriteAll) }, tileParams())
         row.addView(tile(Icon.CHECK, "Proofread", "Fix spelling and grammar") { onRun?.invoke(AiTask.Proofread) }, tileParams())
         row.addView(tile(Icon.SUMMARY, "Summarise", "Shorten to the key points") { onRun?.invoke(AiTask.Summarise) }, tileParams())
         col.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { setMargins(dp(6f), dp(2f), dp(6f), 0) })
@@ -180,27 +184,6 @@ class AiPanel(context: Context) : LinearLayout(context) {
             })
         }
 
-    private fun buildTones() {
-        val grid = LinearLayout(context).apply { orientation = VERTICAL; setPadding(dp(6f), dp(2f), dp(6f), dp(6f)) }
-        AiTask.Tone.entries.chunked(3).forEach { tones ->
-            val row = LinearLayout(context).apply { orientation = HORIZONTAL }
-            tones.forEach { tone ->
-                row.addView(TextView(context).apply {
-                    text = tone.label
-                    setTextColor(theme.label)
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                    gravity = Gravity.CENTER
-                    background = rounded(theme.key, 12f)
-                    contentDescription = "Rewrite: ${tone.label}"
-                    setOnClickListener { onRun?.invoke(AiTask.Rewrite(tone)) }
-                }, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply { setMargins(dp(4f), dp(4f), dp(4f), dp(4f)) })
-            }
-            grid.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
-        }
-        body.addView(grid, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-    }
-
     private fun buildWorking() {
         val col = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER }
         col.addView(ProgressBar(context).apply {
@@ -228,26 +211,66 @@ class AiPanel(context: Context) : LinearLayout(context) {
     }
 
     private fun buildResult() {
-        val scroll = ScrollView(context).apply {
-            isVerticalScrollBarEnabled = true
-            background = rounded(theme.key, 14f)
+        val list = LinearLayout(context).apply { orientation = VERTICAL }
+        cards.clear()
+        val labelled = options.size > 1
+        options.forEachIndexed { i, (label, result) ->
+            val card = LinearLayout(context).apply {
+                orientation = VERTICAL
+                setPadding(dp(14f), dp(if (labelled) 8f else 10f), dp(14f), dp(10f))
+                isClickable = true
+                contentDescription = if (labelled) "$label: $result" else result
+                setOnClickListener { select(i) }
+                if (labelled) addView(TextView(context).apply {
+                    text = label
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    tag = LABEL
+                })
+                addView(TextView(context).apply {
+                    text = result
+                    setTextColor(theme.label)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setLineSpacing(0f, 1.15f)
+                    setPadding(0, if (labelled) dp(2f) else 0, 0, 0)
+                })
+            }
+            cards += card
+            list.addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                if (i > 0) topMargin = dp(8f)
+            })
         }
-        scroll.addView(TextView(context).apply {
-            text = this@AiPanel.text
-            setTextColor(theme.label)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setLineSpacing(0f, 1.15f)
-            setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
-            setTextIsSelectable(false)
-        })
+        styleCards()
+        val scroll = ScrollView(context).apply { isVerticalScrollBarEnabled = true; addView(list) }
         body.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply {
             setMargins(dp(10f), dp(2f), dp(10f), dp(4f))
         })
         val t = task
         bottom.setPadding(dp(6f), dp(2f), dp(6f), dp(6f))
         if (t != null) bottom.addView(pill("Try again", theme.keyFunction, theme.label) { onRun?.invoke(t) }, pillParams())
-        bottom.addView(pill("Copy", theme.keyFunction, theme.label) { onCopy?.invoke(text) }, pillParams())
-        bottom.addView(pill("Replace", theme.accent, theme.onAccent) { onReplace?.invoke(text) }, pillParams())
+        bottom.addView(pill("Copy", theme.keyFunction, theme.label) { onCopy?.invoke(chosen) }, pillParams())
+        bottom.addView(pill("Replace", theme.accent, theme.onAccent) { onReplace?.invoke(chosen) }, pillParams())
+    }
+
+    /** Picks result [i] for Copy and Replace, in place (the list keeps its scroll position). */
+    private fun select(i: Int) {
+        if (i == selected) return
+        selected = i
+        styleCards()
+    }
+
+    private fun styleCards() {
+        val multiple = cards.size > 1
+        cards.forEachIndexed { i, card ->
+            val on = i == selected && multiple
+            card.background = GradientDrawable().apply {
+                setColor(theme.key)
+                cornerRadius = dp(14f).toFloat()
+                if (on) setStroke(dp(2f), theme.accent)
+            }
+            card.isSelected = on
+            (card.findViewWithTag<TextView>(LABEL))?.setTextColor(if (on) theme.accent else theme.labelHint)
+        }
     }
 
     private fun buildMessage() {
@@ -263,6 +286,8 @@ class AiPanel(context: Context) : LinearLayout(context) {
         bottom.setPadding(dp(6f), dp(2f), dp(6f), dp(6f))
         bottom.addView(pill("Try again", theme.accent, theme.onAccent) { onRun?.invoke(t) }, pillParams())
     }
+
+    private companion object { const val LABEL = "label" }
 
     private fun pillParams() = LayoutParams(0, dp(42f), 1f).apply { setMargins(dp(4f), 0, dp(4f), 0) }
 
