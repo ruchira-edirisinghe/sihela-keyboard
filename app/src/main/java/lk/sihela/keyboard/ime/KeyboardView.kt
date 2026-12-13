@@ -625,7 +625,7 @@ class KeyboardView(context: Context) : View(context) {
                 if (hint != null) {
                     text.textSize = sp(10f) * style.labelScale.coerceAtMost(1.15f)
                     text.color = withAlpha(theme.labelHint, labelFade)
-                    text.typeface = Typeface.DEFAULT
+                    text.typeface = faceFor(hint, false)
                     // Rounder corners: the hint moves in a little so the curve doesn't cut it.
                     val inward = ((radius - dp(8f)) * 0.4f).coerceAtLeast(0f)
                     canvas.drawText(hint, b.face.right - dp(7f) - inward, b.face.top + minOf(dp(12.5f), b.face.height() * 0.34f) + inward, text)
@@ -680,10 +680,17 @@ class KeyboardView(context: Context) : View(context) {
         return if (w <= maxWidth || w <= 0f) size else size * maxWidth / w
     }
 
+    /** The user's Sinhala font for Sinhala text, the phone's font for everything else. */
+    private fun faceFor(label: String, bold: Boolean): Typeface {
+        val f = style.sinhalaFont
+        if (f != null && SinhalaFont.isSinhala(label)) return if (bold) f.bold else f.regular
+        return if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+    }
+
     private fun drawLabel(canvas: Canvas, label: String, box: RectF, size: Float, color: Int, bold: Boolean = false) {
         text.textSize = size
         text.color = color
-        text.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        text.typeface = faceFor(label, bold)
         val y = box.centerY() - (text.ascent() + text.descent()) / 2
         canvas.drawText(label, box.centerX(), y, text)
     }

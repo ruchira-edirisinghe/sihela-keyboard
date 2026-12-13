@@ -256,6 +256,8 @@ class KeyboardStyle(
     val glass: Float = 0f,
     /** The EN | සිං switch at the right of the top bar instead of the left. */
     val switchOnRight: Boolean = false,
+    /** The font for Sinhala labels, null for the phone's own. */
+    val sinhalaFont: SinhalaFont.Faces? = null,
 ) {
     companion object {
         /**
@@ -305,6 +307,7 @@ class KeyboardStyle(
                 keyOutline = prefs.keyOutline,
                 glass = prefs.keyGlass,
                 switchOnRight = prefs.switchRight,
+                sinhalaFont = SinhalaFont.faces(context, prefs.sinhalaFont),
             )
         }
 

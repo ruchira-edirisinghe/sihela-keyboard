@@ -119,6 +119,9 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
     var dim by remember(generation) { mutableFloatStateOf(prefs.photoDim) }
     var opacity by remember(generation) { mutableFloatStateOf(prefs.keyOpacity) }
     var glass by remember(generation) { mutableFloatStateOf(prefs.keyGlass) }
+    var fontId by remember(generation) { mutableStateOf(prefs.sinhalaFont) }
+    var fontRev by remember { mutableIntStateOf(0) }
+    val sinhalaFaces = remember(fontId, fontRev) { lk.sihela.keyboard.ime.SinhalaFont.faces(ctx, fontId) }
 
     val baseTheme = if (editDark) KeyboardTheme.byId(darkId, KeyboardTheme.MIDNIGHT) else KeyboardTheme.byId(lightId, KeyboardTheme.FROST)
     val theme = if (accent != 0) baseTheme.withAccent(accent) else baseTheme
@@ -140,6 +143,7 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
         keyOutline = outlined,
         glass = glass,
         switchOnRight = switchRight,
+        sinhalaFont = sinhalaFaces,
     )
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -239,6 +243,12 @@ fun CustomizeScreen(prefs: Prefs, onBack: () -> Unit) {
             SliderRow("Key width", keyWidth, 0.8f..1.1f, label = { "${(it * 100).toInt()}%" },
                 onChange = { keyWidth = it }, onDone = { prefs.keyWidth = keyWidth })
             Soft("100% is the size of the Samsung keyboard.", size = 12)
+        }
+
+        // ------------------------------------------------------------ Sinhala font
+        SectionLabel("Sinhala letters")
+        key(generation) {
+            SinhalaFontSection(prefs, fontId, onFontsChanged = { fontRev++ }) { fontId = it; prefs.sinhalaFont = it }
         }
 
         // ------------------------------------------------------------ emoji

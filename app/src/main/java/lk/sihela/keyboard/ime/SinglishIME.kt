@@ -359,6 +359,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         root.setPadding(0, 0, 0, navInset + extraBottomPx())
         header.theme = theme
         header.switchOnRight = style.switchOnRight
+        header.sinhalaFont = style.sinhalaFont
         keyboard.style = style
         emojiPanel?.applyTheme(theme)
         emojiPanel?.emojiTypeface = EmojiStyle.current(this, prefs)

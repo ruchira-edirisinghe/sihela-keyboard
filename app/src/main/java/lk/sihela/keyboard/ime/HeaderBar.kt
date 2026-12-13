@@ -62,6 +62,9 @@ class HeaderBar(context: Context) : LinearLayout(context) {
     var theme: KeyboardTheme = KeyboardTheme.FROST
         set(v) { field = v; applyTheme() }
 
+    /** The user's font for Sinhala suggestions (null: the phone's). Applies from the next words shown. */
+    var sinhalaFont: SinhalaFont.Faces? = null
+
     var onSuggestion: ((index: Int, word: String) -> Unit)? = null
     /** Press and hold on a suggestion; true if it was handled (e.g. a learned word forgotten). */
     var onSuggestionLongPress: ((word: String) -> Boolean)? = null
@@ -526,7 +529,10 @@ class HeaderBar(context: Context) : LinearLayout(context) {
         text = w
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
         setTextColor(theme.label)
-        if (index == 0 && !predictive) setTypeface(typeface, Typeface.BOLD)
+        val boldFirst = index == 0 && !predictive
+        val own = sinhalaFont?.takeIf { SinhalaFont.isSinhala(w) }
+        if (own != null) typeface = if (boldFirst) own.bold else own.regular
+        else if (boldFirst) setTypeface(typeface, Typeface.BOLD)
         gravity = Gravity.CENTER
         maxLines = 1
         setPadding(dp(12f), 0, dp(12f), 0)

@@ -89,6 +89,7 @@ fun KeyboardPreview(
             root.setPadding(0, 0, 0, (style.bottomPaddingDp * density).toInt())
             header.theme = style.theme
             header.switchOnRight = style.switchOnRight
+            header.sinhalaFont = style.sinhalaFont
             header.setLanguage(true)
             header.setTools(
                 listOf(

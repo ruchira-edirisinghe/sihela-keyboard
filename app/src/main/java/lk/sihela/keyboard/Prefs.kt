@@ -178,6 +178,10 @@ class Prefs(context: Context) {
     var emojiStyle: String
         get() = sp.getString("emoji_style", "system") ?: "system"
         set(v) = sp.edit { putString("emoji_style", v) }
+    /** The font for Sinhala letters on the keys: "system", "noto", "abhaya" or "custom" (see SinhalaFont). */
+    var sinhalaFont: String
+        get() = sp.getString("sinhala_font", "system") ?: "system"
+        set(v) = sp.edit { putString("sinhala_font", v) }
     /** 0 = off, 1 = left, 2 = right. */
     var oneHanded: Int
         get() = sp.getInt("one_handed", 0).coerceIn(0, 2)
@@ -220,7 +224,7 @@ class Prefs(context: Context) {
         listOf(
             "theme_light", "theme_dark", "accent", "key_radius", "key_gap", "label_scale", "key_borders",
             "key_shadows", "bold_labels", "photo_bg", "photo_dim", "key_opacity", "one_handed", "bottom_padding", "height",
-            "key_color", "key_width", "top_gap", "key_corner", "key_outline", "key_glass", "switch_right",
+            "key_color", "key_width", "top_gap", "key_corner", "key_outline", "key_glass", "switch_right", "sinhala_font",
         ).forEach { remove(it) }
     }
 
