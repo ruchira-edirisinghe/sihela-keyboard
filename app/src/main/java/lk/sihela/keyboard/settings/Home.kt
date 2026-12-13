@@ -2,6 +2,7 @@ package lk.sihela.keyboard.settings
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import lk.sihela.keyboard.ime.KeyboardTheme
 import lk.sihela.keyboard.settings.ui.AccentHeadline
 import lk.sihela.keyboard.settings.ui.Glass
 import lk.sihela.keyboard.settings.ui.KeyboardPreview
+import lk.sihela.keyboard.settings.ui.LineIcon
 import lk.sihela.keyboard.settings.ui.LocalSihela
 import lk.sihela.keyboard.settings.ui.NavRow
 import lk.sihela.keyboard.settings.ui.PillButton
@@ -125,6 +127,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
             NavRow(Icon.KEYBOARD, "Setup", if (setup.complete) "All steps done" else "${setup.doneCount} of ${setup.steps.size} steps done",
                 if (setup.complete) null else "${setup.doneCount}/${setup.steps.size}") { open(Screens.SETUP) }
             NavRow(Icon.SEARCH, "Help", "Answers to common questions") { open(Screens.HELP) }
+            NavRow(Icon.SHIELD, "Privacy", "What's kept on this phone, and what isn't") { open(Screens.PRIVACY) }
             NavRow(Icon.SAVE, "Backup and restore", "Move settings and learned words to a new phone") { open(Screens.BACKUP) }
             NavRow(Icon.FORWARD, "Updates and about", "Version ${lk.sihela.keyboard.update.Updater.currentVersion(ctx)}",
                 if (lk.sihela.keyboard.update.Updater.available != null) "New" else null) { open(Screens.UPDATES) }
@@ -135,11 +138,7 @@ fun HomeScreen(prefs: Prefs, tick: Int, open: (String) -> Unit) {
             TryField()
         }
 
-        Soft(
-            "What you type stays on this phone. සිhela only goes online to check for updates.",
-            size = 12, modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
-            align = androidx.compose.ui.text.style.TextAlign.Center,
-        )
+        PrivacyBadge { open(Screens.PRIVACY) }
     }
 }
 
@@ -176,6 +175,23 @@ private fun NextStepCard(setup: SetupProgress, step: SetupStep, onAllSteps: () -
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             if (step.optional) TextLink("Skip for now") { setup.skipOtp() }
             TextLink("See all steps", onClick = onAllSteps)
+        }
+    }
+}
+
+/** "Typing stays on this phone": opens the Privacy screen. */
+@Composable
+private fun PrivacyBadge(onClick: () -> Unit) {
+    val c = LocalSihela.current
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp), horizontalArrangement = Arrangement.Center) {
+        Row(
+            Modifier.clip(CircleShape).background(c.glassStrong).clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LineIcon(Icon.SHIELD, Modifier.size(18.dp), c.success)
+            Spacer(Modifier.width(8.dp))
+            Text("Your typing stays on this phone", color = c.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

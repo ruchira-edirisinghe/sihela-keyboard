@@ -45,7 +45,8 @@ object Screens {
     const val MY_WORDS = "my_words"
     const val CONVERT = "convert"
     const val SHORTCUTS = "shortcuts"
-    val ALL = setOf(ONBOARDING, HOME, SETUP, CUSTOMIZE, OTP, TYPING, CLIPBOARD, GUIDE, HELP, UPDATES, WRITING, BACKUP, MY_WORDS, CONVERT, SHORTCUTS)
+    const val PRIVACY = "privacy"
+    val ALL = setOf(ONBOARDING, HOME, SETUP, CUSTOMIZE, OTP, TYPING, CLIPBOARD, GUIDE, HELP, UPDATES, WRITING, BACKUP, MY_WORDS, CONVERT, SHORTCUTS, PRIVACY)
 }
 
 /** Onboarding, setup, customisation and settings for the keyboard. */
@@ -154,6 +155,7 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
             Screens.MY_WORDS -> MyWordsScreen(back)
             Screens.CONVERT -> ConvertScreen(onBack = back)
             Screens.SHORTCUTS -> ShortcutsScreen(prefs, back)
+            Screens.PRIVACY -> PrivacyScreen(prefs, back)
             Screens.GUIDE -> GuideScreen(back)
             Screens.HELP -> HelpScreen(back, open)
             Screens.UPDATES -> UpdatesScreen(prefs, tick, back)

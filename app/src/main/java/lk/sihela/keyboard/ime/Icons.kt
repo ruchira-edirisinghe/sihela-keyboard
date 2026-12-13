@@ -8,7 +8,7 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 
-enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE, KEYBOARD, CHECK, BOOK, TEXT, GLOBE, SPARKLE, SUMMARY, MIC, SAVE, APPS, UP, EDIT }
+enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE, KEYBOARD, CHECK, BOOK, TEXT, GLOBE, SPARKLE, SUMMARY, MIC, SAVE, APPS, UP, EDIT, SHIELD }
 
 /** Draws simple line icons on a 24×24 grid, scaled into any rect. No image assets needed. */
 object Icons {
@@ -105,6 +105,16 @@ object Icons {
                 path.moveTo(9.5f, 19f); path.lineTo(14.5f, 19f)
                 path.moveTo(6f, 9.5f); path.lineTo(3.5f, 12f); path.lineTo(6f, 14.5f)
                 path.moveTo(18f, 9.5f); path.lineTo(20.5f, 12f); path.lineTo(18f, 14.5f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.SHIELD -> {
+                // A shield with a tick: privacy.
+                path.reset()
+                path.moveTo(12f, 3.5f); path.lineTo(19f, 6.2f); path.lineTo(19f, 11.5f)
+                path.cubicTo(19f, 15.8f, 16f, 19f, 12f, 20.5f)
+                path.cubicTo(8f, 19f, 5f, 15.8f, 5f, 11.5f)
+                path.lineTo(5f, 6.2f); path.close()
+                path.moveTo(9f, 12f); path.lineTo(11.2f, 14.2f); path.lineTo(15.2f, 10f)
                 canvas.drawPath(path, paint)
             }
             Icon.BACK -> {

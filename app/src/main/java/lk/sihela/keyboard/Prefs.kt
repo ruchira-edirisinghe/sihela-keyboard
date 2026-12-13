@@ -281,6 +281,8 @@ class Prefs(context: Context) {
         sp.edit { putString("recent_emoji", list.joinToString("\u0001")) }
     }
 
+    fun clearRecentEmoji() = sp.edit { remove("recent_emoji") }
+
     fun skinTone(base: String): String? = sp.getString("tone_$base", null)
     fun setSkinTone(base: String, variant: String) = sp.edit { putString("tone_$base", variant) }
 }
