@@ -33,6 +33,7 @@ import lk.sihela.keyboard.ai.WritingEngine
 import lk.sihela.keyboard.clip.ClipboardHistory
 import lk.sihela.keyboard.clip.ClipboardPanel
 import lk.sihela.keyboard.dict.AutoCorrect
+import lk.sihela.keyboard.dict.EmojiKeywords
 import lk.sihela.keyboard.dict.NextWords
 import lk.sihela.keyboard.dict.Shorthand
 import lk.sihela.keyboard.dict.Suggester
@@ -107,6 +108,9 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     @Volatile private var nextEn: NextWords = NextWords.EMPTY
     @Volatile private var siWords: WordList? = null
     @Volatile private var enWords: WordList? = null
+    @Volatile private var emojiWords: EmojiKeywords = EmojiKeywords.EMPTY
+    /** Emoji now in the strip as suggestions for the word being typed. */
+    private var emojiSuggested: Set<String> = emptySet()
     @Volatile private var swipeSi: SwipeDecoder? = null
     @Volatile private var swipeEn: SwipeDecoder? = null
     @Volatile private var swipeBuilding = false
@@ -200,6 +204,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             .getOrDefault(NextWords.EMPTY)
         nextEn = runCatching { assets.open("en_next.tsv").bufferedReader(Charsets.UTF_8).use { NextWords.read(it) } }
             .getOrDefault(NextWords.EMPTY)
+        emojiWords = runCatching { assets.open("emoji_keywords.tsv").bufferedReader(Charsets.UTF_8).use { EmojiKeywords.read(it) } }
+            .getOrDefault(EmojiKeywords.EMPTY)
     }
 
     /** The swipe-typing word lists take a moment to build: only once swipe typing is on. */
@@ -1245,8 +1251,20 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun pickSuggestion(word: String) {
-        lastCorrection = null
         val ic = currentInputConnection ?: return
+        if (word in emojiSuggested && buffer.isNotEmpty()) {
+            // An emoji for the word: the word stays (as space would type it) and the emoji follows.
+            emojiSuggested = emptySet()
+            commitBuffer(correct = true)
+            lastCorrection = null
+            ic.commitText(" $word ", 1)
+            if (!incognito) prefs.addRecentEmoji(word)
+            spaceJustAdded = true
+            updateSuggestions()
+            updateAutoShift()
+            return
+        }
+        lastCorrection = null
         val swiped = lastSwipe
         if (swiped != null && buffer.isEmpty() && ic.getTextBeforeCursor(swiped.word.length + 1, 0)?.toString() == "${swiped.word} ") {
             // Another word the swipe could have meant: swap it in.
@@ -1607,6 +1625,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         val script = wijesekara
         val prev = composePrev
         val ac = if (wantCorrection() && literal !in keptWords) autoCorrect else null
+        val emojiOn = prefs.emojiSuggestions
         if (suggestExecutor.isShutdown) return
         suggestExecutor.execute {
             val boost = if (prev != null && prefs.prediction) predictionsFor(prev, 8) else emptyList()
@@ -1630,9 +1649,14 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 val at = list.indexOf(typed)
                 if (at > 2) list = list.take(2) + typed + list.drop(2).filter { it != typed }
             }
+            // An emoji for the word (love → ❤️, ආදරෙයි / adarei → ❤️, sparkles → ✨), fourth at most.
+            val emoji = if (!emojiOn) emptyList() else
+                listOf(typed, literal, list.firstOrNull().orEmpty()).firstNotNullOfOrNull { w -> emojiWords.forWord(w, 1).takeIf { it.isNotEmpty() } }.orEmpty()
+            if (emoji.isNotEmpty()) list = list.take(3) + emoji + list.drop(3).filter { it !in emoji }
             mainHandler.post {
                 // Only the newest lookup may change the strip.
                 if (generation != suggestGeneration || buffer.isEmpty()) return@post
+                emojiSuggested = emoji.toSet()
                 if (list.isEmpty()) header.showToolbar() else header.showSuggestions(list)
             }
         }

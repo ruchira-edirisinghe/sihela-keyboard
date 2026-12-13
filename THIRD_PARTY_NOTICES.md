@@ -11,6 +11,7 @@ licence.
 | Sinhala and English word frequencies | `assets/si_words.tsv`, `assets/en_words.tsv` | [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave (OpenSubtitles 2018) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Word pairs for next-word prediction | `assets/si_next.tsv`, `assets/en_next.tsv` | Leipzig Corpora Collection: Sinhala Wikipedia 2021, English web 2018, English news 2023 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Emoji list and groups | `assets/emoji.txt` | [Unicode emoji data](https://unicode.org/Public/emoji/) | [Unicode License v3](https://www.unicode.org/license.txt) |
+| Emoji names and keywords (English) | `assets/emoji_keywords.tsv` | [Unicode CLDR annotations](https://github.com/unicode-org/cldr) (release 46) | [Unicode License v3](https://www.unicode.org/license.txt) |
 | Twemoji colour font | `assets/fonts/` | Graphics by Twitter, Inc and other contributors; font build [twemoji-colr](https://github.com/mozilla/twemoji-colr) v0.7.0 by Mozilla | Graphics [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), font build Apache 2.0 |
 | Noto Color Emoji font | `assets/fonts/` | [googlefonts/noto-emoji](https://github.com/googlefonts/noto-emoji) by Google | [SIL Open Font License 1.1](https://openfontlicense.org) |
 

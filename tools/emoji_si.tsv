@@ -1,0 +1,80 @@
+# Sinhala and Singlish words for common emoji: emoji<TAB>words separated by |
+# Used by build_emoji_keywords.py for emoji search and suggestions. Keep words lower case.
+😂	හිනා|හිනාව|හිනාවෙනවා|hina|hinawa|hinaawa|hinawenawa|hinaa
+🤣	හිනාවෙලා මැරෙනවා|maarai|marai|hina wela
+😀	සතුට|සතුටු|sathutu|sathuta
+😁	දත් දාලා|dath dala
+😊	සතුටුයි|හොඳයි|sathutui|hodai|hondai
+🙂	හරි|ඔව්|hari|ow|ok
+😍	ලස්සනයි|ලස්සන|lassanai|lassanayi|maru
+🥰	ආදරණීයයි|ආදරණීය|adaraniyai|adaraniya
+😘	ඉම්මා|umma|ummah|imma|kiss
+❤️	ආදරෙයි|ආදරය|හදවත|ලව්|adarei|aadarei|adaraya|aadaraya|love|lav|hadawatha
+💕	ආදර|adara
+💔	දුක|හිත රිදුණා|duka|dukai|hitha riduna
+😢	දුක|දුකයි|අඬනවා|duka|dukai|andanawa|adanawa
+😭	අඬනවා|දුකයි|ඇඬුවා|andanawa|adanawa|dukai|anduwa
+😔	දුකයි|duka|dukai
+😞	දුකයි|කලකිරිලා|dukai|kalakirila
+😡	තරහයි|කේන්තියි|tharahai|tharaha|kenthi|kenthiyi
+😠	තරහයි|කේන්තිය|tharahai|kenthiya
+🤬	කේන්තියි|බැණුම්|kenthi|kenthiyi
+😴	නිදිමතයි|නින්ද|නිදාගන්න|nidimathai|ninda|nidaganna|nidi
+🥱	නිදිමතයි|kammali|nidimathai|kammeli
+😮	පුදුමයි|අම්මෝ|pudumai|ammo|ammoo
+😱	බයයි|අම්මෝ|bayai|baya|ammo
+😨	බයයි|bayai|baya
+🤔	හිතනවා|කල්පනා|hithanawa|kalpana|hithala
+😅	අයියෝ|aiyo|aiyoo|aney
+🙏	ස්තූතියි|බුදු සරණයි|පින්|sthuthi|isthuthi|sthuthiyi|budu saranai|pin|thanks
+👍	හරි|හොඳයි|ඔව්|hari|hodai|ow|ok|supiri
+👌	හරි|සුපිරි|hari|supiri|elakiri
+👏	සුබ පැතුම්|සුපිරි|niyamai|supiri|subapathum
+🎉	සුබ පැතුම්|උපන්දිනය|subapathum|suba pathum|upandinaya|party
+🎂	උපන්දිනය|කේක්|upandinaya|birthday|cake|kek
+🎁	තෑග්ග|thagga|thaagga|gift
+🌹	රෝස|මල|rosa|mal
+🌸	මල|මල්|mal|mala
+🙄	කම්මැලියි|ඉතින්|kammali|ithin
+😎	සුපිරි|ගැම්මක්|supiri|gammak|gamma|patta
+🔥	පට්ට|ගිනි|සුපිරි|patta|gini|supiri|maru
+💯	හරියටම|ඇත්ත|hariyatama|aththa
+✨	ලස්සන|දිලිසෙන|lassana|dilisena
+😋	රසයි|කන්න|rasai|rasa|kanna
+🍚	බත්|කෑම|bath|kaama|kema
+🍛	බත් කරි|කරි|bath|kari|rice and curry
+☕	තේ|කෝපි|thee|kopi
+🍵	තේ කෝප්පය|thee koppaya
+🥥	පොල්|pol
+🍌	කෙසෙල්|kesel
+🥭	අඹ|amba
+🐘	අලියා|aliya|aliyaa
+🐕	බල්ලා|balla|ballaa
+🐈	පූසා|පූසෝ|pusa|poosa|pusso
+🐍	නයා|nayaa|naya|snake
+🏠	ගෙදර|gedara|gedhara|home
+🚌	බස්|bus
+🚗	කාර්|වාහනය|car|wahanaya
+☀️	ඉර|අව්ව|ira|awwa
+🌧️	වැස්ස|wassa|wessa
+🌙	හඳ|hada|handa
+⭐	තරුව|tharuwa
+📱	ෆෝන්|phone|fon
+💰	සල්ලි|ගාණ|salli|gana
+💪	ශක්තිය|ජය|shakthiya|jaya|jayawewa
+🇱🇰	ලංකාව|ශ්‍රී ලංකා|lankawa|sri lanka|laxkaava
+🏏	ක්‍රිකට්|cricket|kriket
+⚽	පාපන්දු|football
+📚	පාඩම්|පොත්|padam|poth
+✅	හරි|ඉවරයි|hari|iwarai|iwarayi
+❌	නෑ|වැරදි|naa|nae|waradi
+🤝	එකඟයි|ekagai|deal
+🤦	අයියෝ|පිස්සු|aiyo|pissu
+🤷	දන්නේ නෑ|dannee na|danne na|danne
+😇	හොඳ ළමයා|honda lamaya|hoda lamaya
+🤗	බදාගන්න|badaganna|hug
+🤪	පිස්සු|pissu
+🥳	සාදය|party|saadaya
+😬	අනේ|ane|anee
+😏	හරි හරි|hari hari
+💤	නිදි|nidi|ninda

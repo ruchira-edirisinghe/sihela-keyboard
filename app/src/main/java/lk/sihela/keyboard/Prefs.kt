@@ -76,6 +76,10 @@ class Prefs(context: Context) {
     var sinhalaSpelling: Boolean
         get() = sp.getBoolean("sinhala_spelling", true)
         set(v) = sp.edit { putBoolean("sinhala_spelling", v) }
+    /** An emoji for the word being typed in the suggestions (love → ❤️, hinawa → 😂). */
+    var emojiSuggestions: Boolean
+        get() = sp.getBoolean("emoji_suggestions", true)
+        set(v) = sp.edit { putBoolean("emoji_suggestions", v) }
     /** Slide left from the delete key to delete whole words. */
     var deleteSwipe: Boolean
         get() = sp.getBoolean("delete_swipe", true)

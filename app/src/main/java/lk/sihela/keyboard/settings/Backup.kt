@@ -50,7 +50,7 @@ object Backup {
     private val KINDS: Map<String, String> = buildMap {
         listOf(
             "onboarding_done", "otp_setup_skipped", "auto_update_check", "sinhala_default", "per_app_lang", "hints",
-            "number_row", "suggestions", "learn_words", "auto_caps", "double_space", "prediction", "autocorrect", "sinhala_spelling",
+            "number_row", "suggestions", "learn_words", "auto_caps", "double_space", "prediction", "autocorrect", "sinhala_spelling", "emoji_suggestions",
             "delete_swipe", "voice_typing", "swipe_typing", "smart_punctuation", "vibrate", "sound", "preview",
             "key_shadows", "key_outline", "switch_right", "bold_labels", "ai_tools", "clip_history", "otp_sms", "otp_notif", "otp_clip", "otp_cleanup",
         ).forEach { put(it, "b") }
