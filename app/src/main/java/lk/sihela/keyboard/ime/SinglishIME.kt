@@ -109,6 +109,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     @Volatile private var siWords: WordList? = null
     @Volatile private var enWords: WordList? = null
     @Volatile private var emojiWords: EmojiKeywords = EmojiKeywords.EMPTY
+    /** Emoji search: the keys type into this query instead of the app; null when not searching. */
+    private var emojiQuery: StringBuilder? = null
     /** Emoji now in the strip as suggestions for the word being typed. */
     private var emojiSuggested: Set<String> = emptySet()
     @Volatile private var swipeSi: SwipeDecoder? = null
@@ -390,6 +392,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     private fun showPanel(icon: Icon) {
         if (icon == Icon.CLIPBOARD && phoneLocked()) return
+        if (emojiQuery != null) { emojiQuery = null; refreshLeading() }
         commitBuffer()
         val panel: View = when (icon) {
             Icon.EMOJI -> emojiPanel ?: EmojiPanel(this, prefs).also { p ->
@@ -400,6 +403,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 p.onBack = { showKeys() }
                 p.onDelete = { onDelete() }
                 p.onSpace = { onSpace() }
+                p.onSearch = { startEmojiSearch() }
                 emojiPanel = p
             }
             Icon.CLIPBOARD -> clipboardPanel ?: ClipboardPanel(this, clipHistory, prefs).also { p ->
@@ -615,7 +619,57 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (relayJob?.finished == true) showRelayResult()
     }
 
+    // ---------------------------------------------------------------- emoji search
+
+    private fun startEmojiSearch() {
+        emojiQuery = StringBuilder()
+        showKeys()
+        if (layoutKind != LayoutKind.ALPHA) { setLayout(LayoutKind.ALPHA); updateLanguageLabels() }
+        updateSuggestions()
+    }
+
+    private fun endEmojiSearch(backToPanel: Boolean) {
+        emojiQuery = null
+        if (backToPanel) showPanel(Icon.EMOJI) else updateSuggestions()
+    }
+
+    /** A key while searching emoji: true when it went into the query. */
+    private fun emojiSearchKey(key: Key): Boolean {
+        val q = emojiQuery ?: return false
+        when (key.code) {
+            Code.SHIFT, Code.LANG, Code.SYMBOLS, Code.SYMBOLS2, Code.ALPHA -> return false
+            Code.EMOJI -> { endEmojiSearch(backToPanel = true); return true }
+            Code.DELETE -> if (q.isEmpty()) { endEmojiSearch(backToPanel = true); return true } else q.setLength(q.length - 1)
+            Code.ENTER -> {
+                val first = emojiResults(q.toString()).firstOrNull()
+                if (first != null) pickSuggestion(first) else endEmojiSearch(backToPanel = true)
+                return true
+            }
+            Code.SPACE -> if (q.isNotEmpty() && q.last() != ' ') q.append(' ')
+            else -> {
+                val t = when {
+                    key.isSinhalaLetter -> if (shift != ShiftState.OFF) key.shiftText!! else key.label
+                    key.text != null -> key.text
+                    key.code > 0 -> String(Character.toChars(key.code))
+                    else -> return false
+                }
+                q.append(t.lowercase())
+            }
+        }
+        updateSuggestions()
+        return true
+    }
+
+    /** Emoji for [query]: by English, Sinhala or Singlish words; Singlish also as Sinhala letters. */
+    private fun emojiResults(query: String): List<String> {
+        if (query.isBlank()) return emptyList()
+        val found = LinkedHashSet(emojiWords.search(query, 30))
+        if (sinhala && !wijesekara && query.any { it in 'a'..'z' }) found += emojiWords.search(Singlish.toSinhala(query), 10)
+        return found.toList()
+    }
+
     override fun onFinishInputView(finishingInput: Boolean) {
+        emojiQuery = null
         // Hidden: no timers left to wake the phone. Opening the keyboard refreshes the strip.
         viewActive = false
         mainHandler.removeCallbacks(refreshLeadingRunnable)
@@ -757,6 +811,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onKey(key: Key) {
+        if (emojiQuery != null && emojiSearchKey(key)) return
         when (key.code) {
             Code.SHIFT -> onShift()
             Code.DELETE -> onDelete()
@@ -783,6 +838,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onPopupText(text: String) {
+        emojiQuery?.let { it.append(text.lowercase()); updateSuggestions(); return }
         // ? and ! from the full stop's pop-up get the same treatment as a key (smart punctuation).
         when {
             text.length == 1 && text[0] in ".,?!;:" -> onChar(text[0].code)
@@ -873,6 +929,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onSwipe(xs: FloatArray, ys: FloatArray) {
+        if (emojiQuery != null) return
         val decoder = (if (sinhala) swipeSi else swipeEn) ?: run { buildSwipeWords(); return }
         val ic = currentInputConnection ?: return
         commitBuffer(correct = true)
@@ -1252,6 +1309,12 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     private fun pickSuggestion(word: String) {
         val ic = currentInputConnection ?: return
+        if (emojiQuery != null) {
+            ic.commitText(word, 1)
+            if (!incognito) prefs.addRecentEmoji(word)
+            endEmojiSearch(backToPanel = true)
+            return
+        }
         if (word in emojiSuggested && buffer.isNotEmpty()) {
             // An emoji for the word: the word stays (as space would type it) and the emoji follows.
             emojiSuggested = emptySet()
@@ -1532,6 +1595,18 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             if (locked) return chips
             header.setTools(toolbarTools())
         }
+        emojiQuery?.let { q ->
+            val text = q.toString()
+            chips += HeaderBar.Chip(
+                text = if (text.isEmpty()) "Search emoji" else text,
+                icon = Icon.SEARCH,
+                accent = true,
+                description = if (text.isEmpty()) "Search emoji: type a word" else "Searching emoji for $text",
+                onClick = {},
+                onClose = { endEmojiSearch(backToPanel = true) },
+            )
+            return chips
+        }
         var refreshIn = Long.MAX_VALUE // when a chip expires, refresh the header
         val otp = OtpStore.current()
         if (otp != null) {
@@ -1597,6 +1672,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (!::header.isInitialized) return
         refreshLeading()
         val generation = ++suggestGeneration
+        emojiQuery?.let { q ->
+            val found = emojiResults(q.toString())
+            if (found.isEmpty()) header.showToolbar() else header.showSuggestions(found)
+            return
+        }
         if (buffer.isEmpty()) {
             val s = lastSwipe
             if (s != null && currentInputConnection?.getTextBeforeCursor(s.word.length + 1, 0)?.toString() == "${s.word} ") {

@@ -65,8 +65,9 @@ class EmojiKeywords private constructor(private val all: List<Entry>) {
         /** Reads "emoji<TAB>name|keyword...<TAB>curated|..." lines. */
         fun read(reader: BufferedReader): EmojiKeywords {
             val out = ArrayList<Entry>(2048)
-            reader.forEachLine { line ->
-                val cols = line.split('\t')
+            reader.forEachLine { raw ->
+                // A checkout with Windows line endings must not glue \r to the last word.
+                val cols = raw.trimEnd('\r').split('\t')
                 if (cols.size < 2 || cols[0].isEmpty()) return@forEachLine
                 fun words(s: String?) = s.orEmpty().split('|').filter { w -> w.any { it.isLetter() } }
                 val cldr = words(cols[1])

@@ -73,6 +73,8 @@ class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(cont
     var onBack: (() -> Unit)? = null
     var onDelete: (() -> Unit)? = null
     var onSpace: (() -> Unit)? = null
+    /** Search emoji by name, in English, Sinhala or Singlish (typed on the keys). */
+    var onSearch: (() -> Unit)? = null
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
@@ -263,9 +265,17 @@ class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(cont
             contentDescription = "Delete"
             setOnTouchListener(RepeatTouch { onDelete?.invoke() })
         }
+        val search = ImageView(context).apply {
+            setImageDrawable(IconDrawable(Icon.SEARCH, theme.label))
+            setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+            background = keyBg(theme.keyFunction)
+            contentDescription = "Search emoji"
+            setOnClickListener { hideVariants(); onSearch?.invoke() }
+        }
         fun lp(w: Float) = LayoutParams(0, LayoutParams.MATCH_PARENT, w).apply { setMargins(dp(3f), dp(4f), dp(3f), dp(6f)) }
         bottom.addView(abc, lp(1.5f))
-        bottom.addView(space, lp(5f))
+        bottom.addView(search, lp(1.2f))
+        bottom.addView(space, lp(3.8f))
         bottom.addView(del, lp(1.5f))
     }
 }
