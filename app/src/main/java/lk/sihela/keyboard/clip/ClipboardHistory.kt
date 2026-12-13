@@ -9,7 +9,11 @@ import java.io.File
  * anywhere and is excluded from backups. Pinned clips are kept until removed; others expire
  * after the retention time (pruned on every copy) and the list is capped.
  */
-class ClipboardHistory(private val file: File) {
+class ClipboardHistory(
+    private val file: File,
+    /** Where the file is written: one at a time, in order, off the main thread (copies happen there). */
+    private val writer: java.util.concurrent.Executor = WRITER,
+) {
     class Clip(val id: Long, val text: String, val time: Long, var pinned: Boolean)
 
     private val items = ArrayList<Clip>()
@@ -69,20 +73,31 @@ class ClipboardHistory(private val file: File) {
         }
     }
 
+    /**
+     * The list as it is now, written in the background: up to half a megabyte of JSON is too much
+     * to write on the main thread on every copy. Writes run in order, so the newest one wins.
+     */
     private fun save() {
-        runCatching {
-            val arr = JSONArray()
-            items.forEach { c ->
-                arr.put(JSONObject().put("id", c.id).put("text", c.text).put("time", c.time).put("pinned", c.pinned))
+        val snapshot = items.map { Clip(it.id, it.text, it.time, it.pinned) }
+        writer.execute {
+            runCatching {
+                val arr = JSONArray()
+                snapshot.forEach { c ->
+                    arr.put(JSONObject().put("id", c.id).put("text", c.text).put("time", c.time).put("pinned", c.pinned))
+                }
+                val tmp = File(file.parentFile, file.name + ".tmp")
+                tmp.writeText(arr.toString(), Charsets.UTF_8)
+                if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
             }
-            val tmp = File(file.parentFile, file.name + ".tmp")
-            tmp.writeText(arr.toString(), Charsets.UTF_8)
-            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
         }
     }
 
     companion object {
         const val MAX_UNPINNED = 50
         const val MAX_LENGTH = 10_000
+
+        private val WRITER = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "clipboard-history").apply { isDaemon = true }
+        }
     }
 }
