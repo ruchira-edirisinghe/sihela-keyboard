@@ -163,6 +163,7 @@ class GeminiTest {
 
     @Test fun keysAreCheckedForShape() {
         assertTrue(GeminiKey.looksValid("AIzaSyD-abcdefghijklmnopqrstuvwxyz01234"))
+        assertTrue(GeminiKey.looksValid("AQ.Example-not-a-real-key_0123456789abcdefghijklmnop"))
         assertFalse(GeminiKey.looksValid("short"))
         assertFalse(GeminiKey.looksValid("AIzaSy abcdefghijklmnopqrstuvwxyz0123456"))
     }

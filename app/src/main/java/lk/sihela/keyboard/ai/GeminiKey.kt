@@ -52,7 +52,7 @@ object GeminiKey {
     /** The last four characters, to show which key is saved without showing it. */
     fun hint(ctx: Context): String? = get(ctx)?.takeLast(4)
 
-    /** A plausible Gemini API key: what AI Studio gives out (39 characters starting "AIza"), or close to it. */
+    /** A plausible Gemini API key. AI Studio has issued more than one format (older "AIza…" keys, newer "AQ.…" ones), so only the length and characters are checked and Google decides the rest. */
     fun looksValid(key: String): Boolean {
         val k = key.trim()
         return k.length in 30..200 && k.all { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' }

@@ -131,7 +131,7 @@ fun WritingToolsScreen(prefs: Prefs, onBack: () -> Unit, preview: AiAvailability
     if (editingKey) {
         TextInputDialog(
             "Gemini API key", "API key", confirm = "Check and save", icon = Icon.KEY, password = true,
-            note = "Paste the key from Google AI Studio (it starts with AIza). It's stored encrypted on this phone, " +
+            note = "Paste your key from Google AI Studio, as it is. It's stored encrypted on this phone, " +
                 "never in backups, and only sent to Google.",
             check = { a, _ -> if (GeminiKey.looksValid(a)) null else "" },
             onConfirm = { a, _ -> saveKey(a) { if (on) { online = true; prefs.aiOnline = true } } },
