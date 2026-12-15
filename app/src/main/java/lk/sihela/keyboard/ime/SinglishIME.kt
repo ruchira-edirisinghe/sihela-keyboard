@@ -1302,7 +1302,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (isLetter && shift != ShiftState.OFF) ch = ch.uppercase()
         val compose = layoutKind == LayoutKind.ALPHA && isLetter && !password && (sinhala || englishSuggestions)
         if (compose) {
-            if (buffer.isEmpty()) { composePrev = previousWord(); lastCorrection = null }
+            if (buffer.isEmpty() && !resumeWord()) { composePrev = previousWord(); lastCorrection = null }
             buffer.append(ch)
             showComposing()
         } else {
@@ -1487,6 +1487,38 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         updateSuggestions()
     }
 
+    /** The Singlish typed for recent Sinhala words, so typing on after one carries on with it. */
+    private val latinOf = object : LinkedHashMap<String, String>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 64
+    }
+
+    /**
+     * A letter typed right after a word already in the text (backspaced into it, the cursor put at
+     * its end, or the app ended our word): that word becomes the word being typed again, so the
+     * suggestions and Singlish carry on from all of it ([WordResume]). False: start a new word.
+     */
+    private fun resumeWord(): Boolean {
+        if (buffer.isNotEmpty() || wijesekara || password || layoutKind != LayoutKind.ALPHA) return false
+        val ic = currentInputConnection ?: return false
+        if (!ic.getSelectedText(0).isNullOrEmpty()) return false
+        val before = ic.getTextBeforeCursor(WordResume.MAX + 1, 0)?.toString() ?: return false
+        val after = ic.getTextAfterCursor(1, 0)?.firstOrNull()
+        val found = WordResume.find(before, after, sinhala) { latinOf[it] } ?: return false
+        buffer.append(found.latin)
+        if (rendered() != found.word) { buffer.clear(); return false }
+        if (!resyncComposing()) {
+            // This app doesn't say where the cursor is: put the same word back as the one being typed.
+            ic.beginBatchEdit()
+            ic.deleteSurroundingText(found.word.length, 0)
+            ic.setComposingText(found.word, 1)
+            ic.endBatchEdit()
+        }
+        composePrev = previousWord()
+        lastCorrection = null
+        lastSwipe = null
+        return true
+    }
+
     /** [correct]: the word ends with space or punctuation, so autocorrect may change it. */
     private fun commitBuffer(correct: Boolean = false) {
         if (buffer.isEmpty()) return
@@ -1494,6 +1526,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         val fix = if (correct) correctionFor(buffer.toString(), typed) else null
         val word = fix ?: typed
         currentInputConnection?.commitText(word, 1)
+        if (sinhala && !wijesekara && fix == null) latinOf[word] = buffer.toString()
         lastCorrection = fix?.let { Correction(typed, it) }
         learn(word)
         learnPair(composePrev, word)
