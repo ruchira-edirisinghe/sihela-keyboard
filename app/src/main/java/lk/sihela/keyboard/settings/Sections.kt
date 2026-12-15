@@ -217,6 +217,15 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
         )
     }
     ScreenFrame("Typing, your ", "way", onBack = onBack) {
+        SectionLabel("Swipe typing")
+        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+            ToggleRow(
+                "Swipe typing",
+                "Draw across the letters without lifting your finger and the word types itself, in English or Singlish. " +
+                    "Turn it off if words appear when you only meant to tap.",
+                prefs.swipeTyping,
+            ) { prefs.swipeTyping = it }
+        }
         SectionLabel("Start in")
         var sinhala by remember { mutableStateOf(prefs.sinhalaByDefault) }
         Segmented(listOf(true to "සිංහල (Singlish)", false to "English"), sinhala) { sinhala = it; prefs.sinhalaByDefault = it }
@@ -293,7 +302,6 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
         }
         SectionLabel("Typing aids")
         Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            ToggleRow("Swipe typing", "Slide your finger across the letters to type a word, in English or Singlish", prefs.swipeTyping) { prefs.swipeTyping = it }
             ToggleRow("Emoji suggestions", "An emoji for the word you type, in English, Sinhala or Singlish: love → ❤️, හිනා or hinawa → 😂. Tap it to add it after the word.", prefs.emojiSuggestions) { prefs.emojiSuggestions = it }
             ToggleRow("Next-word prediction", "After a space, offers the words you are likely to type next", prefs.prediction) { prefs.prediction = it }
             ToggleRow("Sinhala spelling check", "When what you typed isn't a Sinhala word but a common word sounds the same, space types the word: kohomada → කොහොමද, not කොහොමඩ. The other spellings stay in the suggestions. Backspace right after puts yours back.", prefs.sinhalaSpelling) { prefs.sinhalaSpelling = it }

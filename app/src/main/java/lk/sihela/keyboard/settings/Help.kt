@@ -67,10 +67,11 @@ private val TYPING = listOf(
         "Press and hold the EN | සිං switch. Android's keyboard list opens.",
     ),
     Faq(
-        "How does swipe typing work?",
+        "How does swipe typing work, and how do I turn it off?",
         "Slide your finger from letter to letter without lifting it, then let go: the word goes in with a space. " +
             "In Sinhala mode, slide the Singlish letters (k-o-h-o-m-a-d-a for කොහොමද). If it picked the wrong word, tap the " +
-            "right one above the keys; backspace deletes the whole word.",
+            "right one above the keys; backspace deletes the whole word. To turn it off or on, open Typing: the Swipe typing " +
+            "switch is at the top.",
         "Open typing settings", Screens.TYPING,
     ),
     Faq(
