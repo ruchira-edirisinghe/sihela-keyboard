@@ -243,6 +243,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             .getOrDefault(NextWords.EMPTY)
         emojiWords = runCatching { assets.open("emoji_keywords.tsv").bufferedReader(Charsets.UTF_8).use { EmojiKeywords.read(it) } }
             .getOrDefault(EmojiKeywords.EMPTY)
+        // A word typed while the lists loaded showed only itself: give it its suggestions now.
+        mainHandler.post { if (viewActive) updateSuggestions() }
     }
 
     /** The swipe-typing word lists take a moment to build: only once swipe typing is on. */
