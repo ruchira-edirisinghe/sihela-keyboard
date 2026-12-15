@@ -54,6 +54,8 @@ object Updater {
         val apkSize: Long,
         val shaUrl: String?,
         val pageUrl: String,
+        /** The APK's SHA-256 as GitHub reports it ("digest"), for a release without a .sha256 file. */
+        val apkSha256: String? = null,
     )
 
     sealed interface State {
@@ -176,8 +178,11 @@ object Updater {
                         checkSigner(app, out)
                     } else {
                         ok.delete()
-                        val sha = release.shaUrl
-                            ?: throw SecurityException("This release has no checksum file, so the download can't be checked. Try again later.")
+                        // The published .sha256 file, or else the checksum GitHub keeps for the file
+                        // itself: a release missing its .sha256 file no longer blocks the update.
+                        if (release.shaUrl == null && release.apkSha256 == null) {
+                            throw SecurityException("This release has no checksum, so the download can't be checked. Try again later.")
+                        }
                         var attempt = 0
                         while (true) {
                             try {
@@ -188,7 +193,7 @@ object Updater {
                                 delay(2_000L * attempt)
                             }
                         }
-                        verify(out, sha)
+                        verify(out, release.shaUrl?.let { expectedSha(it) } ?: release.apkSha256!!)
                         checkSigner(app, out)
                         ok.writeText(release.version)
                     }
@@ -340,13 +345,18 @@ object Updater {
             var apk: String? = null
             var size = 0L
             var sha: String? = null
+            var digest: String? = null
             val assets = json.optJSONArray("assets")
             for (i in 0 until (assets?.length() ?: 0)) {
                 val a = assets!!.getJSONObject(i)
                 val name = a.getString("name")
                 val link = a.getString("browser_download_url")
                 when {
-                    name.endsWith(".apk") -> { apk = link; size = a.optLong("size") }
+                    name.endsWith(".apk") -> {
+                        apk = link
+                        size = a.optLong("size")
+                        digest = sha256Of(a.optString("digest"))
+                    }
                     name.endsWith(".apk.sha256") -> sha = link
                 }
             }
@@ -358,6 +368,7 @@ object Updater {
                 apkSize = size,
                 shaUrl = sha,
                 pageUrl = json.optString("html_url").ifBlank { RELEASES_PAGE },
+                apkSha256 = digest,
             )
         } finally {
             conn.disconnect()
@@ -409,15 +420,23 @@ object Updater {
         }
     }
 
-    private fun verify(file: File, shaUrl: String) {
+    /** "sha256:<hex>" (GitHub's asset digest) to the hex, or null. */
+    internal fun sha256Of(digest: String?): String? =
+        digest?.trim()?.lowercase()?.removePrefix("sha256:")?.takeIf { Regex("[0-9a-f]{64}").matches(it) }
+
+    /** The checksum in a published .sha256 file ("<hex>  <name>"). */
+    private fun expectedSha(shaUrl: String): String {
         val conn = open(shaUrl)
-        val expected = try {
+        return try {
             if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode}")
             checkHost(conn)
             readLimited(conn, 4096).trim().split(Regex("\\s+")).first().lowercase()
         } finally {
             conn.disconnect()
         }
+    }
+
+    private fun verify(file: File, expected: String) {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
             val buf = ByteArray(64 * 1024)
