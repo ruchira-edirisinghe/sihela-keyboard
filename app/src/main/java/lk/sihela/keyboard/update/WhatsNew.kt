@@ -12,6 +12,16 @@ object WhatsNew {
 
     val ALL: List<Notes> = listOf(
         Notes(
+            "1.6.4",
+            listOf(
+                "Backspace into a word and keep typing: the keyboard carries on with that word, with its suggestions (in Singlish too).",
+                "Space on the numbers and symbols page, or in the emoji panel, takes you back to the letters.",
+                "A space you type before punctuation stays: hi ! is fine.",
+                "Swipe typing has its own on/off switch at the top of Typing.",
+                "Updating from the app works again.",
+            ),
+        ),
+        Notes(
             "1.6.3",
             listOf(
                 "Codes from SMS now fill the one-digit code boxes many banking apps use, not just the first box.",
