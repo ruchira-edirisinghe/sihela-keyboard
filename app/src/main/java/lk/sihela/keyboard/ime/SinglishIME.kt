@@ -533,7 +533,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
                 p.onEmoji = { commitText(it) }
                 p.onBack = { showKeys() }
                 p.onDelete = { onDelete() }
-                p.onSpace = { onSpace() }
+                p.onSpace = { onSpace(); showKeys(); backToLetters() }
                 p.onSearch = { startEmojiSearch() }
                 emojiPanel = p
             }
@@ -1093,7 +1093,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             Code.SHIFT -> onShift()
             Code.DELETE -> onDelete()
             Code.ENTER -> onEnter()
-            Code.SPACE -> onSpace()
+            Code.SPACE -> { onSpace(); backToLetters() }
             Code.SYMBOLS -> { commitBuffer(); setLayout(LayoutKind.SYMBOLS); updateLanguageLabels() }
             Code.SYMBOLS2 -> { setLayout(LayoutKind.SYMBOLS2); updateLanguageLabels() }
             Code.ALPHA -> {
@@ -1412,6 +1412,18 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         lastCorrection?.let { it.tail += " " }
         spaceJustAdded = true
         lastSpaceTap = now
+        updateAutoShift()
+    }
+
+    /**
+     * After a space on the numbers and symbols page (or in the emoji panel): back to the letters,
+     * as most keyboards do, since the next word is letters. Number, phone and date fields keep
+     * their own pad.
+     */
+    private fun backToLetters() {
+        if (layoutKind != LayoutKind.SYMBOLS && layoutKind != LayoutKind.SYMBOLS2) return
+        setLayout(LayoutKind.ALPHA)
+        updateLanguageLabels()
         updateAutoShift()
     }
 
