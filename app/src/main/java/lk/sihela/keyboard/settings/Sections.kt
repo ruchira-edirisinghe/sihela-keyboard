@@ -306,7 +306,7 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
             ToggleRow("Next-word prediction", "After a space, offers the words you are likely to type next", prefs.prediction) { prefs.prediction = it }
             ToggleRow("Sinhala spelling check", "When what you typed isn't a Sinhala word but a common word sounds the same, space types the word: kohomada → කොහොමද, not කොහොමඩ. The other spellings stay in the suggestions. Backspace right after puts yours back.", prefs.sinhalaSpelling) { prefs.sinhalaSpelling = it }
             ToggleRow("Autocorrect (English)", "Fixes slips like teh or dont when you press space. Backspace right after puts your word back.", prefs.autocorrect) { prefs.autocorrect = it }
-            ToggleRow("Smart punctuation", "A full stop, comma, ? or ! typed after a space goes right after the word, then the space", prefs.smartPunctuation) { prefs.smartPunctuation = it }
+            ToggleRow("Smart punctuation", "After a suggestion or a swiped word, a full stop, comma, ? or ! goes right after the word, then the space. A space you type yourself stays: hi ! is fine.", prefs.smartPunctuation) { prefs.smartPunctuation = it }
             ToggleRow("Slide from delete to delete words", "Slide left from the delete key: the words to go are selected, let go to delete them", prefs.deleteSwipe) { prefs.deleteSwipe = it }
         }
     }

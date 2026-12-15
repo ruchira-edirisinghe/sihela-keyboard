@@ -157,7 +157,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var layoutKind = LayoutKind.ALPHA
     private var fieldIsNumeric = false
     private var emailOrUrl = false
-    /** The last thing typed was a space (pressed, or added after a word or punctuation). */
+    /**
+     * The keyboard itself just put a space after a word (a suggestion, a swiped word, punctuation
+     * moved up): punctuation typed next goes right after the word. A space the user typed stays
+     * where it is, so "hi !" can be written.
+     */
     private var spaceJustAdded = false
     private var password = false
     private var incognito = false
@@ -1412,7 +1416,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
         ic.commitText(" ", 1)
         lastCorrection?.let { it.tail += " " }
-        spaceJustAdded = true
+        // Typed by the user: punctuation after it stays after the space ("hi !").
+        spaceJustAdded = false
         lastSpaceTap = now
         updateAutoShift()
     }
