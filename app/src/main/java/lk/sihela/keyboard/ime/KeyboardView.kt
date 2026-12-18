@@ -60,10 +60,31 @@ class KeyboardView(context: Context) : View(context) {
         set(v) {
             // Letters <-> symbols <-> numbers: the new labels fade in instead of snapping.
             if (field.kind != v.kind && isShown) layoutAt = now()
+            swapDir = if (field.kind != v.kind) nextSwapDir else 0
+            nextSwapDir = 0
             field = v; cancelAll(); computeRects(); invalidate()
         }
     /** When the layout last changed kind, for the label fade-in. */
     private var layoutAt = 0L
+    /** Which way the new page's keys slide in: 1 from the right (on to symbols), -1 from the left (back). */
+    private var swapDir = 0
+    private var nextSwapDir = 0
+    /** When the keyboard last came up, for the keys rising into place ([playReveal]). */
+    private var revealAt = 0L
+
+    /** Shows [v], its keys sliding in from the right ([direction] 1) or the left (-1). */
+    fun showLayout(v: KeyboardLayout, direction: Int) {
+        nextSwapDir = direction
+        layout = v
+    }
+
+    /** The keyboard came up: the rows rise into place, the bottom row first. */
+    fun playReveal() {
+        if (!motion()) return
+        revealAt = now()
+        layoutAt = revealAt
+        invalidate()
+    }
     var shift: ShiftState = ShiftState.OFF
         set(v) { if (field != v) { field = v; invalidate() } }
     var sinhala: Boolean = true
@@ -421,13 +442,31 @@ class KeyboardView(context: Context) : View(context) {
         else 0.2f + 0.8f * easeOut(sinceLayout.toFloat() / LAYOUT_FADE_MS)
         if (labelFade < 1f) animating = true
         val backdrop = glassBackdrop()
+        val sinceReveal = t - revealAt
+        val revealing = motion() && sinceReveal < REVEAL_MS + REVEAL_STAGGER_MS
+        val swap = if (motion() && swapDir != 0 && sinceLayout < SWAP_MS) 1f - easeOut(sinceLayout.toFloat() / SWAP_MS) else 0f
+        if (revealing || swap > 0f) animating = true
         for (b in boxes) {
             val amount = if (b in pressed) 1f else {
                 val fx = effects.lastOrNull { it.box === b }
                 if (fx == null) 0f else 1f - easeOut(((t - fx.upAt).toFloat() / RELEASE_MS).coerceIn(0f, 1f))
             }
             if (amount > 0f && b !in pressed) animating = true
-            drawKey(canvas, b, amount, t, backdrop)
+            var dy = 0f
+            if (revealing) {
+                // Lower rows start first, so the keys seem to rise up with the keyboard.
+                val delay = (1f - b.cell.top / height.coerceAtLeast(1)) * REVEAL_STAGGER_MS
+                dy = (1f - easeOut(((sinceReveal - delay) / REVEAL_MS).coerceIn(0f, 1f))) * dp(16f)
+            }
+            val dx = swap * swapDir * dp(22f)
+            if (dx != 0f || dy != 0f) {
+                canvas.save()
+                canvas.translate(dx, dy)
+                drawKey(canvas, b, amount, t, backdrop)
+                canvas.restore()
+            } else {
+                drawKey(canvas, b, amount, t, backdrop)
+            }
         }
         if (motion()) for (fx in effects) if (t - fx.downAt < RIPPLE_MS) animating = true
         val active = pointers.values.lastOrNull()
@@ -1037,6 +1076,11 @@ class KeyboardView(context: Context) : View(context) {
         private const val PREVIEW_OUT_MS = 110L
         private const val POPUP_MS = 140L
         private const val LAYOUT_FADE_MS = 160L
+        /** Keys rising into place when the keyboard opens: each row's time, and the delay up to the top row. */
+        private const val REVEAL_MS = 240f
+        private const val REVEAL_STAGGER_MS = 110f
+        /** The new page's keys sliding in on letters <-> symbols. */
+        private const val SWAP_MS = 200f
         private const val TRAIL_FADE_MS = 220L
     }
 

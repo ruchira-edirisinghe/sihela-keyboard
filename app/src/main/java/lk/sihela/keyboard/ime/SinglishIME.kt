@@ -624,9 +624,10 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         v.animate().cancel()
         if (!content.isShown) { v.alpha = 1f; v.translationY = 0f; return }
         v.alpha = 0f
-        v.translationY = 10f * resources.displayMetrics.density
-        v.animate().alpha(1f).translationY(0f).setDuration(190)
-            .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).start()
+        v.translationY = 14f * resources.displayMetrics.density
+        // Material's "emphasised decelerate": quick to start, long soft landing.
+        v.animate().alpha(1f).translationY(0f).setDuration(240)
+            .setInterpolator(android.view.animation.PathInterpolator(0.05f, 0.7f, 0.1f, 1f)).start()
     }
 
     private fun openSettings(screen: String? = null) {
@@ -765,6 +766,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     override fun onWindowShown() {
         super.onWindowShown()
+        if (openPanel == null) keyboard.playReveal()
         // An answer that came back while the keyboard was away: show it now it is on screen.
         if (relayJob?.finished == true) showRelayResult()
     }
@@ -1047,8 +1049,14 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         }
         layoutNumberRow = prefs.numberRow
         layoutWijesekara = wijesekara
+        // Into the symbols and on through their pages: from the right; back to the letters: from the left.
+        val direction = when {
+            kind == LayoutKind.ALPHA && layoutKind.isSymbols -> -1
+            kind.isSymbols && (layoutKind == LayoutKind.ALPHA || layoutKind.isSymbols) -> 1
+            else -> 0
+        }
         layoutKind = kind
-        keyboard.layout = when (kind) {
+        keyboard.showLayout(when (kind) {
             LayoutKind.ALPHA -> if (wijesekara) Layouts.wijesekara(prefs.numberRow) else Layouts.alpha(prefs.numberRow)
             LayoutKind.SYMBOLS -> Layouts.symbols()
             LayoutKind.SYMBOLS2 -> Layouts.symbols2()
@@ -1056,7 +1064,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             LayoutKind.NUMBER -> Layouts.number()
             LayoutKind.PHONE -> Layouts.phone()
             LayoutKind.DATETIME -> Layouts.datetime()
-        }
+        }, direction)
         keyboard.shift = shift
     }
 

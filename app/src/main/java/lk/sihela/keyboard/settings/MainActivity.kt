@@ -135,9 +135,13 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
     AnimatedContent(
         targetState = screen,
         transitionSpec = {
+            // Material's emphasised curve: a quick start and a long, soft landing.
+            val ease = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
             val dir = if (forward) 1 else -1
-            (slideInHorizontally(tween(260)) { it / 6 * dir } + fadeIn(tween(220))) togetherWith
-                (slideOutHorizontally(tween(260)) { -it / 6 * dir } + fadeOut(tween(160)))
+            (slideInHorizontally(tween(380, easing = ease)) { it / 4 * dir } +
+                fadeIn(tween(240, delayMillis = 40)) +
+                androidx.compose.animation.scaleIn(tween(380, easing = ease), initialScale = 0.97f)) togetherWith
+                (slideOutHorizontally(tween(380, easing = ease)) { -it / 10 * dir } + fadeOut(tween(150)))
         },
         label = "screen",
     ) { s ->
