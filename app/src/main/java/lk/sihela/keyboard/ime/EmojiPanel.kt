@@ -29,11 +29,13 @@ import lk.sihela.keyboard.Prefs
  */
 object EmojiData {
     class Emoji(val base: String, val variants: List<String>)
-    class Group(val name: String, val icon: String, val items: List<Emoji>)
+    class Group(val name: String, val icon: Icon, val items: List<Emoji>)
 
+    /** Each tab is a line drawing, as in WhatsApp, not a colour emoji. */
     private val icons = mapOf(
-        "Smileys & People" to "😀", "Animals & Nature" to "🐻", "Food & Drink" to "🍔",
-        "Activity" to "⚽", "Travel & Places" to "🚗", "Objects" to "💡", "Symbols" to "🔣", "Flags" to "🏳️",
+        "Smileys & People" to Icon.EMOJI, "Animals & Nature" to Icon.ANIMALS, "Food & Drink" to Icon.FOOD,
+        "Activity" to Icon.ACTIVITY, "Travel & Places" to Icon.TRAVEL, "Objects" to Icon.OBJECTS,
+        "Symbols" to Icon.SYMBOLS, "Flags" to Icon.FLAGS,
     )
 
     @Volatile private var cache: List<Group>? = null
@@ -46,7 +48,7 @@ object EmojiData {
         var name: String? = null
         var items = ArrayList<Emoji>()
         fun flush() {
-            name?.let { groups += Group(it, icons[it] ?: it.take(2), items) }
+            name?.let { groups += Group(it, icons[it] ?: Icon.EMOJI, items) }
             items = ArrayList()
         }
         context.assets.open("emoji.txt").bufferedReader(Charsets.UTF_8).useLines { lines ->
@@ -202,13 +204,12 @@ class EmojiPanel(context: Context, private val prefs: Prefs) : LinearLayout(cont
 
     private fun buildTabs() {
         tabs.removeAllViews()
-        val labels = listOf("🕘") + groups.map { it.icon }
-        labels.forEachIndexed { i, label ->
-            tabs.addView(TextView(context).apply {
-                text = label
-                if (i > 0) emojiTypeface?.let { typeface = it }
-                gravity = Gravity.CENTER
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
+        val icons = listOf(Icon.RECENT) + groups.map { it.icon }
+        icons.forEachIndexed { i, icon ->
+            tabs.addView(ImageView(context).apply {
+                setImageDrawable(IconDrawable(icon, theme.label))
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                setPadding(0, dp(8f), 0, dp(8f))
                 alpha = if (i == tab) 1f else 0.55f
                 background = if (i == tab) GradientDrawable().apply {
                     setColor(theme.keyFunction); cornerRadius = dp(10f).toFloat()

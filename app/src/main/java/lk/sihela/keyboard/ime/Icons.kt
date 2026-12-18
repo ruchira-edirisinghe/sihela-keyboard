@@ -8,7 +8,9 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 
-enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE, KEYBOARD, CHECK, BOOK, TEXT, GLOBE, SPARKLE, SUMMARY, MIC, SAVE, APPS, UP, EDIT, SHIELD }
+enum class Icon { SHIFT, SHIFT_ON, CAPS_LOCK, BACKSPACE, ENTER, EMOJI, CLIPBOARD, SETTINGS, HIDE, PIN, PIN_ON, TRASH, KEY, CLOSE, SEARCH, SEND, BACK, FORWARD, EXPAND, PALETTE, KEYBOARD, CHECK, BOOK, TEXT, GLOBE, SPARKLE, SUMMARY, MIC, SAVE, APPS, UP, EDIT, SHIELD,
+    // Emoji category tabs, as line art.
+    RECENT, ANIMALS, FOOD, ACTIVITY, TRAVEL, OBJECTS, SYMBOLS, FLAGS }
 
 /** Draws simple line icons on a 24×24 grid, scaled into any rect. No image assets needed. */
 object Icons {
@@ -267,6 +269,112 @@ object Icons {
                 canvas.drawLine(10f, 6f, 10f, 18f, paint)
                 canvas.drawLine(14f, 12f, 20f, 12f, paint)
                 canvas.drawLine(17f, 12f, 17f, 18f, paint)
+            }
+            Icon.RECENT -> {
+                canvas.drawCircle(12f, 12f, 8.5f, paint)
+                path.reset()
+                path.moveTo(12f, 7f); path.lineTo(12f, 12f); path.lineTo(15.5f, 14f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.ANIMALS -> {
+                // A bear's face: round ears, the head, eyes and a snout.
+                canvas.drawCircle(6.3f, 6.8f, 2.6f, paint)
+                canvas.drawCircle(17.7f, 6.8f, 2.6f, paint)
+                canvas.drawCircle(12f, 13f, 7.8f, paint)
+                rect.set(8.8f, 13.2f, 15.2f, 18.6f)
+                canvas.drawOval(rect, paint)
+                paint.style = Paint.Style.FILL
+                canvas.drawCircle(9f, 10.8f, 1.1f, paint)
+                canvas.drawCircle(15f, 10.8f, 1.1f, paint)
+                canvas.drawCircle(12f, 14.9f, 1.1f, paint)
+            }
+            Icon.FOOD -> {
+                // A cup of tea on a saucer, with steam.
+                path.reset()
+                path.moveTo(5f, 10f); path.lineTo(16f, 10f); path.lineTo(16f, 14f)
+                path.cubicTo(16f, 17f, 14f, 19f, 10.5f, 19f)
+                path.cubicTo(7f, 19f, 5f, 17f, 5f, 14f); path.close()
+                canvas.drawPath(path, paint)
+                rect.set(14.5f, 11f, 20f, 15.5f)
+                canvas.drawArc(rect, -80f, 160f, false, paint)
+                canvas.drawLine(3.5f, 21f, 17.5f, 21f, paint)
+                path.reset()
+                path.moveTo(8.5f, 7.5f); path.cubicTo(7.5f, 6.3f, 9.5f, 5f, 8.5f, 3.5f)
+                path.moveTo(12.5f, 7.5f); path.cubicTo(11.5f, 6.3f, 13.5f, 5f, 12.5f, 3.5f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.ACTIVITY -> {
+                // A football: a pentagon in the middle, seams out to the edge.
+                canvas.drawCircle(12f, 12f, 8.5f, paint)
+                path.reset()
+                val px = FloatArray(5); val py = FloatArray(5)
+                for (k in 0 until 5) {
+                    val a = Math.toRadians(-90.0 + 72.0 * k)
+                    px[k] = 12f + 3.4f * Math.cos(a).toFloat(); py[k] = 12f + 3.4f * Math.sin(a).toFloat()
+                    if (k == 0) path.moveTo(px[k], py[k]) else path.lineTo(px[k], py[k])
+                }
+                path.close()
+                paint.style = Paint.Style.FILL_AND_STROKE
+                canvas.drawPath(path, paint)
+                paint.style = Paint.Style.STROKE
+                for (k in 0 until 5) {
+                    val a = Math.toRadians(-90.0 + 72.0 * k)
+                    canvas.drawLine(px[k], py[k], 12f + 8.5f * Math.cos(a).toFloat(), 12f + 8.5f * Math.sin(a).toFloat(), paint)
+                }
+            }
+            Icon.TRAVEL -> {
+                // A car from the side.
+                path.reset()
+                path.moveTo(4.2f, 17.5f); path.lineTo(2.5f, 17.5f); path.lineTo(2.5f, 12.5f); path.lineTo(6f, 11f)
+                path.lineTo(8.2f, 5.5f); path.lineTo(15.8f, 5.5f); path.lineTo(18.3f, 11f); path.lineTo(21.5f, 12.5f)
+                path.lineTo(21.5f, 17.5f); path.lineTo(19.8f, 17.5f)
+                path.moveTo(9.8f, 17.5f); path.lineTo(14.2f, 17.5f)
+                path.moveTo(6f, 11f); path.lineTo(18.3f, 11f)
+                path.moveTo(12f, 5.5f); path.lineTo(12f, 11f)
+                canvas.drawPath(path, paint)
+                canvas.drawCircle(7f, 17.5f, 2.6f, paint)
+                canvas.drawCircle(17f, 17.5f, 2.6f, paint)
+            }
+            Icon.OBJECTS -> {
+                // A light bulb.
+                path.reset()
+                path.moveTo(9.5f, 17f); path.lineTo(9.5f, 15f)
+                path.cubicTo(7.3f, 13.8f, 6f, 11.8f, 6f, 9.5f)
+                path.cubicTo(6f, 6f, 8.7f, 3.5f, 12f, 3.5f)
+                path.cubicTo(15.3f, 3.5f, 18f, 6f, 18f, 9.5f)
+                path.cubicTo(18f, 11.8f, 16.7f, 13.8f, 14.5f, 15f)
+                path.lineTo(14.5f, 17f); path.close()
+                canvas.drawPath(path, paint)
+                canvas.drawLine(10f, 20.5f, 14f, 20.5f, paint)
+                canvas.drawLine(12f, 15f, 12f, 11f, paint)
+            }
+            Icon.SYMBOLS -> {
+                // A heart, and a hash below it: hearts, signs and marks.
+                path.reset()
+                path.moveTo(9f, 11f)
+                path.cubicTo(3.5f, 7.5f, 3.5f, 2.5f, 6.5f, 2.8f)
+                path.cubicTo(7.8f, 2.9f, 8.6f, 3.8f, 9f, 4.8f)
+                path.cubicTo(9.4f, 3.8f, 10.2f, 2.9f, 11.5f, 2.8f)
+                path.cubicTo(14.5f, 2.5f, 14.5f, 7.5f, 9f, 11f)
+                path.close()
+                canvas.drawPath(path, paint)
+                path.reset()
+                path.moveTo(15f, 11.5f); path.lineTo(14f, 21f)
+                path.moveTo(19f, 11.5f); path.lineTo(18f, 21f)
+                path.moveTo(12f, 14.5f); path.lineTo(21f, 14.5f)
+                path.moveTo(11.5f, 18f); path.lineTo(20.5f, 18f)
+                canvas.drawPath(path, paint)
+            }
+            Icon.FLAGS -> {
+                canvas.drawLine(5.5f, 3.5f, 5.5f, 21f, paint)
+                path.reset()
+                path.moveTo(5.5f, 4.5f)
+                path.cubicTo(9f, 2.8f, 11f, 6.5f, 14.5f, 5f)
+                path.cubicTo(16.5f, 4.2f, 17.5f, 4.2f, 19f, 4.5f)
+                path.lineTo(19f, 13f)
+                path.cubicTo(17.5f, 12.7f, 16.5f, 12.7f, 14.5f, 13.5f)
+                path.cubicTo(11f, 15f, 9f, 11.3f, 5.5f, 13f)
+                canvas.drawPath(path, paint)
             }
             Icon.SEND -> {
                 path.reset()
