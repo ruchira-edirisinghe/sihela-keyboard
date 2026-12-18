@@ -12,6 +12,13 @@ object WhatsNew {
 
     val ALL: List<Notes> = listOf(
         Notes(
+            "1.7.1",
+            listOf(
+                "Fixed: the keys could stay shifted to one side and faded when the keyboard opened.",
+                "Settings screens and tabs change with a cleaner fade-and-slide, and never overlap mid-way.",
+            ),
+        ),
+        Notes(
             "1.7.0",
             listOf(
                 "Search settings: the search bar at the bottom of Home finds any setting and opens it, lit up.",
