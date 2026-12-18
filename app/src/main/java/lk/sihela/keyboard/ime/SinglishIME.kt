@@ -1047,7 +1047,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var wijesekaraPref = false
     private val wijesekara: Boolean get() = sinhala && wijesekaraPref
 
-    private fun setLayout(kind: LayoutKind) {
+    /** [slide]: the user turned the page (a key), so the new keys slide in; never on a reset. */
+    private fun setLayout(kind: LayoutKind, slide: Boolean = false) {
         // Rebuilding the same layout would cancel a key the finger is still holding.
         if (kind == layoutKind && layoutNumberRow != null &&
             (kind != LayoutKind.ALPHA || (layoutNumberRow == prefs.numberRow && layoutWijesekara == wijesekara))
@@ -1059,6 +1060,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         layoutWijesekara = wijesekara
         // Into the symbols and on through their pages: from the right; back to the letters: from the left.
         val direction = when {
+            !slide -> 0
             kind == LayoutKind.ALPHA && layoutKind.isSymbols -> -1
             kind.isSymbols && (layoutKind == LayoutKind.ALPHA || layoutKind.isSymbols) -> 1
             else -> 0
@@ -1117,11 +1119,11 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             Code.DELETE -> onDelete()
             Code.ENTER -> onEnter()
             Code.SPACE -> { onSpace(); backToLetters() }
-            Code.SYMBOLS -> { commitBuffer(); setLayout(LayoutKind.SYMBOLS); updateLanguageLabels() }
-            Code.SYMBOLS2 -> { setLayout(LayoutKind.SYMBOLS2); updateLanguageLabels() }
-            Code.SYMBOLS3 -> { setLayout(LayoutKind.SYMBOLS3); updateLanguageLabels() }
+            Code.SYMBOLS -> { commitBuffer(); setLayout(LayoutKind.SYMBOLS, slide = true); updateLanguageLabels() }
+            Code.SYMBOLS2 -> { setLayout(LayoutKind.SYMBOLS2, slide = true); updateLanguageLabels() }
+            Code.SYMBOLS3 -> { setLayout(LayoutKind.SYMBOLS3, slide = true); updateLanguageLabels() }
             Code.ALPHA -> {
-                setLayout(LayoutKind.ALPHA)
+                setLayout(LayoutKind.ALPHA, slide = true)
                 updateLanguageLabels()
                 updateAutoShift()
             }
@@ -1447,7 +1449,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
      */
     private fun backToLetters() {
         if (!layoutKind.isSymbols) return
-        setLayout(LayoutKind.ALPHA)
+        setLayout(LayoutKind.ALPHA, slide = true)
         updateLanguageLabels()
         updateAutoShift()
     }

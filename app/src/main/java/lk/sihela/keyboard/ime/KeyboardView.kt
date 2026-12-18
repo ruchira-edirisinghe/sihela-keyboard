@@ -59,8 +59,8 @@ class KeyboardView(context: Context) : View(context) {
     var layout: KeyboardLayout = Layouts.alpha(false)
         set(v) {
             // Letters <-> symbols <-> numbers: the new labels fade in instead of snapping.
-            if (field.kind != v.kind && isShown) layoutAt = now()
-            swapDir = if (field.kind != v.kind) nextSwapDir else 0
+            if (field.kind != v.kind && isShown) { layoutAt = now(); settleLater(SWAP_MS.toLong()) }
+            swapDir = if (field.kind != v.kind && isShown) nextSwapDir else 0
             nextSwapDir = 0
             field = v; cancelAll(); computeRects(); invalidate()
         }
@@ -84,6 +84,18 @@ class KeyboardView(context: Context) : View(context) {
         revealAt = now()
         layoutAt = revealAt
         invalidate()
+        settleLater((REVEAL_MS + REVEAL_STAGGER_MS).toLong())
+    }
+
+    private val settle = Runnable { swapDir = 0; revealAt = 0L; layoutAt = 0L; invalidate() }
+
+    /**
+     * After [ms], draw the keys at rest. Frames can be skipped while the keyboard's window is
+     * hidden or still sliding in; without this a key could stay half-way through its motion.
+     */
+    private fun settleLater(ms: Long) {
+        removeCallbacks(settle)
+        postDelayed(settle, ms + 60)
     }
     var shift: ShiftState = ShiftState.OFF
         set(v) { if (field != v) { field = v; invalidate() } }
