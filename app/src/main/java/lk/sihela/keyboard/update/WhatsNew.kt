@@ -12,6 +12,17 @@ object WhatsNew {
 
     val ALL: List<Notes> = listOf(
         Notes(
+            "1.7.0",
+            listOf(
+                "Search settings: the search bar at the bottom of Home finds any setting and opens it, lit up.",
+                "Typing and Themes and keys are split into tabs, so you scroll much less. Every screen has a slimmer top.",
+                "My words is your learned-word library: every word, search (Sinhala words in Singlish too), sort, edit and delete.",
+                "Three symbol pages, laid out like Samsung's keyboard; the 1/3 key turns the page.",
+                "The emoji tabs are line drawings, as in WhatsApp.",
+                "Smoother motion: the keys rise into place as the keyboard opens and slide in on the symbol pages.",
+            ),
+        ),
+        Notes(
             "1.6.4",
             listOf(
                 "Backspace into a word and keep typing: the keyboard carries on with that word, with its suggestions (in Singlish too).",
