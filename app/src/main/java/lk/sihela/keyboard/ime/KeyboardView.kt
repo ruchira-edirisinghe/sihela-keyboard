@@ -186,8 +186,9 @@ class KeyboardView(context: Context) : View(context) {
         Code.DELETE -> "Delete"
         Code.ENTER -> enterLabel ?: when (enterIcon) { Icon.SEARCH -> "Search"; Icon.SEND -> "Send"; else -> "Enter" }
         Code.SPACE -> "Space"
-        Code.SYMBOLS -> "Symbols"
-        Code.SYMBOLS2 -> "More symbols"
+        Code.SYMBOLS -> if (layout.kind == LayoutKind.ALPHA) "Symbols" else "Symbols, page 3 of 3"
+        Code.SYMBOLS2 -> "Symbols, page 1 of 3"
+        Code.SYMBOLS3 -> "Symbols, page 2 of 3"
         Code.ALPHA -> "Letters"
         Code.LANG -> "Switch language"
         Code.EMOJI -> "Emoji"
@@ -373,7 +374,7 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private fun splitNow() = style.split && style.oneHanded == 0 &&
-        (layout.kind == LayoutKind.ALPHA || layout.kind == LayoutKind.SYMBOLS || layout.kind == LayoutKind.SYMBOLS2)
+        (layout.kind == LayoutKind.ALPHA || layout.kind.isSymbols)
 
     /**
      * Where [row] splits: the index of the first key on the right half, or a wide key (the
@@ -630,7 +631,7 @@ class KeyboardView(context: Context) : View(context) {
             }
             Code.SPACE -> drawLabel(canvas, if (layout.kind == LayoutKind.PHONE) "␣" else spaceLabel, b.face, sp(13f) * style.labelScale, withAlpha(theme.labelHint, labelFade))
             Code.LANG -> drawLabel(canvas, langLabel, b.face, sp(if (langLabel.length > 2) 15f else 16f) * style.labelScale, fg, bold = true)
-            Code.SYMBOLS, Code.ALPHA, Code.SYMBOLS2 ->
+            Code.SYMBOLS, Code.ALPHA, Code.SYMBOLS2, Code.SYMBOLS3 ->
                 drawLabel(canvas, key.label, b.face, fitSize(key.label, sp(15f) * style.labelScale, b.face.width() - dp(8f), true), fg, bold = true)
             else -> {
                 val isLetter = key.code in 'a'.code..'z'.code

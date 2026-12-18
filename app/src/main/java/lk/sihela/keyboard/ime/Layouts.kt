@@ -7,7 +7,8 @@ object Code {
     const val ENTER = -3
     const val SYMBOLS = -4     // ?123
     const val ALPHA = -5       // ABC
-    const val SYMBOLS2 = -6    // =\<
+    const val SYMBOLS2 = -6    // symbols page 2
+    const val SYMBOLS3 = -9    // symbols page 3
     const val LANG = -7        // සිං / EN
     const val EMOJI = -8
     const val SPACER = -100    // invisible gap
@@ -36,7 +37,12 @@ class Key(
 /** [height] is relative to a normal row; the number row above the letters is a little shorter. */
 class Row(val keys: List<Key>, val height: Float = 1f)
 
-enum class LayoutKind { ALPHA, SYMBOLS, SYMBOLS2, NUMBER, PHONE, DATETIME }
+enum class LayoutKind {
+    ALPHA, SYMBOLS, SYMBOLS2, SYMBOLS3, NUMBER, PHONE, DATETIME;
+
+    /** One of the three numbers-and-symbols pages (?123). */
+    val isSymbols: Boolean get() = this == SYMBOLS || this == SYMBOLS2 || this == SYMBOLS3
+}
 
 class KeyboardLayout(val kind: LayoutKind, val rows: List<Row>) {
     val units: Float = rows.maxOf { r -> r.keys.sumOf { it.width.toDouble() }.toFloat() }
@@ -124,27 +130,45 @@ object Layouts {
         return KeyboardLayout(LayoutKind.ALPHA, rows)
     }
 
-    fun symbols(): KeyboardLayout = KeyboardLayout(
-        LayoutKind.SYMBOLS,
-        listOf(
-            Row(chars("1234567890")),
-            Row(chars("@#\$_&-+()/")),
-            Row(listOf(Key(Code.SYMBOLS2, "=\\<", 1.5f)) + chars("*\"':;!?") + Key(Code.DELETE, width = 1.5f)),
-            bottomRow(Code.ALPHA, "ABC"),
+    /**
+     * The numbers-and-symbols pages, laid out like Samsung's keyboard: the digits on top, three
+     * rows of symbols, and a page key (1/3, 2/3, 3/3) that turns to the next page.
+     */
+    private fun symbolPage(kind: LayoutKind, row1: List<Key>, row2: List<Key>, pageKey: Key, row3: List<Key>) =
+        KeyboardLayout(
+            kind,
+            listOf(
+                Row(chars(topRowDigits), height = NUMBER_ROW_HEIGHT),
+                Row(row1),
+                Row(row2),
+                Row(listOf(pageKey) + row3 + Key(Code.DELETE, width = 1.5f)),
+                bottomRow(Code.ALPHA, "ABC"),
+            )
         )
+
+    fun symbols(): KeyboardLayout = symbolPage(
+        LayoutKind.SYMBOLS,
+        chars("+×÷=/_<>[]"),
+        chars("!@#£%^&*()"),
+        Key(Code.SYMBOLS2, "1/3", 1.5f),
+        chars("-'\":;,?"),
     )
 
-    fun symbols2(): KeyboardLayout = KeyboardLayout(
+    fun symbols2(): KeyboardLayout = symbolPage(
         LayoutKind.SYMBOLS2,
-        listOf(
-            Row(chars("~`|•√π÷×¶∆")),
-            Row(chars("£€¥₹^°={}\\")),
-            Row(
-                listOf(Key(Code.SYMBOLS, "?123", 1.5f)) + chars("%©®™[]") +
-                    Key('ර'.code, "රු.", text = "රු.") + Key(Code.DELETE, width = 1.5f)
-            ),
-            bottomRow(Code.ALPHA, "ABC"),
-        )
+        chars("`~\\|{}€\$¥₩"),
+        chars("°•○●□■♤♡◇♧"),
+        Key(Code.SYMBOLS3, "2/3", 1.5f),
+        chars("☆▪¤《》¡¿"),
+    )
+
+    /** The rest: the rupee, maths, marks and arrows. */
+    fun symbols3(): KeyboardLayout = symbolPage(
+        LayoutKind.SYMBOLS3,
+        chars("√π∆∞±≠≈≤≥‰"),
+        listOf(Key('ර'.code, "රු.", text = "රු.")) + chars("₹¢©®™§¶µ…"),
+        Key(Code.SYMBOLS, "3/3", 1.5f),
+        chars("←→↑↓“”✓"),
     )
 
     fun number(): KeyboardLayout = KeyboardLayout(

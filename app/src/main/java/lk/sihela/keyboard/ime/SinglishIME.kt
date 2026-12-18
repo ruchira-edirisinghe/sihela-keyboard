@@ -823,7 +823,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private fun emojiSearchKey(key: Key): Boolean {
         val q = emojiQuery ?: return false
         when (key.code) {
-            Code.SHIFT, Code.LANG, Code.SYMBOLS, Code.SYMBOLS2, Code.ALPHA -> return false
+            Code.SHIFT, Code.LANG, Code.SYMBOLS, Code.SYMBOLS2, Code.SYMBOLS3, Code.ALPHA -> return false
             Code.EMOJI -> { endEmojiSearch(backToPanel = true); return true }
             Code.DELETE -> if (q.isEmpty()) { endEmojiSearch(backToPanel = true); return true } else q.setLength(q.length - 1)
             Code.ENTER -> {
@@ -1052,6 +1052,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             LayoutKind.ALPHA -> if (wijesekara) Layouts.wijesekara(prefs.numberRow) else Layouts.alpha(prefs.numberRow)
             LayoutKind.SYMBOLS -> Layouts.symbols()
             LayoutKind.SYMBOLS2 -> Layouts.symbols2()
+            LayoutKind.SYMBOLS3 -> Layouts.symbols3()
             LayoutKind.NUMBER -> Layouts.number()
             LayoutKind.PHONE -> Layouts.phone()
             LayoutKind.DATETIME -> Layouts.datetime()
@@ -1102,6 +1103,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
             Code.SPACE -> { onSpace(); backToLetters() }
             Code.SYMBOLS -> { commitBuffer(); setLayout(LayoutKind.SYMBOLS); updateLanguageLabels() }
             Code.SYMBOLS2 -> { setLayout(LayoutKind.SYMBOLS2); updateLanguageLabels() }
+            Code.SYMBOLS3 -> { setLayout(LayoutKind.SYMBOLS3); updateLanguageLabels() }
             Code.ALPHA -> {
                 setLayout(LayoutKind.ALPHA)
                 updateLanguageLabels()
@@ -1428,7 +1430,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
      * their own pad.
      */
     private fun backToLetters() {
-        if (layoutKind != LayoutKind.SYMBOLS && layoutKind != LayoutKind.SYMBOLS2) return
+        if (!layoutKind.isSymbols) return
         setLayout(LayoutKind.ALPHA)
         updateLanguageLabels()
         updateAutoShift()
@@ -1458,7 +1460,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         commitBuffer()
         sinhala = !sinhala
         if (prefs.perAppLanguage && currentPackage.isNotEmpty()) prefs.setAppLanguage(currentPackage, sinhala)
-        if (layoutKind == LayoutKind.SYMBOLS || layoutKind == LayoutKind.SYMBOLS2 || layoutKind == LayoutKind.ALPHA) setLayout(LayoutKind.ALPHA)
+        if (layoutKind.isSymbols || layoutKind == LayoutKind.ALPHA) setLayout(LayoutKind.ALPHA)
         shift = ShiftState.OFF
         autoShifted = false
         keyboard.shift = shift

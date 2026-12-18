@@ -87,6 +87,12 @@ class KeyboardRenderTest {
         shot("07-rose-symbols", KeyboardStyle(KeyboardTheme.ROSE)) { h, _, kv ->
             h.setTools(tools); kv.layout = Layouts.symbols()
         }
+        shot("07b-midnight-symbols-2", KeyboardStyle(KeyboardTheme.MIDNIGHT)) { h, _, kv ->
+            h.setTools(tools); kv.layout = Layouts.symbols2()
+        }
+        shot("07c-midnight-symbols-3", KeyboardStyle(KeyboardTheme.MIDNIGHT)) { h, _, kv ->
+            h.setTools(tools); kv.layout = Layouts.symbols3()
+        }
         shot("08-amoled-number", KeyboardStyle(KeyboardTheme.AMOLED)) { h, _, kv ->
             h.setTools(tools); h.setLeading(listOf(otpChip)); kv.layout = Layouts.number(); kv.enterLabel = "Done"
         }
