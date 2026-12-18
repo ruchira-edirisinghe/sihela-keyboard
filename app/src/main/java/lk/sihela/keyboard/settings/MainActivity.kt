@@ -8,12 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +22,8 @@ import lk.sihela.keyboard.Prefs
 import lk.sihela.keyboard.update.Updater
 import lk.sihela.keyboard.settings.ui.GlowBackground
 import lk.sihela.keyboard.settings.ui.LocalSettingFocus
+import lk.sihela.keyboard.settings.ui.sharedAxisX
+import androidx.compose.ui.unit.dp
 import lk.sihela.keyboard.settings.ui.SihelaTheme
 
 /** Screens of the settings app. */
@@ -143,17 +139,10 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
     val back: () -> Unit = { focus = null; forward = false; stack = stack.dropLast(1).ifEmpty { stackFor(null) } }
     BackHandler(enabled = stack.size > 1) { back() }
 
+    val shift = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.roundToPx() }
     AnimatedContent(
         targetState = screen,
-        transitionSpec = {
-            // Material's emphasised curve: a quick start and a long, soft landing.
-            val ease = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
-            val dir = if (forward) 1 else -1
-            (slideInHorizontally(tween(380, easing = ease)) { it / 4 * dir } +
-                fadeIn(tween(240, delayMillis = 40)) +
-                androidx.compose.animation.scaleIn(tween(380, easing = ease), initialScale = 0.97f)) togetherWith
-                (slideOutHorizontally(tween(380, easing = ease)) { -it / 10 * dir } + fadeOut(tween(150)))
-        },
+        transitionSpec = { sharedAxisX(forward, shift) },
         label = "screen",
     ) { s ->
         CompositionLocalProvider(LocalSettingFocus provides focus?.takeIf { it.first == s }?.second) {

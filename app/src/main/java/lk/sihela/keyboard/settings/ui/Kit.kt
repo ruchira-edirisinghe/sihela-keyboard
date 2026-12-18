@@ -547,18 +547,35 @@ fun SettingsTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     }
 }
 
-/** The page for [selected], sliding in from the side of the tab that was tapped. */
+/**
+ * Material's "shared axis" motion along X: the old page fades out quickly as it shifts a little
+ * the other way, then the new one fades in as it slides into place. The two never overlap, so
+ * glass cards don't show through each other mid-way. [forward]: the new page comes from the right.
+ */
+fun sharedAxisX(forward: Boolean, shiftPx: Int): androidx.compose.animation.ContentTransform {
+    val dir = if (forward) 1 else -1
+    val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(
+        300, easing = androidx.compose.animation.core.FastOutSlowInEasing,
+    )
+    val enter = androidx.compose.animation.slideInHorizontally(slide) { shiftPx * dir } +
+        androidx.compose.animation.fadeIn(
+            androidx.compose.animation.core.tween(210, delayMillis = 90, easing = androidx.compose.animation.core.LinearOutSlowInEasing),
+        )
+    val exit = androidx.compose.animation.slideOutHorizontally(slide) { -shiftPx * dir } +
+        androidx.compose.animation.fadeOut(
+            androidx.compose.animation.core.tween(90, easing = androidx.compose.animation.core.FastOutLinearInEasing),
+        )
+    return enter togetherWith exit
+}
+
+/** The page for [selected], with the shared-axis motion toward the tab that was tapped. */
 @Composable
 fun TabPages(selected: Int, content: @Composable ColumnScope.(Int) -> Unit) {
+    val shift = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.roundToPx() }
     androidx.compose.animation.AnimatedContent(
         targetState = selected,
         transitionSpec = {
-            val ease = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
-            val dir = if (targetState > initialState) 1 else -1
-            (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(320, easing = ease)) { it / 6 * dir } +
-                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 30))) togetherWith
-                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) using
-                androidx.compose.animation.SizeTransform(clip = false)
+            sharedAxisX(targetState > initialState, shift) using androidx.compose.animation.SizeTransform(clip = false)
         },
         label = "tab",
     ) { page ->
