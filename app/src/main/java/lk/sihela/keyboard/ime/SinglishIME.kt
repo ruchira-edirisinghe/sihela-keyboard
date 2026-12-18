@@ -67,6 +67,11 @@ import java.util.concurrent.Executors
 class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
     companion object {
+        /**
+         * In a field's privateImeOptions: start in English there (the language switch still
+         * works), and don't remember a switch made there for the app. Sihela's settings search uses it.
+         */
+        const val START_IN_ENGLISH = "lk.sihela.keyboard.startInEnglish"
         private const val PASTE_CHIP_MS = 60_000L
         /** How long the writing tools' screen may take to open before we say it didn't. */
         private const val RELAY_START_MS = 4_000L
@@ -168,6 +173,8 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
     private var englishSuggestions = true
     /** Passwords, email, web addresses and numbers: English only, the switch is dimmed. */
     private var englishOnly = false
+    /** The field asked to start in English ([START_IN_ENGLISH]). */
+    private var startEnglish = false
     private var currentPackage = ""
     /**
      * The phone is locked (the keyboard is typing a PIN or password on the lock screen). Nothing
@@ -683,13 +690,14 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
 
         fieldIsNumeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME
         englishOnly = password || emailOrUrl || fieldIsNumeric
+        startEnglish = info.privateImeOptions?.split(',')?.any { it.trim() == START_IN_ENGLISH } == true
         if (password && openPanel != null && (openPanel === aiPanel || openPanel === voicePanel || openPanel === convertPanel)) showKeys()
         header.setTools(toolbarTools())
         header.setLanguageEnabled(!englishOnly)
         emojiPanel?.incognito = incognito
         sinhala = when {
             keepWord -> sinhala
-            password || emailOrUrl || fieldIsNumeric -> false
+            password || emailOrUrl || fieldIsNumeric || startEnglish -> false
             prefs.perAppLanguage -> prefs.appLanguage(currentPackage) ?: prefs.sinhalaByDefault
             else -> prefs.sinhalaByDefault
         }
@@ -1467,7 +1475,7 @@ class SinglishIME : InputMethodService(), KeyboardView.Listener {
         if (englishOnly) return
         commitBuffer()
         sinhala = !sinhala
-        if (prefs.perAppLanguage && currentPackage.isNotEmpty()) prefs.setAppLanguage(currentPackage, sinhala)
+        if (prefs.perAppLanguage && currentPackage.isNotEmpty() && !startEnglish) prefs.setAppLanguage(currentPackage, sinhala)
         if (layoutKind.isSymbols || layoutKind == LayoutKind.ALPHA) setLayout(LayoutKind.ALPHA)
         shift = ShiftState.OFF
         autoShifted = false

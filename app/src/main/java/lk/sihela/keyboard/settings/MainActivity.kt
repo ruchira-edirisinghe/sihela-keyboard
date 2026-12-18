@@ -15,6 +15,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import lk.sihela.keyboard.Prefs
 import lk.sihela.keyboard.update.Updater
 import lk.sihela.keyboard.settings.ui.GlowBackground
+import lk.sihela.keyboard.settings.ui.LocalSettingFocus
 import lk.sihela.keyboard.settings.ui.SihelaTheme
 
 /** Screens of the settings app. */
@@ -128,8 +130,17 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
             stack = stackFor(requested.first)
         }
     }
-    val open: (String) -> Unit = { forward = true; stack = stack + it }
-    val back: () -> Unit = { forward = false; stack = stack.dropLast(1).ifEmpty { stackFor(null) } }
+    // The settings search on Home: what was typed (kept when you come back) and the setting a
+    // result points at, as (screen, row title).
+    var query by rememberSaveable { mutableStateOf("") }
+    var focus by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val open: (String) -> Unit = { focus = null; forward = true; stack = stack + it }
+    val openSetting: (String, String?) -> Unit = { s, anchor ->
+        focus = anchor?.let { s to it }
+        forward = true
+        stack = stack + s
+    }
+    val back: () -> Unit = { focus = null; forward = false; stack = stack.dropLast(1).ifEmpty { stackFor(null) } }
     BackHandler(enabled = stack.size > 1) { back() }
 
     AnimatedContent(
@@ -145,6 +156,7 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
         },
         label = "screen",
     ) { s ->
+        CompositionLocalProvider(LocalSettingFocus provides focus?.takeIf { it.first == s }?.second) {
         when (s) {
             Screens.ONBOARDING -> Onboarding {
                 prefs.onboardingDone = true
@@ -167,7 +179,8 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
             Screens.GUIDE -> GuideScreen(back)
             Screens.HELP -> HelpScreen(back, open)
             Screens.UPDATES -> UpdatesScreen(prefs, tick, back)
-            else -> HomeScreen(prefs, tick, open)
+            else -> HomeScreen(prefs, tick, open, openSetting, query) { query = it }
+        }
         }
     }
 }
