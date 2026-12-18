@@ -1,7 +1,19 @@
 package lk.sihela.keyboard.settings
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,8 +46,10 @@ import lk.sihela.keyboard.settings.ui.Glass
 import lk.sihela.keyboard.settings.ui.GlassField
 import lk.sihela.keyboard.settings.ui.LineIcon
 import lk.sihela.keyboard.settings.ui.LocalSihela
-import lk.sihela.keyboard.settings.ui.PillButton
-import lk.sihela.keyboard.settings.ui.ScreenFrame
+import lk.sihela.keyboard.settings.ui.Rule
+import lk.sihela.keyboard.settings.ui.ScreenBar
+import lk.sihela.keyboard.settings.ui.SmallPill
+import lk.sihela.keyboard.settings.ui.fadingEdges
 import lk.sihela.keyboard.settings.ui.Segmented
 import lk.sihela.keyboard.settings.ui.Soft
 import lk.sihela.keyboard.settings.ui.TextInputDialog
@@ -49,6 +63,7 @@ fun MyWordsScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     var sinhala by remember { mutableStateOf(true) }
     var query by remember { mutableStateOf("") }
+    var byCount by remember { mutableStateOf(true) }
     // Bumped after every change so the list is read again.
     var version by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<String?>(null) }
@@ -66,11 +81,17 @@ fun MyWordsScreen(onBack: () -> Unit) {
     }
     fun key(w: String) = if (sinhala) w.trim() else w.trim().lowercase()
 
-    val list = remember(sinhala, query, version) {
+    val all = remember(sinhala, version) { words.savedWords() }
+    val list = remember(all, query, byCount) {
         val q = query.trim().lowercase()
-        words.savedWords().entries
-            .filter { q.isEmpty() || it.key.lowercase().contains(q) }
-            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+        // Sinhala words can be searched in Singlish too: kohoma finds කොහොමද.
+        val qSinhala = if (sinhala && q.isNotEmpty() && q.all { it.code < 128 }) lk.sihela.keyboard.translit.Singlish.toSinhala(q) else null
+        all.entries
+            .filter { e -> q.isEmpty() || e.key.lowercase().contains(q) || (qSinhala != null && e.key.contains(qSinhala)) }
+            .sortedWith(
+                if (byCount) compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }
+                else compareBy { it.key.lowercase() }
+            )
     }
 
     editing?.let { old ->
@@ -115,27 +136,57 @@ fun MyWordsScreen(onBack: () -> Unit) {
         )
     }
 
-    ScreenFrame(
-        "My ", "words",
-        subtitle = "Words you have typed at least twice. A word typed once isn't saved, so a slip doesn't come back as a suggestion.",
-        onBack = onBack,
-    ) {
-        Segmented(listOf(true to "සිංහල", false to "English"), sinhala) { sinhala = it; query = "" }
-        GlassField(query, { query = it }, "Search")
-        PillButton("Add a word", Modifier.fillMaxWidth()) { adding = true }
-        Glass(Modifier.fillMaxWidth(), padding = 10.dp) {
-            if (list.isEmpty()) {
+    val c = LocalSihela.current
+    val listState = rememberLazyListState()
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        ScreenBar("My ", "words", onBack = onBack)
+        // Language, search and sorting stay put; only the words scroll.
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Segmented(listOf(true to "සිංහල", false to "English"), sinhala) { sinhala = it; query = "" }
+            GlassField(query, { query = it }, if (sinhala) "Search, in Sinhala or Singlish" else "Search")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallPill("Most used", filled = byCount) { byCount = true }
+                SmallPill("A–Z", filled = !byCount) { byCount = false }
+                Spacer(Modifier.weight(1f))
+                SmallPill("+ Add", filled = true) { adding = true }
+            }
+        }
+        LazyColumn(
+            Modifier.fillMaxSize().fadingEdges(listState),
+            state = listState,
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
+        ) {
+            item {
                 Soft(
-                    if (query.isNotBlank()) "No saved word has “${query.trim()}” in it."
-                    else "No saved words yet. Type a word twice and it shows here.",
-                    Modifier.padding(10.dp),
+                    (if (query.isBlank()) "${all.size} saved " + (if (all.size == 1) "word" else "words")
+                    else "${list.size} of ${all.size}") +
+                        ". A word is saved once you have typed it twice, so a slip doesn't come back as a suggestion.",
+                    Modifier.padding(start = 4.dp, bottom = 10.dp), size = 13,
                 )
             }
-            // Long lists: the first 300 most used, search finds the rest.
-            list.take(300).forEach { (w, n) ->
-                WordRow(w, n, onEdit = { editing = w }, onDelete = { deleting = w })
+            if (list.isEmpty()) {
+                item {
+                    Glass(Modifier.fillMaxWidth(), padding = 16.dp) {
+                        Soft(
+                            if (query.isNotBlank()) "No saved word has “${query.trim()}” in it."
+                            else "No saved words yet. Type a word twice and it shows here.",
+                        )
+                    }
+                }
             }
-            if (list.size > 300) Soft("…and ${list.size - 300} more. Search to find them.", Modifier.padding(10.dp), size = 13)
+            itemsIndexed(list, key = { _, e -> e.key }) { i, (w, n) ->
+                val r = 22.dp
+                val shape = when {
+                    list.size == 1 -> RoundedCornerShape(r)
+                    i == 0 -> RoundedCornerShape(topStart = r, topEnd = r)
+                    i == list.lastIndex -> RoundedCornerShape(bottomStart = r, bottomEnd = r)
+                    else -> RectangleShape
+                }
+                Column(Modifier.fillMaxWidth().clip(shape).background(c.glass).padding(horizontal = 10.dp)) {
+                    if (i > 0) Rule()
+                    WordRow(w, n, onEdit = { editing = w }, onDelete = { deleting = w })
+                }
+            }
         }
     }
 }
@@ -144,7 +195,7 @@ fun MyWordsScreen(onBack: () -> Unit) {
 private fun WordRow(word: String, count: Int, onEdit: () -> Unit, onDelete: () -> Unit) {
     val c = LocalSihela.current
     Row(
-        Modifier.fillMaxWidth().padding(start = 8.dp, top = 2.dp, bottom = 2.dp),
+        Modifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
