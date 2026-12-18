@@ -155,7 +155,7 @@ private fun App(tick: Int, requested: Pair<String, Long>?) {
             Screens.SETUP -> SetupScreen(prefs, tick, back)
             Screens.CUSTOMIZE -> CustomizeScreen(prefs, back)
             Screens.OTP -> OtpScreen(prefs, tick, back)
-            Screens.TYPING -> TypingScreen(prefs, back)
+            Screens.TYPING -> TypingScreen(prefs, back, open)
             Screens.CLIPBOARD -> ClipboardScreen(prefs, back)
             Screens.WRITING -> WritingToolsScreen(prefs, back)
             Screens.BACKUP -> BackupScreen(back)

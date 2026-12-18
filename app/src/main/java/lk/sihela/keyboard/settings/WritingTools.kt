@@ -42,6 +42,7 @@ import lk.sihela.keyboard.ai.Gemini
 import lk.sihela.keyboard.ai.GeminiKey
 import lk.sihela.keyboard.ai.MlKitWritingEngine
 import lk.sihela.keyboard.ime.Icon
+import lk.sihela.keyboard.settings.ui.FoldCard
 import lk.sihela.keyboard.settings.ui.Glass
 import lk.sihela.keyboard.settings.ui.LineIcon
 import lk.sihela.keyboard.settings.ui.LocalSihela
@@ -228,8 +229,7 @@ fun WritingToolsScreen(prefs: Prefs, onBack: () -> Unit, preview: AiAvailability
             )
         }
 
-        SectionLabel("What they do")
-        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+        FoldCard("What they do", "Rewrite, Proofread and Summarise, and how much text each takes") {
             Item("Rewrite", "Every tone at once: rephrased, friendly, professional, shorter, longer and with emoji. Pick the one you want.")
             Item("Proofread", "Fixes spelling and grammar.")
             Item("Summarise", "Turns a long text into its key points.")
@@ -242,8 +242,7 @@ fun WritingToolsScreen(prefs: Prefs, onBack: () -> Unit, preview: AiAvailability
             )
         }
 
-        SectionLabel("Privacy")
-        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+        FoldCard("Privacy", "What stays on this phone, and what goes to Google online") {
             Soft(
                 "On this phone: your text is processed by Google's Gemini Nano through Android's AICore and isn't sent " +
                     "anywhere. While the tools are on, Google's ML Kit sends basic diagnostics (phone model, app version, " +

@@ -22,6 +22,7 @@ import lk.sihela.keyboard.settings.ui.Rule
 import lk.sihela.keyboard.settings.ui.ScreenFrame
 import lk.sihela.keyboard.settings.ui.SectionLabel
 import lk.sihela.keyboard.settings.ui.Segmented
+import lk.sihela.keyboard.settings.ui.shrunk
 import lk.sihela.keyboard.settings.ui.Soft
 import lk.sihela.keyboard.settings.ui.ToggleRow
 
@@ -60,7 +61,7 @@ fun TopBarScreen(prefs: Prefs, onBack: () -> Unit) {
         subtitle = "Choose the buttons above the keys. Fewer buttons leave more room for suggestions.",
         onBack = onBack,
         sticky = {
-            KeyboardPreview(style, prefs.heightScale.coerceAtMost(0.8f), showOtp = false, showHints = prefs.showHints, tools = previewTools)
+            KeyboardPreview(style, prefs.heightScale, Modifier.shrunk(0.78f), showOtp = false, showHints = prefs.showHints, tools = previewTools)
         },
     ) {
         SectionLabel("Buttons")

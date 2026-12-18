@@ -1,6 +1,23 @@
 package lk.sihela.keyboard.settings.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -191,9 +208,37 @@ fun Soft(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAli
     Text(text, modifier = modifier, color = LocalSihela.current.textSoft, fontSize = size.sp, lineHeight = (size * 1.4).sp, textAlign = align)
 }
 
+/**
+ * The setting a search result points at, on the screen that is open: the row with this title
+ * scrolls into view and glows for a moment. Null when the screen was opened any other way.
+ */
+val LocalSettingFocus = compositionLocalOf<String?> { null }
+
+/** For a row titled [name]: brings it into view and lights it up if search opened it. */
+@Composable
+fun searchHighlight(name: String): Modifier {
+    if (!name.equals(LocalSettingFocus.current, ignoreCase = true)) return Modifier
+    val requester = remember { BringIntoViewRequester() }
+    val glow = remember { Animatable(0f) }
+    val color = LocalSihela.current.cta
+    LaunchedEffect(Unit) {
+        // After the screen has slid in and laid out.
+        kotlinx.coroutines.delay(350)
+        requester.bringIntoView()
+        glow.animateTo(1f, tween(250))
+        kotlinx.coroutines.delay(1200)
+        glow.animateTo(0f, tween(900))
+    }
+    return Modifier.bringIntoViewRequester(requester).drawBehind {
+        if (glow.value > 0f) {
+            drawRoundRect(color.copy(alpha = 0.2f * glow.value), cornerRadius = CornerRadius(14.dp.toPx()))
+        }
+    }
+}
+
 @Composable
 fun Title(text: String, modifier: Modifier = Modifier, size: Int = 17) {
-    Text(text, modifier = modifier, color = LocalSihela.current.text, fontSize = size.sp, fontWeight = FontWeight.SemiBold)
+    Text(text, modifier = modifier.then(searchHighlight(text)), color = LocalSihela.current.text, fontSize = size.sp, fontWeight = FontWeight.SemiBold)
 }
 
 /** The black (or, at night, white) pill button. */
@@ -285,7 +330,8 @@ fun IconBadge(icon: Icon, size: Dp = 42.dp) {
 fun NavRow(icon: Icon, title: String, subtitle: String, trailing: String? = null, onClick: () -> Unit) {
     val c = LocalSihela.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
+        Modifier.fillMaxWidth().then(searchHighlight(title)).clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick)
+            .padding(vertical = 10.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBadge(icon)
@@ -307,7 +353,7 @@ fun ToggleRow(title: String, subtitle: String? = null, initial: Boolean, onChang
     var checked by remember { mutableStateOf(initial) }
     val c = LocalSihela.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().then(searchHighlight(title)).clip(RoundedCornerShape(14.dp))
             .toggleable(value = checked, role = Role.Switch) { checked = it; onChange(it) }
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -340,7 +386,7 @@ fun SliderRow(
     onDone: (Float) -> Unit,
 ) {
     val c = LocalSihela.current
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Column(Modifier.fillMaxWidth().then(searchHighlight(title)).padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = c.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Text(label(value), color = c.textSoft, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -399,7 +445,7 @@ fun SectionLabel(text: String) {
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.2.sp,
-        modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp),
+        modifier = Modifier.then(searchHighlight(text)).padding(start = 6.dp, top = 8.dp, bottom = 2.dp),
     )
 }
 
@@ -436,25 +482,183 @@ fun ScreenFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
-            RoundButton(Icon.BACK, "Back", onBack)
-            Spacer(Modifier.height(14.dp))
-            AccentHeadline(before, accent, after, size = 28)
-            if (subtitle != null) {
-                Spacer(Modifier.height(6.dp))
-                Soft(subtitle)
-            }
-            if (sticky != null) {
-                Spacer(Modifier.height(14.dp))
-                sticky()
-            }
+        ScreenBar(before, accent, after, onBack)
+        if (sticky != null) {
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)) { sticky() }
         }
+        val scroll = rememberScrollState()
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            // Content fades out at the edges instead of being cut off flat under the bar above.
+            Modifier.fillMaxSize().fadingEdges(scroll).verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (subtitle != null) Soft(subtitle, Modifier.padding(horizontal = 4.dp), size = 13)
             content()
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+/** A slim bar: the back button and the title on one line, so the settings get the screen. */
+@Composable
+fun ScreenBar(before: String, accent: String, after: String = "", onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 20.dp, top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        RoundButton(Icon.BACK, "Back", onBack)
+        Spacer(Modifier.width(8.dp))
+        AccentHeadline(before.replace('\n', ' '), accent, after.replace('\n', ' '), Modifier.weight(1f), size = 22)
+    }
+}
+
+/**
+ * Tabs that split a long screen into short pages. Scrolls sideways if the names don't fit.
+ * Pair with [rememberSettingsTab] so a search result opens the right tab.
+ */
+@Composable
+fun SettingsTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val c = LocalSihela.current
+    val scroll = rememberScrollState()
+    // Where each tab starts and ends, so the chosen one can be scrolled into view.
+    val spans = remember(tabs) { arrayOfNulls<IntRange>(tabs.size) }
+    LaunchedEffect(selected, scroll.viewportSize) {
+        val span = spans.getOrNull(selected) ?: return@LaunchedEffect
+        val view = scroll.value until scroll.value + scroll.viewportSize
+        if (span.first < view.first || span.last > view.last) {
+            scroll.animateScrollTo((span.first + span.last) / 2 - scroll.viewportSize / 2)
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(scroll).padding(vertical = 8.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        tabs.forEachIndexed { i, name ->
+            val on = i == selected
+            Box(
+                Modifier.onPlaced { spans[i] = it.positionInParent().x.toInt() until (it.positionInParent().x.toInt() + it.size.width) }
+                    .defaultMinSize(minHeight = 40.dp).clip(CircleShape)
+                    .background(if (on) c.cta else c.glassStrong)
+                    .border(BorderStroke(1.dp, if (on) Color.Transparent else c.rim), CircleShape)
+                    .selectable(selected = on, role = Role.Tab) { onSelect(i) }
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(name, color = if (on) c.onCta else c.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+/** The page for [selected], sliding in from the side of the tab that was tapped. */
+@Composable
+fun TabPages(selected: Int, content: @Composable ColumnScope.(Int) -> Unit) {
+    androidx.compose.animation.AnimatedContent(
+        targetState = selected,
+        transitionSpec = {
+            val ease = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+            val dir = if (targetState > initialState) 1 else -1
+            (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(320, easing = ease)) { it / 6 * dir } +
+                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 30))) togetherWith
+                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) using
+                androidx.compose.animation.SizeTransform(clip = false)
+        },
+        label = "tab",
+    ) { page ->
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) { content(page) }
+    }
+}
+
+/** One page of a tabbed screen: its name and the titles of the rows on it (for search). */
+class SettingsTab(val name: String, val titles: List<String>)
+
+/** The open tab: the one holding the searched-for setting, if search opened the screen. */
+@Composable
+fun rememberSettingsTab(tabs: List<SettingsTab>): androidx.compose.runtime.MutableIntState {
+    val focus = LocalSettingFocus.current
+    return androidx.compose.runtime.saveable.rememberSaveable(focus) {
+        val i = if (focus == null) 0 else tabs.indexOfFirst { t -> t.titles.any { it.equals(focus, ignoreCase = true) } }
+        androidx.compose.runtime.mutableIntStateOf(i.coerceAtLeast(0))
+    }
+}
+
+/** A row in a card that does something (rather than switching something on), lined up with the toggles. */
+@Composable
+fun ActionRow(title: String, subtitle: String? = null, danger: Boolean = false, onClick: () -> Unit) {
+    val c = LocalSihela.current
+    Row(
+        Modifier.fillMaxWidth().then(searchHighlight(title)).clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = if (danger) c.warning else c.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            if (subtitle != null) Soft(subtitle, size = 13)
+        }
+        LineIcon(Icon.FORWARD, Modifier.size(18.dp), c.textSoft)
+    }
+}
+
+/** A card that shows only its title until tapped: for longer explanations people rarely need. */
+@Composable
+fun FoldCard(title: String, summary: String? = null, startOpen: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val c = LocalSihela.current
+    val focused = title.equals(LocalSettingFocus.current, ignoreCase = true)
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(focused || startOpen) }
+    Glass(Modifier.fillMaxWidth().then(searchHighlight(title)), padding = 14.dp) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                .clickable(role = Role.Button, onClickLabel = if (open) "Hide" else "Show") { open = !open },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                Text(title, color = c.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                if (summary != null && !open) Soft(summary, size = 13)
+            }
+            LineIcon(if (open) Icon.UP else Icon.HIDE, Modifier.size(20.dp), c.textSoft)
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            open,
+            enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
+        ) {
+            Column {
+                Spacer(Modifier.height(8.dp))
+                content()
+            }
+        }
+    }
+}
+
+/**
+ * Fades scrolling content out over [size] at the top (once scrolled) and at the bottom (while
+ * there is more below), so it never ends in a hard cut against a bar or the screen edge.
+ */
+fun Modifier.fadingEdges(scroll: androidx.compose.foundation.gestures.ScrollableState, size: Dp = 22.dp): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val edge = size.toPx()
+            val top = if (scroll.canScrollBackward) 1f else 0f
+            val bottom = if (scroll.canScrollForward) 1f else 0f
+            if (top > 0f) drawRect(
+                Brush.verticalGradient(0f to Color.Black.copy(alpha = 1f - top), edge / this.size.height to Color.Black),
+                blendMode = BlendMode.DstIn,
+            )
+            if (bottom > 0f) drawRect(
+                Brush.verticalGradient(1f - edge / this.size.height to Color.Black, 1f to Color.Black.copy(alpha = 1f - bottom)),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+
+/**
+ * Draws the content at [scale] of its size, keeping its full width for layout of the inside
+ * (a smaller copy of the keyboard preview, not a squashed one).
+ */
+fun Modifier.shrunk(scale: Float): Modifier = layout { measurable, constraints ->
+    val p = measurable.measure(constraints)
+    val h = (p.height * scale).toInt()
+    layout(p.width, h) {
+        p.placeWithLayer(0, 0) {
+            scaleX = scale; scaleY = scale
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
         }
     }
 }

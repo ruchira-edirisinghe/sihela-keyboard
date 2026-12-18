@@ -46,7 +46,13 @@ import lk.sihela.keyboard.otp.OtpLog
 import lk.sihela.keyboard.otp.OtpNotificationListener
 import lk.sihela.keyboard.otp.OtpStore
 import androidx.core.content.edit
+import lk.sihela.keyboard.settings.ui.ActionRow
 import lk.sihela.keyboard.settings.ui.CodeBox
+import lk.sihela.keyboard.settings.ui.FoldCard
+import lk.sihela.keyboard.settings.ui.SettingsTab
+import lk.sihela.keyboard.settings.ui.SettingsTabs
+import lk.sihela.keyboard.settings.ui.TabPages
+import lk.sihela.keyboard.settings.ui.rememberSettingsTab
 import lk.sihela.keyboard.settings.ui.ConfirmDialog
 import lk.sihela.keyboard.settings.ui.Glass
 import lk.sihela.keyboard.settings.ui.LineIcon
@@ -57,7 +63,6 @@ import lk.sihela.keyboard.settings.ui.SectionLabel
 import lk.sihela.keyboard.settings.ui.Segmented
 import lk.sihela.keyboard.settings.ui.SmallPill
 import lk.sihela.keyboard.settings.ui.Soft
-import lk.sihela.keyboard.settings.ui.TextLink
 import lk.sihela.keyboard.settings.ui.Title
 import lk.sihela.keyboard.settings.ui.ToggleRow
 import lk.sihela.keyboard.translit.Singlish
@@ -119,8 +124,11 @@ fun OtpScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
             ToggleRow("Clean up after use", "Dismiss the code's notification after you type it", prefs.otpCleanup) { prefs.otpCleanup = it }
         }
 
-        SectionLabel("If codes show as hidden")
-        Glass(Modifier.fillMaxWidth(), padding = 16.dp) {
+        FoldCard(
+            "If codes show as hidden",
+            "Android 15 and newer can hide WhatsApp and email codes. Tap for the fix.",
+            startOpen = hidden > 0,
+        ) {
             if (hidden > 0) {
                 Text(
                     "Android hid $hidden recent OTP " + (if (hidden == 1) "notification" else "notifications") + " from this app.",
@@ -197,7 +205,7 @@ fun OtpScreen(prefs: Prefs, tick: Int, onBack: () -> Unit) {
 // ---------------------------------------------------------------- typing
 
 @Composable
-fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
+fun TypingScreen(prefs: Prefs, onBack: () -> Unit, open: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     var confirmForget by remember { mutableStateOf(false) }
     if (confirmForget) {
@@ -216,98 +224,123 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
             onDismiss = { confirmForget = false },
         )
     }
-    ScreenFrame("Typing, your ", "way", onBack = onBack) {
-        SectionLabel("Swipe typing")
-        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            ToggleRow(
-                "Swipe typing",
-                "Draw across the letters without lifting your finger and the word types itself, in English or Singlish. " +
-                    "Turn it off if words appear when you only meant to tap.",
-                prefs.swipeTyping,
-            ) { prefs.swipeTyping = it }
+    val tab = rememberSettingsTab(TYPING_TABS)
+    ScreenFrame(
+        "Typing, your ", "way", onBack = onBack,
+        sticky = { SettingsTabs(TYPING_TABS.map { it.name }, tab.intValue) { tab.intValue = it } },
+    ) {
+        TabPages(tab.intValue) { page ->
+        when (page) {
+            0 -> TypingLanguage(prefs)
+            1 -> {
+                Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+                    ToggleRow("Word suggestions", "Words to tap above the keys as you type", prefs.suggestions) { prefs.suggestions = it }
+                    ToggleRow("Next-word prediction", "After a space, the words you are likely to type next", prefs.prediction) { prefs.prediction = it }
+                    ToggleRow("Emoji suggestions", "love → ❤️, හිනා or hinawa → 😂", prefs.emojiSuggestions) { prefs.emojiSuggestions = it }
+                    ToggleRow(
+                        "Password manager suggestions",
+                        "Your password manager's logins in the top bar (Android 11+). සිhela never sees your passwords.",
+                        prefs.passwordSuggestions,
+                    ) { prefs.passwordSuggestions = it }
+                }
+                Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+                    ToggleRow("Learn words I type", "Saved on this phone once typed twice, never from password fields. See them in My words.", prefs.learnWords) { prefs.learnWords = it }
+                    Rule()
+                    ActionRow("My words", "See, search, edit or delete every learned word") { open(Screens.MY_WORDS) }
+                    ActionRow("Forget learned words", "Delete every word the keyboard learned", danger = true) { confirmForget = true }
+                }
+            }
+            2 -> Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+                ToggleRow("Autocorrect (English)", "Fixes slips like teh or dont when you press space. Backspace puts your word back.", prefs.autocorrect) { prefs.autocorrect = it }
+                ToggleRow("Sinhala spelling check", "kohomada → කොහොමද, not කොහොමඩ, when space is pressed. Backspace puts yours back.", prefs.sinhalaSpelling) { prefs.sinhalaSpelling = it }
+                ToggleRow("Auto-capitalise (English)", "A capital letter at the start of a sentence", prefs.autoCaps) { prefs.autoCaps = it }
+                ToggleRow("Double-space types a full stop", initial = prefs.doubleSpacePeriod) { prefs.doubleSpacePeriod = it }
+                ToggleRow("Smart punctuation", "After a suggestion or swiped word, . , ? and ! go right after the word. A space you type stays.", prefs.smartPunctuation) { prefs.smartPunctuation = it }
+            }
+            else -> TypingSwipeAndVoice(prefs)
         }
-        SectionLabel("Start in")
-        var sinhala by remember { mutableStateOf(prefs.sinhalaByDefault) }
+        }
+    }
+}
+
+/** The pages of the Typing screen, with the rows on each (search opens the right one). */
+internal val TYPING_TABS = listOf(
+    SettingsTab("Language", listOf("Start in", "Sinhala keyboard", "Remember language per app", "Sinhala letters on keys", "Number row", "Forget per-app choices")),
+    SettingsTab("Suggestions", listOf("Word suggestions", "Next-word prediction", "Emoji suggestions", "Password manager suggestions", "Learn words I type", "Forget learned words")),
+    SettingsTab("Corrections", listOf("Autocorrect (English)", "Sinhala spelling check", "Auto-capitalise (English)", "Double-space types a full stop", "Smart punctuation")),
+    SettingsTab("Swipe & voice", listOf("Swipe typing", "Slide from delete to delete words", "Voice typing")),
+)
+
+@Composable
+private fun TypingLanguage(prefs: Prefs) {
+    val ctx = LocalContext.current
+    var sinhala by remember { mutableStateOf(prefs.sinhalaByDefault) }
+    var sinhalaLayout by remember { mutableStateOf(prefs.sinhalaLayout) }
+    Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+        Title("Start in", size = 15)
+        Spacer(Modifier.height(8.dp))
         Segmented(listOf(true to "සිංහල (Singlish)", false to "English"), sinhala) { sinhala = it; prefs.sinhalaByDefault = it }
-        SectionLabel("Sinhala keyboard")
-        var sinhalaLayout by remember { mutableStateOf(prefs.sinhalaLayout) }
+        Spacer(Modifier.height(14.dp))
+        Title("Sinhala keyboard", size = 15)
+        Spacer(Modifier.height(8.dp))
         Segmented(listOf("singlish" to "Singlish (phonetic)", "wijesekara" to "Wijesekara"), sinhalaLayout) {
             sinhalaLayout = it; prefs.sinhalaLayout = it
         }
+        Spacer(Modifier.height(6.dp))
         Soft(
-            if (sinhalaLayout == "wijesekara") "The typewriter layout: each key types a Sinhala letter, shift types the second one. Type the kombuva (ෙ) before its letter, as on paper."
+            if (sinhalaLayout == "wijesekara") "The typewriter layout: each key types a Sinhala letter, shift the second one. Type the kombuva (ෙ) before its letter."
             else "Type Sinhala as it sounds on the English letters: kohomada → කොහොමද.",
-            Modifier.padding(horizontal = 4.dp), size = 13,
+            size = 13,
         )
-        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            ToggleRow(
-                "Remember language per app",
-                "Apps where you switched language keep their own choice. \"Start in\" is for the other apps.",
-                prefs.perAppLanguage,
-            ) { prefs.perAppLanguage = it }
-            ToggleRow("Sinhala letters on keys", "Small hint showing what each key types", prefs.showHints) { prefs.showHints = it }
-            ToggleRow("Number row", initial = prefs.numberRow) { prefs.numberRow = it }
-            Rule()
-            TextLink("Forget per-app choices") {
-                forgetAppLanguages(prefs)
-                Toast.makeText(ctx, "Every app now starts in " + (if (sinhala) "Sinhala" else "English"), Toast.LENGTH_SHORT).show()
-            }
+    }
+    Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+        ToggleRow("Sinhala letters on keys", "A small hint of what each key types", prefs.showHints) { prefs.showHints = it }
+        ToggleRow("Number row", "1 to 0 above the letters", initial = prefs.numberRow) { prefs.numberRow = it }
+        ToggleRow("Remember language per app", "Each app keeps the language you last used in it", prefs.perAppLanguage) { prefs.perAppLanguage = it }
+        Rule()
+        ActionRow("Forget per-app choices", "Every app starts in your \"Start in\" language again") {
+            forgetAppLanguages(prefs)
+            Toast.makeText(ctx, "Every app now starts in " + (if (sinhala) "Sinhala" else "English"), Toast.LENGTH_SHORT).show()
         }
-        SectionLabel("Words")
-        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            ToggleRow("Word suggestions", initial = prefs.suggestions) { prefs.suggestions = it }
-            ToggleRow("Learn words I type", "Saved once you have typed a word twice. Stored on this phone only; never in password fields. See them in My words.", prefs.learnWords) { prefs.learnWords = it }
-            ToggleRow("Auto-capitalise (English)", initial = prefs.autoCaps) { prefs.autoCaps = it }
-            ToggleRow("Double-space types a full stop", initial = prefs.doubleSpacePeriod) { prefs.doubleSpacePeriod = it }
-            Rule()
-            TextLink("Forget learned words") { confirmForget = true }
+    }
+}
+
+@Composable
+private fun TypingSwipeAndVoice(prefs: Prefs) {
+    val ctx = LocalContext.current
+    Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+        ToggleRow(
+            "Swipe typing",
+            "Draw across the letters without lifting your finger, in English or Singlish. Turn it off if words appear when you only meant to tap.",
+            prefs.swipeTyping,
+        ) { prefs.swipeTyping = it }
+        ToggleRow("Slide from delete to delete words", "Slide left from delete to select words, let go to delete them", prefs.deleteSwipe) { prefs.deleteSwipe = it }
+    }
+    var voiceOn by remember { mutableStateOf(prefs.voiceTyping) }
+    var micAllowed by remember { mutableStateOf(ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
+    var micAsked by remember { mutableStateOf(false) }
+    val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        micAllowed = ok
+        micAsked = true
+    }
+    Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
+        ToggleRow(
+            "Voice typing",
+            "A mic button above the keys: speak Sinhala or English. Uses the phone's speech service (usually Google's), which may send your voice to Google.",
+            prefs.voiceTyping,
+        ) {
+            prefs.voiceTyping = it
+            voiceOn = it
+            if (it && !micAllowed) micLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
-        SectionLabel("Passwords")
-        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            ToggleRow(
-                "Password manager suggestions",
-                "Show your password manager's logins (e.g. Proton Pass) in the top bar. සිhela never sees your passwords. " +
-                    "Needs Android 11 or newer and the password manager set as the autofill service.",
-                prefs.passwordSuggestions,
-            ) { prefs.passwordSuggestions = it }
-        }
-        SectionLabel("Voice typing")
-        var voiceOn by remember { mutableStateOf(prefs.voiceTyping) }
-        var micAllowed by remember { mutableStateOf(ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
-        var micAsked by remember { mutableStateOf(false) }
-        val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-            micAllowed = ok
-            micAsked = true
-        }
-        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            ToggleRow(
-                "Voice typing",
-                "A mic button in the keyboard's toolbar: speak Sinhala or English and the words are typed. " +
-                    "It uses the phone's speech service (usually Google's), which may send your voice to Google to recognise it.",
-                prefs.voiceTyping,
-            ) {
-                prefs.voiceTyping = it
-                voiceOn = it
-                if (it && !micAllowed) micLauncher.launch(Manifest.permission.RECORD_AUDIO)
-            }
-            if (voiceOn && !micAllowed) {
-                if (micAsked) {
-                    PermissionNote("The microphone isn't allowed. Open App info, then Permissions, then Microphone.", "App info") {
-                        SetupState.openAppInfo(ctx)
-                    }
-                } else {
-                    PermissionNote("Voice typing needs the microphone.", "Allow") { micLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+        if (voiceOn && !micAllowed) {
+            if (micAsked) {
+                PermissionNote("The microphone isn't allowed. Open App info, then Permissions, then Microphone.", "App info") {
+                    SetupState.openAppInfo(ctx)
                 }
+            } else {
+                PermissionNote("Voice typing needs the microphone.", "Allow") { micLauncher.launch(Manifest.permission.RECORD_AUDIO) }
             }
-        }
-        SectionLabel("Typing aids")
-        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            ToggleRow("Emoji suggestions", "An emoji for the word you type, in English, Sinhala or Singlish: love → ❤️, හිනා or hinawa → 😂. Tap it to add it after the word.", prefs.emojiSuggestions) { prefs.emojiSuggestions = it }
-            ToggleRow("Next-word prediction", "After a space, offers the words you are likely to type next", prefs.prediction) { prefs.prediction = it }
-            ToggleRow("Sinhala spelling check", "When what you typed isn't a Sinhala word but a common word sounds the same, space types the word: kohomada → කොහොමද, not කොහොමඩ. The other spellings stay in the suggestions. Backspace right after puts yours back.", prefs.sinhalaSpelling) { prefs.sinhalaSpelling = it }
-            ToggleRow("Autocorrect (English)", "Fixes slips like teh or dont when you press space. Backspace right after puts your word back.", prefs.autocorrect) { prefs.autocorrect = it }
-            ToggleRow("Smart punctuation", "After a suggestion or a swiped word, a full stop, comma, ? or ! goes right after the word, then the space. A space you type yourself stays: hi ! is fine.", prefs.smartPunctuation) { prefs.smartPunctuation = it }
-            ToggleRow("Slide from delete to delete words", "Slide left from the delete key: the words to go are selected, let go to delete them", prefs.deleteSwipe) { prefs.deleteSwipe = it }
         }
     }
 }
@@ -349,13 +382,14 @@ fun ClipboardScreen(prefs: Prefs, onBack: () -> Unit) {
                     Toast.makeText(ctx, "Clipboard history off. Unpinned clips deleted.", Toast.LENGTH_SHORT).show()
                 }
             }
-        }
-        SectionLabel("Keep unpinned clips for")
-        var hours by remember { mutableIntStateOf(prefs.clipRetentionHours) }
-        Segmented(listOf(1 to "1 hour", 24 to "1 day", 168 to "7 days"), hours) { hours = it; prefs.clipRetentionHours = it }
-        Glass(Modifier.fillMaxWidth(), padding = 14.dp) {
-            TextLink("Clear clipboard history") { confirmClear = true }
-            Soft("Pinned clips are kept.", size = 12, modifier = Modifier.padding(start = 14.dp))
+            Rule()
+            Title("Keep unpinned clips for", size = 15)
+            Spacer(Modifier.height(8.dp))
+            var hours by remember { mutableIntStateOf(prefs.clipRetentionHours) }
+            Segmented(listOf(1 to "1 hour", 24 to "1 day", 168 to "7 days"), hours) { hours = it; prefs.clipRetentionHours = it }
+            Spacer(Modifier.height(4.dp))
+            Rule()
+            ActionRow("Clear clipboard history", "Pinned clips are kept", danger = true) { confirmClear = true }
         }
     }
 }
